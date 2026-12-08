@@ -1,0 +1,45 @@
+// =========================================================================
+// 目録（catalog.js）— 入口ページ index.html（ホーム）に並べるアプリの一覧
+// =========================================================================
+// 新しいアプリを足すときは、下の lessons に1行足すだけで一覧に出ます（core.js は直さない）。
+//   kind  … 勉強の種類（kinds の name と同じにすると、そのグループに入る）
+//   badge … カード左上の小さな見出し（教科名など）
+//   title … ボタンに出す日本語の名前
+//   href  … 開くHTMLファイル名（index.html と同じフォルダに置く）
+//   note  … 小さく出す説明（なくてもよい）
+//   hidden: true … ホームに出さない（使わなくなったアプリをしまう。ファイルも記録も消えない）
+// 行の終わりの「,」を忘れないこと。
+// ※ 2026-12-07（core.js v1.2.0）から、グループは「教科」ではなく「勉強の種類」。
+//    古い書き方（subjects / subject）もそのまま使えます。
+// ※ 2026-12-07 初期の単体アプリ6本を hidden: true でしまった（一番下）。
+// =========================================================================
+window.CATALOG = {
+  title: "翼の学習アプリ",
+  subtitle: "やりたいものを選ぼう",
+  logoText: "翼",
+
+  // 勉強の種類（この順に上から並ぶ）
+  kinds: [
+    { name: "暗記（どの教科でも）", icon: "🧠", color: "lime", note: "プリントやノートから問題を作って、くり返しおぼえる" },
+    { name: "英語", icon: "🔤", color: "rose", note: "単語・文法・長文" },
+    { name: "数学", icon: "📐", color: "sky", note: "解き方を練習する" }
+  ],
+
+  // アプリ一覧（1行 = 1つ）
+  lessons: [
+    { kind: "暗記（どの教科でも）", badge: "穴埋め", title: "じぶん穴埋めトレーナー", href: "じぶん穴埋めトレーナー.html", note: "写真や文字から問題を作れる・教科リストで整理" },
+    { kind: "英語", badge: "英語の土台", title: "英語の土台トレーナー（単語・文法）", href: "英語の土台トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
+    { kind: "英語", badge: "英語の長文", title: "英語の長文トレーナー（本文・スラッシュ・精読）", href: "英語の長文トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
+    { kind: "英語", badge: "New Treasure 文法", title: "NEW TREASURE 文法総点検クエスト", href: "nt-grammar.html", note: "STAGE 1〜4 / 文法 303問" },
+    { kind: "数学", badge: "体系数学1 代数", title: "第1章 正の数と負の数", href: "taikei_math_1_dai1sho_prototype.html", note: "4節 × レベル1〜3 / 自動出題" },
+
+    // ---- しまったアプリ（ホームに出さない。ファイルと記録はそのまま残っている）----
+    // また出したいときは、その行の「hidden: true, 」を消すだけ。
+    { hidden: true, kind: "暗記（どの教科でも）", badge: "社会 中2歴史", title: "中2歴史 No.13・14 穴埋め＆弱点自動計測", href: "中2歴史_No13_14_完全穴埋め＆弱点自動計測.html", note: "No.13 十字軍・No.14 百年戦争 / 全19問" },
+    { hidden: true, kind: "英語", badge: "New Treasure 単語・精読", title: "NT-Master L10：20分英語トレーナー", href: "nt_master_l10_20_fixed.html", note: "98語・36文 / Read：バイオミミクリー" },
+    { hidden: true, kind: "英語", badge: "New Treasure 単語・精読", title: "NT-Master L11：20分英語トレーナー", href: "nt_master_l11_20_fixed.html", note: "67語・22文 / Read：黄金比の不思議" },
+    { hidden: true, kind: "英語", badge: "New Treasure 単語・精読", title: "NT-Master L12：20分英語トレーナー", href: "nt_master_l12_20_fixed.html", note: "98語・26文 / Read：ヴェニスの商人" },
+    { hidden: true, kind: "英語", badge: "基礎英語2", title: "基礎英語2 L111〜149 パターンA：重要フレーズ・文法穴埋め", href: "基礎英語2_L111-149_パターンA_重要フレーズ穴埋め.html", note: "例文暗記（Lesson 111〜149）" },
+    { hidden: true, kind: "英語", badge: "基礎英語2", title: "基礎英語2 L111〜149 パターンB：例文全体ワイド穴埋め", href: "基礎英語2_L111-149_パターンB_例文全体ワイド穴埋め.html", note: "例文暗記（Lesson 111〜149）" },
+  ]
+};

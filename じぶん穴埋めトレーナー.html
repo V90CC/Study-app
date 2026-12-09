@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- 外部への通信を一切しないことをブラウザに約束させる設定（CDN・フォント・解析タグなし） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>じぶん穴埋めトレーナー</title>
 <style>
   :root {
@@ -732,6 +732,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="sync.js" data-app="anaume"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -761,7 +762,7 @@ const TsubasaCommon = (() => {
 // じぶん穴埋めトレーナー  Created by dokugaku_labo
 // 単一HTML・外部通信なし。保存はこのブラウザの中だけ（v1.18.0 から IndexedDB。使えないときは localStorage）。
 // =========================================================================
-const APP_VERSION = '1.24.0'; // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.24.1'; // v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const DATA_FORMAT = 'dokugaku-anaume';
 const BACKUP_FORMAT = 'dokugaku-anaume-backup';
 const STORE_PREFIX = 'dokugaku-anaume:v1:';
@@ -1052,6 +1053,7 @@ const Store = {
   },
   setJSON(key, value) {
     const text = JSON.stringify(value);
+    try { if (window.TsubasaSync && TsubasaSync.touch) TsubasaSync.touch(key); } catch (e) { /* 同期は学習を止めない */ }
     if (this.backend === 'idb') {
       this.cache.set(key, text);
       this.pending.set(key, text);
@@ -3067,7 +3069,7 @@ const PhotoQ = (() => {
 
   // ---------------- 画像 ----------------
   const putImg = (store, id, blob) => blobStore(store, 'readwrite', st => st.put(blob, id));
-  const getImg = (store, id) => blobStore(store, 'readonly', st => st.get(id));
+  const getImg = (store, id) => blobStore(store, 'readonly', st => st.get(id)).then(b => b || (window.TsubasaSync && TsubasaSync.fetchImage ? TsubasaSync.fetchImage(store, id).then(x => { if (x) putImg(store, id, x).catch(() => {}); return x || null; }).catch(() => null) : null)); // v1.24.1：無ければ同期から
   function delImages(id) {
     for (const k of ['i:' + id, 't:' + id]) { const u = urls.get(k); if (u) { URL.revokeObjectURL(u); urls.delete(k); } }
     blobStore('srcimg', 'readwrite', st => st.delete(id)).catch(() => {});

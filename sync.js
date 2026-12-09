@@ -1,5 +1,5 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.0.0  2026-12-09
+// Study Hub 同期（sync.js）v1.0.1  2026-12-09（v1.0.1：始める前の控えは端末の中に保存。ファイルは「こまったとき」から任意で）
 // -------------------------------------------------------------------------
 // 端末どうしで「学習の記録」を合わせる部品。Aki さんの Google ドライブ（Apps Script）を仲立ちにする。
 //  ・初期はオフ。ホームの ⚙ で URL と合言葉コードを入れた端末だけが通信する。
@@ -19,7 +19,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';           // 最後に合わせた時刻・結果（表示用）
@@ -628,7 +628,7 @@
           <label class="hub-note">この端末の名前<input id="sync-name" class="hub-date" style="width:100%;box-sizing:border-box" maxlength="30" placeholder="例：息子のChromebook" value="${esc(c.name || '')}"></label>
         </div>
         <div class="hub-row" style="margin-top:10px">
-          <button type="button" class="hub-btn main" id="sync-start">💾 控えを保存して同期をはじめる</button>
+          <button type="button" class="hub-btn main" id="sync-start">☁ 控えをとって同期をはじめる</button>
         </div>
         <p class="hub-note" id="sync-msg" style="margin-top:6px"></p>
         ${moreHTML(c)}`;
@@ -656,6 +656,7 @@
       <details style="margin-top:10px"><summary class="hub-note" style="cursor:pointer">こまったとき・手動の書き出し</summary>
         <div class="hub-row" style="margin-top:8px">
           ${can ? '<button type="button" class="hub-btn small" id="sync-export">📤 同期データを書き出す</button><button type="button" class="hub-btn small" id="sync-import">📥 同期データを読みこんで合わせる</button>' : ''}
+          <button type="button" class="hub-btn small" id="sync-backup-file">📄 始める前の控えをファイルに保存</button>
           <button type="button" class="hub-btn small" id="sync-restore">↩ 同期を始める前の控えに戻す</button>
           ${c.on ? '<button type="button" class="hub-btn small" id="sync-off">⏸ 同期をやめる</button>' : ''}
         </div>
@@ -672,6 +673,12 @@
       catch (e) { toast(e.message, true); }
     });
     const im = $('sync-import'); if (im) im.addEventListener('click', () => pickFile('import'));
+    $('sync-backup-file').addEventListener('click', async () => {
+      const snap = await IDB.get('backup:last');
+      if (!snap) return toast('まだ控えがありません（同期をはじめるときに作ります）', true);
+      download(`StudyHub_同期前の控え_${conf().name || 'この端末'}_${String(snap.at).slice(0, 10)}.json`, JSON.stringify(snap));
+      toast('iPhone は開いた画面の共有ボタン（□↑）→「ファイルに保存」で保存できます');
+    });
     $('sync-restore').addEventListener('click', async () => {
       const snap = await IDB.get('backup:last');
       if (snap && window.confirm(`同期を始める前の控え（${String(snap.at).slice(0, 16).replace('T', ' ')}）に戻します。同期はオフになります。よろしいですか？\n（「キャンセル」を押すと、控えのファイルを選べます）`)) {
@@ -710,11 +717,17 @@
     if (!name) return say('この端末の名前を入れてください（どの端末の記録かを見分けるため）', true);
     const c0 = conf();
     if (c0.bound && c0.bound !== code.prof) return say(`この端末は「${PROFILES[c0.bound]}」で使っていたので、「${PROFILES[code.prof]}」には切りかえられません（記録が混ざるのを防ぐため）`, true);
-    // 1) 控え：押した直後に作る（iPhone はボタンを押した直後でないと保存できないため）
+    // 1) 控え：この端末の中（IndexedDB）に保存して、読みもどせるか確かめる。
+    //    iPhone はファイルを保存しようとするとプレビュー画面に変わって迷うので、ファイルは「こまったとき」から任意で
     const snap = snapshot();
-    download(`StudyHub_同期前の控え_${name}_${stamp()}.json`, JSON.stringify(snap));
     await IDB.set('backup:last', snap);
-    await new Promise(r => setTimeout(r, 1500));   // 保存が終わる前に画面を読み直さないよう、少し待つ
+    const back = await IDB.get('backup:last');
+    if (!back || back.at !== snap.at) {
+      if (!window.confirm('この端末の中に控えを保存できませんでした。控えをファイルに保存してから始めますか？（「キャンセル」で中止）')) return say('中止しました', true);
+      download(`StudyHub_同期前の控え_${name}_${stamp()}.json`, JSON.stringify(snap));
+      await new Promise(r => setTimeout(r, 1500));
+    }
+    say('控えをこの端末の中に保存しました。');
     // 2) つながるか・合言葉が合うか
     btn.disabled = true; say('つないでいます…');
     try { await call({ url, prof: code.prof, key: code.key }, { op: 'hello' }); }
@@ -724,7 +737,7 @@
     const box = $('sync-box'); if (box) box.dataset.editing = '';
     say('合わせています…');
     const r = await homeSync(false);
-    if (r && !r.ok) toast(r.message, true); else if (r && r.ok && !(r.wrote && r.wrote.length)) toast('同期をはじめました');
+    if (r && !r.ok) { say(r.message, true); toast(r.message, true); } else if (r && r.ok && !(r.wrote && r.wrote.length)) toast('同期をはじめました。ホームの上に「☁ 同期ずみ」と出ます');
     render();
   }
 

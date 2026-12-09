@@ -21,9 +21,17 @@
 //                        subjects / subject）。「きょうの勉強」（穴埋め・土台・長文の合計）と
 //                        「最近開いたもの」を追加。共有キー tsubasa-common:v1:recent を新しく使う。
 //                        レッスンの記録（tsubasa-study:…）の形式・キーは変更なし。
+//   v1.3.0 (2026-12-09) ホームに ⚙（この端末の設定）と、追加機能「📊 Log」（学習記録・月次レポート）を追加。
+//                        追加機能は端末ごとのスイッチで初期はオフ。各アプリの記録は読むだけで、
+//                        新しく書くのは共有キー tsubasa-common:v1:hub（設定・ひとことメモ・最後に書き出した日）だけ。
+//                        レッスンの記録・ほかの共有キーの形式は変更なし。
+//   v1.4.0 (2026-12-09) 端末どうしの同期（sync.js、Googleドライブ）。ホームが sync.js を読みこみ、
+//                        ⚙ の中に「☁ 同期」を出す（初期はオフ）。穴埋めの学習時間は、この端末の分
+//                        （studytime:anaume）とほかの端末の分（studytime:anaume-others）を足して見せる。
+//                        レッスンの記録・ほかの共有キーの形式は変更なし。sync.js が無くてもホームは今までどおり。
 // =========================================================================
 
-const CORE_VERSION = "1.2.0";
+const CORE_VERSION = "1.4.0";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -932,12 +940,24 @@ function showFatalError(message) {
 //   ホームが書くのはこの recent だけ。各アプリの記録には触らない。
 const SUBJECT_COLOR_ORDER = ["rose", "sky", "lime", "amber"];
 const COMMON_PREFIX = "tsubasa-common:v1:";
+// v1.4.0 穴埋めの学習時間＝この端末の分（穴埋めが書く写し）＋ほかの端末の分（同期が書く）。どちらも無ければ null
+function readAnaumeStudy() {
+  const rd = k => { try { return JSON.parse(localStorage.getItem(COMMON_PREFIX + k) || "null"); } catch (e) { return null; } };
+  const a = rd("studytime:anaume"), b = rd("studytime:anaume-others");
+  if (!a && !b) return null;
+  const days = {};
+  for (const src of [a, b]) {
+    const d = src && src.days && typeof src.days === "object" ? src.days : {};
+    for (const [k, v] of Object.entries(d)) if (Array.isArray(v)) { const c = days[k] || [0, 0]; days[k] = [c[0] + (Number(v[0]) || 0), c[1] + (Number(v[1]) || 0)]; }
+  }
+  return { v: 1, at: (a && a.at) || 0, days };
+}
 
 const HomeData = (() => {
   const DAY_START_HOUR = 3;
   const SOURCES = [
     { id: "anaume", label: "穴埋め", read: () => {
-        const r = readJSON(COMMON_PREFIX + "studytime:anaume");
+        const r = readAnaumeStudy();
         const m = {};
         if (r && r.days && typeof r.days === "object") for (const [k, v] of Object.entries(r.days)) if (Array.isArray(v)) m[k] = { t: num(v[0]), a: num(v[1]) };
         return m;
@@ -969,7 +989,7 @@ const HomeData = (() => {
     let k = t, streak = 0;
     if (!active(k)) k = addDays(k, -1);           // 今日まだなら、きのうまでの連続
     while (active(k) && streak < 3650) { streak++; k = addDays(k, -1); }
-    const anaumeKnown = !!readJSON(COMMON_PREFIX + "studytime:anaume");
+    const anaumeKnown = !!readAnaumeStudy();
     return { today, total: today.reduce((a, x) => a + x.t, 0), week, streak, anaumeKnown };
   }
   function recent() {
@@ -1077,17 +1097,558 @@ function buildHomeHTML(catalog) {
           <p class="text-xs text-slate-400 hidden sm:block">${escapeHTML(catalog.subtitle || "")}</p>
         </div>
       </div>
+      <button type="button" id="hub-gear" title="この端末の設定" aria-label="この端末の設定" class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 text-lg flex items-center justify-center cursor-pointer">⚙</button>
     </div>
   </header>
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
     <div id="home-view" class="space-y-6 animate-pop">
       ${studyHTML}
+      <div id="hub-slot"></div>
       ${recentHTML}
       ${groupsHTML || `<div class="glass-card rounded-2xl p-5 text-xs text-slate-300">目録（catalog.js）にレッスンがまだありません。</div>`}
     </div>
+    <div id="hub-log-view" class="hidden"></div>
   </main>
   `;
 }
+
+// -------------------------------------------------------------------------
+// 4-C. Study Hub の追加機能「Log」（学習記録・月次レポート）— v1.3.0
+// -------------------------------------------------------------------------
+// ・ホームの ⚙ で「追加機能」をオンにした端末だけに出る（初期はオフ。息子さんの端末は今までどおり）。
+// ・各アプリの記録は「読むだけ」。書くのは共有キー tsubasa-common:v1:hub（この端末の設定・メモ・
+//   最後に書き出した日）だけ。土台・長文・穴埋めの記録の形式やキーは変えない。
+// ・読むもの（1日の区切りは朝3時。3本と同じ）
+//     土台  dokugaku-eigo:v1:history  … 日ごとの t（秒）・a（答えた数）・c（正解）・n（初めて出た語）・ww（まちがえた語のID）
+//           dokugaku-eigo:v1:deck     … 100語：words[id].s==='p' が関門合格＝「習得」、a がその日（日数）。days[日].n/ok
+//           dokugaku-eigo:v1:sort     … 仕分けで「知ってる」(r:'k') にした語＝最初から知っていた語
+//           dokugaku-eigo:v1:words    … IDを英語・意味に直すため
+//     長文  dokugaku-chobun:v1:history … t・r（読んだ数）・q・qc
+//     穴埋め tsubasa-common:v1:studytime:anaume … days{日:[秒, 答えた数]}
+// ・書き出しJSON: { app:"study-hub-log", schema:1, range:{from,to}, days:{日付:{…}}, … }
+//   単語と意味は入るが、教材の本文・例文は入れない。
+const HubSettings = (() => {
+  const KEY = COMMON_PREFIX + "hub";
+  function get() {
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { r = null; }
+    if (!r || typeof r !== "object" || Array.isArray(r)) r = {};
+    const goal = Number(r.goal);
+    const memo = {};
+    if (r.memo && typeof r.memo === "object" && !Array.isArray(r.memo)) {
+      for (const [k, v] of Object.entries(r.memo)) if (typeof v === "string" && k.length < 40) memo[k] = v.slice(0, 4000);
+    }
+    return {
+      v: 1,
+      extras: r.extras === true,
+      goal: isFinite(goal) && goal >= 100 ? Math.min(Math.floor(goal), 100000) : 10000,
+      lastExportTo: /^\d{4}-\d{2}-\d{2}$/.test(r.lastExportTo || "") ? r.lastExportTo : "",
+      memo
+    };
+  }
+  function set(patch) {
+    const o = Object.assign(get(), patch || {});
+    try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+  return { get, set, KEY };
+})();
+
+const HubLog = (() => {
+  const SCHEMA = 1;
+  const RE = /^\d{4}-\d{2}-\d{2}$/;
+  const E = "dokugaku-eigo:v1:", C = "dokugaku-chobun:v1:";
+  const readJSON = key => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } };
+  const obj = x => (x && typeof x === "object" && !Array.isArray(x)) ? x : null;
+  const n0 = v => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(Math.floor(v), 1e7) : 0; };
+  const pad = n => String(n).padStart(2, "0");
+  const keyOfNum = t => { const d = new Date(t * 864e5); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+  const numOfKey = k => { const [y, m, d] = k.split("-").map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  const addDays = (k, n) => keyOfNum(numOfKey(k) + n);
+  const today = () => HomeData.todayKey();
+  const str = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+
+  function wordInfo(w) {
+    const ja = Array.isArray(w.meanings) ? w.meanings.map(m => m && m.ja).filter(Boolean).slice(0, 2).join("／") : "";
+    const book = Array.isArray(w.units) && w.units[0] ? w.units[0].book : "";
+    return { en: str(w.word, 60), ja: str(ja, 60), book: str(book, 40) };
+  }
+  function upto(sorted, k) { let lo = 0, hi = sorted.length; while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] <= k) lo = m + 1; else hi = m; } return lo; }
+
+  // この端末の記録から、期間の日ごとのデータを作る（読むだけ）
+  function collect(from, to) {
+    const hist = obj(readJSON(E + "history")) || {};
+    const wl = readJSON(E + "words");
+    const wmap = new Map();
+    if (Array.isArray(wl)) for (const w of wl) if (w && typeof w.id === "string") wmap.set(w.id, w);
+    const known = id => wmap.size === 0 || wmap.has(id);
+    const info = id => { const w = wmap.get(id); return w ? wordInfo(w) : null; };
+    const deck = obj(readJSON(E + "deck")) || {};
+    const dw = obj(deck.words) || {}, dd = obj(deck.days) || {};
+    const sort = obj(readJSON(E + "sort")) || {};
+    const sw = obj(sort.words) || {};
+    const ch = obj(readJSON(C + "history")) || {};
+    const an = obj(readAnaumeStudy());
+    const ad = (an && obj(an.days)) || {};
+
+    // 習得＝100語の関門に合格した日。最初から知っていた語＝仕分けで「知ってる」
+    const passDay = new Map();
+    for (const [id, e] of Object.entries(dw)) {
+      if (e && e.s === "p" && typeof e.a === "number" && isFinite(e.a) && e.a >= 0 && known(id)) passDay.set(id, keyOfNum(Math.floor(e.a)));
+    }
+    const knownDay = new Map();
+    for (const [id, e] of Object.entries(sw)) {
+      if (e && e.r === "k" && !passDay.has(id) && known(id)) knownDay.set(id, (typeof e.d === "number" && e.d > 0) ? keyOfNum(Math.floor(e.d)) : "0000-00-00");
+    }
+    const passKeys = [...passDay.values()].sort(), knownKeys = [...knownDay.values()].sort();
+    const passBy = {};
+    for (const [id, k] of passDay) if (k >= from && k <= to) (passBy[k] = passBy[k] || []).push(id);
+
+    const days = {};
+    let k = from, guard = 0;
+    while (k <= to && guard < 3700) {
+      const h = obj(hist[k]) || {}, dk = obj(dd[k]) || {}, c = obj(ch[k]) || {};
+      const a = Array.isArray(ad[k]) ? ad[k] : [];
+      const ww = Array.isArray(h.ww) ? [...new Set(h.ww.filter(x => typeof x === "string"))] : [];
+      days[k] = {
+        sec: { eigo: Math.min(n0(h.t), 86400), chobun: Math.min(n0(c.t), 86400), anaume: Math.min(n0(a[0]), 86400) },
+        words: { answered: n0(h.a), correct: Math.min(n0(h.c), n0(h.a)), new: n0(h.n) },
+        deck: { answered: n0(dk.n), correct: Math.min(n0(dk.ok), n0(dk.n)) },
+        chobun: { read: n0(c.r), q: n0(c.q), qc: Math.min(n0(c.qc), n0(c.q)) },
+        anaume: { answered: n0(a[1]) },
+        mastered: (passBy[k] || []).map(info).filter(Boolean),
+        wrong: ww.map(info).filter(Boolean),
+        total: { mastered: upto(passKeys, k), known: upto(knownKeys, k) }
+      };
+      k = addDays(k, 1); guard++;
+    }
+    // 100語のまちがい回数（日付が残らないので全期間の合計）
+    const deckWrong = Object.entries(dw)
+      .filter(([id, e]) => e && n0(e.ng) > 0 && wmap.has(id))
+      .sort((x, y) => n0(y[1].ng) - n0(x[1].ng)).slice(0, 20)
+      .map(([id, e]) => Object.assign(info(id), { ng: n0(e.ng) }));
+    return { days, deckWrong };
+  }
+
+  function build(from, to, memo) {
+    const s = HubSettings.get();
+    const c = collect(from, to);
+    return {
+      app: "study-hub-log", schema: SCHEMA, coreVersion: CORE_VERSION,
+      exportedAt: new Date().toISOString(), range: { from, to }, dayStartHour: 3,
+      goal: s.goal, memo: typeof memo === "string" ? memo : "",
+      days: c.days, deckWrongAllTime: c.deckWrong
+    };
+  }
+
+  // 書き出したJSONを読み込むとき（PCで記事を書く用）。形がおかしいものは断る
+  function sanitize(raw) {
+    const o = obj(raw);
+    if (!o || o.app !== "study-hub-log") throw new Error("Study Hub の Log で書き出したファイルではありません。");
+    if (!(Number(o.schema) >= 1 && Number(o.schema) <= SCHEMA)) throw new Error("このファイルは新しい版の形式です。core.js を新しくしてください。");
+    const wl = list => Array.isArray(list) ? list.filter(obj).slice(0, 2000).map(w => ({ en: str(w.en, 60), ja: str(w.ja, 60), book: str(w.book, 40) })).filter(w => w.en) : [];
+    const days = {};
+    const src = obj(o.days) || {};
+    for (const k of Object.keys(src).filter(x => RE.test(x)).sort().slice(0, 3700)) {
+      const d = obj(src[k]) || {};
+      const g = x => obj(x) || {};
+      days[k] = {
+        sec: { eigo: n0(g(d.sec).eigo), chobun: n0(g(d.sec).chobun), anaume: n0(g(d.sec).anaume) },
+        words: { answered: n0(g(d.words).answered), correct: n0(g(d.words).correct), new: n0(g(d.words).new) },
+        deck: { answered: n0(g(d.deck).answered), correct: n0(g(d.deck).correct) },
+        chobun: { read: n0(g(d.chobun).read), q: n0(g(d.chobun).q), qc: n0(g(d.chobun).qc) },
+        anaume: { answered: n0(g(d.anaume).answered) },
+        mastered: wl(d.mastered), wrong: wl(d.wrong),
+        total: { mastered: n0(g(d.total).mastered), known: n0(g(d.total).known) }
+      };
+    }
+    const keys = Object.keys(days);
+    if (!keys.length) throw new Error("このファイルには日ごとの記録がありません。");
+    const r = obj(o.range) || {};
+    return {
+      app: "study-hub-log", schema: SCHEMA, coreVersion: str(o.coreVersion, 20), exportedAt: str(o.exportedAt, 40),
+      range: { from: RE.test(r.from) ? r.from : keys[0], to: RE.test(r.to) ? r.to : keys[keys.length - 1] }, dayStartHour: 3,
+      goal: Number(o.goal) >= 100 ? Math.min(Math.floor(o.goal), 100000) : 10000,
+      memo: typeof o.memo === "string" ? o.memo.slice(0, 4000) : "",
+      days, deckWrongAllTime: Array.isArray(o.deckWrongAllTime) ? o.deckWrongAllTime.filter(obj).slice(0, 50).map(w => ({ en: str(w.en, 60), ja: str(w.ja, 60), book: str(w.book, 40), ng: n0(w.ng) })).filter(w => w.en) : []
+    };
+  }
+
+  // 集計（この端末から作ったデータも、読み込んだファイルも同じ計算）
+  function summarize(data) {
+    const keys = Object.keys(data.days).sort();
+    const s = { from: data.range.from, to: data.range.to, nDays: keys.length, active: 0,
+      sec: { eigo: 0, chobun: 0, anaume: 0, all: 0 }, answered: 0, correct: 0, newWords: 0,
+      deckAnswered: 0, deckCorrect: 0, read: 0, q: 0, qc: 0, anaumeAnswered: 0, mastered: 0, masteredList: [],
+      goal: data.goal, worst: [], worstFromDeck: false };
+    const wrong = new Map();
+    for (const k of keys) {
+      const d = data.days[k];
+      const sec = d.sec.eigo + d.sec.chobun + d.sec.anaume;
+      s.sec.eigo += d.sec.eigo; s.sec.chobun += d.sec.chobun; s.sec.anaume += d.sec.anaume; s.sec.all += sec;
+      s.answered += d.words.answered; s.correct += d.words.correct; s.newWords += d.words.new;
+      s.deckAnswered += d.deck.answered; s.deckCorrect += d.deck.correct;
+      s.read += d.chobun.read; s.q += d.chobun.q; s.qc += d.chobun.qc; s.anaumeAnswered += d.anaume.answered;
+      s.mastered += d.mastered.length; s.masteredList.push(...d.mastered);
+      if (sec >= 60 || d.words.answered + d.deck.answered + d.chobun.q + d.anaume.answered > 0) s.active++;
+      for (const w of d.wrong) {
+        const id = w.en + "\u0000" + w.ja;
+        const x = wrong.get(id) || Object.assign({}, w, { days: 0 });
+        x.days++; wrong.set(id, x);
+      }
+    }
+    const last = keys.length ? data.days[keys[keys.length - 1]] : null;
+    s.endMastered = last ? last.total.mastered : 0;
+    s.endKnown = last ? last.total.known : 0;
+    s.endTotal = s.endMastered + s.endKnown;
+    s.startMastered = Math.max(0, s.endMastered - s.mastered);
+    s.rate = s.goal ? Math.round(s.endTotal / s.goal * 1000) / 10 : 0;
+    const allA = s.answered + s.deckAnswered, allC = s.correct + s.deckCorrect;
+    s.allAnswered = allA;
+    s.accuracy = allA ? Math.round(allC / allA * 100) : null;
+    s.avgPerActive = s.active ? Math.round(s.sec.all / s.active) : 0;
+    s.worst = [...wrong.values()].sort((a, b) => b.days - a.days || a.en.localeCompare(b.en)).slice(0, 5);
+    if (s.worst.length < 5 && Array.isArray(data.deckWrongAllTime)) {
+      const have = new Set(s.worst.map(w => w.en + "\u0000" + w.ja));
+      for (const w of data.deckWrongAllTime) {
+        if (s.worst.length >= 5) break;
+        if (have.has(w.en + "\u0000" + w.ja)) continue;
+        s.worst.push(Object.assign({}, w, { fromDeck: true })); s.worstFromDeck = true;
+      }
+    }
+    return s;
+  }
+
+  // 期間
+  function firstDataKey() {
+    const ks = [];
+    const add = o => { if (o) for (const k of Object.keys(o)) if (RE.test(k)) ks.push(k); };
+    add(obj(readJSON(E + "history"))); add(obj(readJSON(C + "history")));
+    const an = obj(readAnaumeStudy()); add(an && obj(an.days));
+    ks.sort();
+    return ks[0] || "";
+  }
+  function range(kind, a, b) {
+    const t = today();
+    const [y, m] = t.split("-").map(Number);
+    if (kind === "today") return { from: t, to: t };
+    if (kind === "week") {               // 月曜はじまり
+      const dow = (new Date(numOfKey(t) * 864e5).getUTCDay() + 6) % 7;
+      return { from: addDays(t, -dow), to: t };
+    }
+    if (kind === "lastMonth") {
+      const ly = m === 1 ? y - 1 : y, lm = m === 1 ? 12 : m - 1;
+      const from = `${ly}-${pad(lm)}-01`;
+      return { from, to: addDays(`${y}-${pad(m)}-01`, -1) };
+    }
+    if (kind === "since") {
+      const last = HubSettings.get().lastExportTo;
+      let from = last ? addDays(last, 1) : (firstDataKey() || `${y}-${pad(m)}-01`);
+      if (from > t) from = t;
+      return { from, to: t };
+    }
+    if (kind === "custom" && RE.test(a || "") && RE.test(b || "")) {
+      let from = a <= b ? a : b, to = a <= b ? b : a;
+      if (numOfKey(to) - numOfKey(from) > 3660) from = addDays(to, -3660);
+      return { from, to };
+    }
+    return { from: `${y}-${pad(m)}-01`, to: t };   // 今月
+  }
+  // 月まるごとなら "2026-12"、それ以外は "from_to"（ひとことメモの保存場所）
+  function memoKey(from, to) {
+    if (from.slice(8) === "01" && from.slice(0, 7) === to.slice(0, 7)) {
+      const next = from.slice(5, 7) === "12" ? `${Number(from.slice(0, 4)) + 1}-01-01` : `${from.slice(0, 4)}-${pad(Number(from.slice(5, 7)) + 1)}-01`;
+      if (to === addDays(next, -1) || (to === today() && to.slice(0, 7) === today().slice(0, 7))) return from.slice(0, 7);
+    }
+    return `${from}_${to}`;
+  }
+
+  // 文章づくり
+  const num = v => Number(v || 0).toLocaleString("ja-JP");
+  const md = d => { const [, m, dd] = d.split("-"); return `${Number(m)}/${Number(dd)}`; };
+  function title(s) {
+    if (s.from.slice(8) === "01" && s.from.slice(0, 7) === s.to.slice(0, 7)) return `${Number(s.from.slice(0, 4))}年${Number(s.from.slice(5, 7))}月の学習記録（${md(s.from)}〜${md(s.to)}）`;
+    return s.from === s.to ? `${md(s.from)} の学習記録` : `学習記録（${s.from} 〜 ${s.to}）`;
+  }
+  function table(s) {
+    const L = [];
+    L.push("| 項目 | 数字 |", "|---|---|");
+    L.push(`| 学習した日 | ${s.active}日 ／ ${s.nDays}日 |`);
+    L.push(`| 学習時間 | ${HomeData.fmt(s.sec.all)}（学習した日の平均 ${HomeData.fmt(s.avgPerActive)}） |`);
+    L.push(`| 時間の内訳 | 英語の土台 ${HomeData.fmt(s.sec.eigo)} ／ 英語の長文 ${HomeData.fmt(s.sec.chobun)} ／ 穴埋め ${HomeData.fmt(s.sec.anaume)} |`);
+    L.push(`| この期間に習得（100語の関門に合格） | ${num(s.mastered)}語 |`);
+    L.push(`| 累計の語数 | ${num(s.endTotal)}語（最初から知っていた ${num(s.endKnown)}語 ＋ 習得 ${num(s.endMastered)}語） |`);
+    L.push(`| ${num(s.goal)}語までの達成率 | ${s.rate}% |`);
+    L.push(`| 単語の正答率 | ${s.accuracy == null ? "—" : s.accuracy + "%"}（${num(s.allAnswered)}問） |`);
+    if (s.read || s.q) L.push(`| 長文 | ${num(s.read)}本を読み、問題 ${num(s.q)}問中 ${num(s.qc)}問正解 |`);
+    return L.join("\n");
+  }
+  function worstLines(s) {
+    if (!s.worst.length) return "（この期間にまちがえた単語はありません）";
+    return s.worst.map((w, i) => `${i + 1}. ${w.en}（${w.ja || "—"}）… ${w.fromDeck ? `100語でのまちがい ${w.ng}回（全期間）` : `${w.days}日まちがえた`}`).join("\n");
+  }
+  function markdown(s, memo) {
+    return [`## ${title(s)}`, "", table(s), "", "### 苦手単語ワースト5", "", worstLines(s), "", "### ひとこと", "", (memo || "").trim() || "（ここに一言）", ""].join("\n");
+  }
+  function aiPrompt(s, memo) {
+    return [
+      "あなたは、学習の記録を読みやすい note 記事にする編集者です。",
+      "下の「データ」と「ひとこと」だけをもとに、note 用の記事を 800〜1,200字 で書いてください。",
+      "",
+      "条件:",
+      "- 連載「英検3級レベルから、自作アプリとAIで1万語へ」の月ごとの記録として書く",
+      "- です・ます調。数字はデータのとおりに書き、増やしたり作ったりしない",
+      "- 見出しは「今月の数字」「うまくいったこと・つまずいたこと」「苦手単語」「来月やること」の4つ",
+      "- 「ひとこと」に書かれていない出来事や気持ちを作らない。足りないところは短くてよい",
+      "- 苦手単語は、覚え方のコツを1つずつ添える",
+      "- 最後に、来月の目標を1行で",
+      "",
+      "データ:",
+      `期間: ${s.from} 〜 ${s.to}`,
+      table(s),
+      "",
+      "苦手単語ワースト5:",
+      worstLines(s),
+      "",
+      "ひとこと:",
+      (memo || "").trim() || "（なし）"
+    ].join("\n");
+  }
+  function fileName(data) { return `学習ログ_${data.range.from}_${data.range.to}.json`; }
+
+  return { build, collect, sanitize, summarize, range, memoKey, markdown, aiPrompt, title, fileName, today, _t: { keyOfNum, numOfKey, addDays } };
+})();
+
+// ---- 画面（ホームの ⚙ と、Log の画面） ----
+const HubUI = (() => {
+  const CSS = `
+  .hub-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid #475569;background:#1e293b;color:#f1f5f9;font-weight:800;font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .hub-btn:active{transform:scale(.97)}
+  .hub-btn.on{background:#0369a1;border-color:#38bdf8}
+  .hub-btn.main{background:linear-gradient(135deg,#e11d48,#f59e0b);border-color:transparent;color:#fff}
+  .hub-btn.small{min-height:36px;padding:4px 10px;font-size:12px}
+  .hub-row{display:flex;flex-wrap:wrap;gap:8px}
+  .hub-card{background:rgba(15,23,42,.78);border:1px solid rgba(71,85,105,.8);border-radius:18px;padding:14px}
+  .hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  @media (min-width:700px){.hub-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .hub-num{font-size:24px;font-weight:900;color:#fff;line-height:1.2}
+  .hub-lbl{font-size:11px;color:#94a3b8}
+  .hub-sub{font-size:11px;color:#cbd5e1;margin-top:2px}
+  .hub-bar{height:10px;border-radius:99px;background:#334155;overflow:hidden;margin-top:6px}
+  .hub-bar>div{height:100%;background:linear-gradient(90deg,#22c55e,#facc15)}
+  .hub-ta{width:100%;min-height:90px;border-radius:12px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;padding:10px;font-size:16px;box-sizing:border-box}
+  .hub-out{width:100%;min-height:160px;border-radius:12px;border:1px solid #334155;background:#020617;color:#cbd5e1;padding:10px;font-size:12px;font-family:ui-monospace,monospace;box-sizing:border-box}
+  .hub-date{min-height:40px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;padding:4px 8px;font-size:16px}
+  .hub-ol{margin:0;padding-left:1.4em;font-size:14px;color:#e2e8f0}
+  .hub-ol li{margin:3px 0}
+  .hub-note{font-size:11px;color:#94a3b8}
+  .hub-banner{background:#422006;border:1px solid #b45309;color:#fde68a;border-radius:12px;padding:8px 12px;font-size:12px}
+  .hub-h{font-size:15px;font-weight:900;color:#fff;margin:0 0 8px}
+  `;
+  let st = { kind: "month", from: "", to: "", imported: null, out: "" };
+  const $ = id => document.getElementById(id);
+
+  function ensureStyle() {
+    if ($("hub-style")) return;
+    const el = document.createElement("style"); el.id = "hub-style"; el.textContent = CSS; document.head.appendChild(el);
+  }
+  function toast(msg, warn) { if (typeof showToast === "function" && $("toast-container")) showToast(msg, warn); else { const el = $("hub-toast"); if (el) { el.textContent = msg; el.style.opacity = "1"; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = "0"; }, 2600); } } }
+
+  // ホームの ⚙ パネルと「追加機能」の入口
+  function renderSlot() {
+    const slot = $("hub-slot"); if (!slot) return;
+    const s = HubSettings.get();
+    slot.innerHTML = `
+      <div id="sync-status" class="hub-note" style="margin:0 0 10px;display:none"></div>
+      <div id="hub-panel" class="hub-card ${st.panel ? "" : "hidden"}" style="margin-bottom:12px">
+        <p class="hub-h">⚙ この端末の設定</p>
+        <label style="display:flex;align-items:center;gap:10px;font-size:14px;color:#e2e8f0;cursor:pointer">
+          <input type="checkbox" id="hub-extras" ${s.extras ? "checked" : ""} style="width:22px;height:22px">
+          追加機能（📊 Log：学習記録・月次レポート）を使う
+        </label>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#cbd5e1">
+          目標の語数 <input type="number" id="hub-goal" class="hub-date" style="width:110px" min="100" max="100000" step="100" value="${s.goal}"> 語
+        </div>
+        <p class="hub-note" style="margin-top:8px">この端末だけの設定です（ほかの端末や、息子さんの端末には影響しません）。学習の記録は変わりません。</p>
+        <div id="sync-box"><p class="hub-note" style="margin-top:14px">☁ 同期：sync.js が見つかりません（index.html と同じ場所に置くと使えます）</p></div>
+      </div>
+      ${s.extras ? `
+      <section>
+        <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2 mb-3"><span>🧰 追加機能</span></h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <a href="#log" id="hub-open-log" class="btn-bounce text-left glass-card rounded-2xl p-4 border border-slate-700/80 hover:border-slate-500 transition flex flex-col justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-black text-sky-300 mb-1">Log</div>
+              <div class="font-extrabold text-sm text-white">📊 学習記録・月次レポート</div>
+              <div class="text-[11px] text-slate-400 mt-1">期間を選んで集計・記事のひな形とAI用の文をコピー・JSONで書き出し</div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-400"><span></span><span class="text-slate-300 font-semibold">ひらく →</span></div>
+          </a>
+        </div>
+      </section>` : ""}`;
+    const cb = $("hub-extras");
+    cb.addEventListener("change", () => { HubSettings.set({ extras: cb.checked }); renderSlot(); });
+    const g = $("hub-goal");
+    g.addEventListener("change", () => { const v = Math.floor(Number(g.value)); if (v >= 100 && v <= 100000) { HubSettings.set({ goal: v }); toast(`目標を ${v.toLocaleString("ja-JP")}語 にしました`); } else g.value = HubSettings.get().goal; });
+    if (window.TsubasaSync) { try { window.TsubasaSync.render(); } catch (e) { console.error(e); } }   // v1.4.0 同期
+  }
+  function togglePanel() { st.panel = !st.panel; renderSlot(); }
+
+  // Log の画面
+  function currentData() {
+    if (st.imported) return st.imported;
+    const r = HubLog.range(st.kind, st.from, st.to);
+    const memo = HubSettings.get().memo[HubLog.memoKey(r.from, r.to)] || "";
+    return HubLog.build(r.from, r.to, memo);
+  }
+  function renderLog() {
+    const v = $("hub-log-view"); if (!v) return;
+    const data = currentData();
+    const s = HubLog.summarize(data);
+    const memoKey = HubLog.memoKey(data.range.from, data.range.to);
+    const memo = st.imported ? data.memo : (HubSettings.get().memo[memoKey] || "");
+    const kinds = [["month", "今月"], ["lastMonth", "先月"], ["week", "今週"], ["today", "今日"], ["since", "前回の書き出し以降"], ["custom", "期間を選ぶ"]];
+    const last = HubSettings.get().lastExportTo;
+    const card = (lbl, n, sub) => `<div class="hub-card"><div class="hub-lbl">${lbl}</div><div class="hub-num">${n}</div>${sub ? `<div class="hub-sub">${sub}</div>` : ""}</div>`;
+    const num = x => Number(x || 0).toLocaleString("ja-JP");
+    v.innerHTML = `
+      <div class="space-y-4">
+        <div class="hub-row" style="align-items:center;justify-content:space-between">
+          <h2 class="text-lg font-extrabold text-white">📊 Log <span class="text-xs font-normal text-slate-400">学習記録・月次レポート</span></h2>
+          <a href="#" id="hub-back" class="hub-btn small">← ホーム</a>
+        </div>
+        ${st.imported ? `<div class="hub-banner">📂 読み込んだファイル（${escapeHTML(data.range.from)}〜${escapeHTML(data.range.to)}）を表示しています。この端末の記録ではありません。 <button type="button" id="hub-unimport" class="hub-btn small" style="margin-left:6px">この端末の記録にもどす</button></div>` : `
+        <div class="hub-card">
+          <div class="hub-row">${kinds.map(([k, l]) => `<button type="button" class="hub-btn small hub-kind ${st.kind === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
+          ${st.kind === "custom" ? `<div class="hub-row" style="margin-top:10px;align-items:center;font-size:13px;color:#cbd5e1">
+            <input type="date" id="hub-from" class="hub-date" value="${escapeHTML(data.range.from)}"> 〜 <input type="date" id="hub-to" class="hub-date" value="${escapeHTML(data.range.to)}">
+          </div>` : ""}
+          <p class="hub-note" style="margin-top:8px">期間：${escapeHTML(data.range.from)} 〜 ${escapeHTML(data.range.to)}（${s.nDays}日）${st.kind === "since" ? (last ? `／前回の書き出しは ${escapeHTML(last)} まで` : "／まだ書き出したことがないので、記録の最初から") : ""}</p>
+        </div>`}
+        <div class="hub-grid">
+          ${card("学習した日", `${s.active}<span class="text-sm">日</span>`, `${s.nDays}日のうち`)}
+          ${card("学習時間", HomeData.fmt(s.sec.all), `学習した日の平均 ${HomeData.fmt(s.avgPerActive)}`)}
+          ${card("習得（関門に合格）", `${num(s.mastered)}<span class="text-sm">語</span>`, "この期間")}
+          ${card("単語の正答率", s.accuracy == null ? "—" : `${s.accuracy}<span class="text-sm">%</span>`, `${num(s.allAnswered)}問`)}
+        </div>
+        <div class="hub-card">
+          <div class="hub-lbl">累計（期間の最後の日）</div>
+          <div class="hub-num">${num(s.endTotal)} <span class="text-sm">／ ${num(s.goal)}語（${s.rate}%）</span></div>
+          <div class="hub-bar"><div style="width:${Math.min(100, s.rate)}%"></div></div>
+          <div class="hub-sub">最初から知っていた ${num(s.endKnown)}語（仕分けで「知ってる」）＋ 習得 ${num(s.endMastered)}語（100語の関門に合格）</div>
+          <div class="hub-sub">時間の内訳：英語の土台 ${HomeData.fmt(s.sec.eigo)} ／ 英語の長文 ${HomeData.fmt(s.sec.chobun)} ／ 穴埋め ${HomeData.fmt(s.sec.anaume)}${s.read || s.q ? `　長文 ${num(s.read)}本・問題 ${num(s.qc)}/${num(s.q)}` : ""}</div>
+        </div>
+        <div class="hub-card">
+          <p class="hub-h">😵 苦手単語ワースト5</p>
+          ${s.worst.length ? `<ol class="hub-ol">${s.worst.map(w => `<li><b>${escapeHTML(w.en)}</b>（${escapeHTML(w.ja || "—")}）<span class="hub-note"> … ${w.fromDeck ? `100語でのまちがい ${w.ng}回（全期間）` : `${w.days}日まちがえた`}</span></li>`).join("")}</ol>` : `<p class="hub-note">この期間にまちがえた単語はありません。</p>`}
+          ${s.worstFromDeck ? `<p class="hub-note" style="margin-top:6px">※ 「今日の100語」のまちがいは日付が残らないため、足りない分を全期間の回数で埋めています。</p>` : ""}
+        </div>
+        <div class="hub-card">
+          <p class="hub-h">✏️ ひとこと（記事に入ります）</p>
+          <textarea id="hub-memo" class="hub-ta" placeholder="今月がんばったこと、つまずいたこと、気づいたことなど" ${st.imported ? "readonly" : ""}>${escapeHTML(memo)}</textarea>
+          ${st.imported ? "" : `<p class="hub-note">この端末に自動で保存されます（期間ごと）。</p>`}
+        </div>
+        <div class="hub-card">
+          <p class="hub-h">📋 コピー・書き出し</p>
+          <div>
+            <div class="hub-row">
+              <button type="button" id="hub-copy-md" class="hub-btn main">📝 記事のひな形をコピー</button>
+              <button type="button" id="hub-copy-ai" class="hub-btn main">🤖 AIに頼む文をコピー</button>
+            </div>
+            <div class="hub-row" style="margin-top:8px">
+              ${st.imported ? "" : `<button type="button" id="hub-export" class="hub-btn">💾 この期間をJSONで書き出す</button>`}
+              <label class="hub-btn" style="cursor:pointer">📂 JSONを読み込んで見る<input type="file" id="hub-import" accept=".json,application/json" class="hidden"></label>
+            </div>
+          </div>
+          <textarea id="hub-out" class="hub-out" style="margin-top:10px" readonly placeholder="上のボタンを押すと、ここに文章が出てコピーされます">${escapeHTML(st.out || "")}</textarea>
+          <p class="hub-note">コピーできなかったときは、上の枠を長押しして全部選んでコピーしてください。</p>
+        </div>
+        <p class="hub-note">数え方：1日の区切りは朝3時。「学習した日」は、合計1分以上か、1問以上答えた日。「習得」は今日の100語の関門に合格した語（書けなくても、2秒で日本語が出ればよい）。累計は、関門の合格日と仕分けの日から数えています。</p>
+        <div id="hub-toast" style="position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;border:1px solid #f59e0b;color:#fde68a;padding:10px 16px;border-radius:14px;font-size:13px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60"></div>
+      </div>`;
+    bindLog(s, data, memoKey);
+  }
+  function setOut(text) { st.out = text; const o = $("hub-out"); if (o) o.value = text; }
+  async function copy(text) {
+    setOut(text);
+    try { if (navigator.clipboard && window.isSecureContext !== false) { await navigator.clipboard.writeText(text); return true; } } catch (e) { /* 下の方法へ */ }
+    try { const o = $("hub-out"); o.focus(); o.select(); o.setSelectionRange(0, text.length); const ok = document.execCommand("copy"); o.blur(); return ok; } catch (e) { return false; }
+  }
+  function download(name, text) {
+    const blob = new Blob([text], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  }
+  function memoNow(data) { const m = $("hub-memo"); return m ? m.value : data.memo; }
+  function bindLog(s, data, memoKey) {
+    $("hub-back").addEventListener("click", ev => { ev.preventDefault(); close(); });
+    document.querySelectorAll(".hub-kind").forEach(b => b.addEventListener("click", () => {
+      st.kind = b.dataset.k; st.out = "";
+      if (st.kind === "custom" && !st.from) { const r = HubLog.range("month"); st.from = r.from; st.to = r.to; }
+      renderLog();
+    }));
+    const f = $("hub-from"), t = $("hub-to");
+    const onDate = () => { st.from = f.value; st.to = t.value; st.out = ""; renderLog(); };
+    if (f) f.addEventListener("change", onDate);
+    if (t) t.addEventListener("change", onDate);
+    const m = $("hub-memo");
+    if (m && !st.imported) {
+      let timer = null;
+      const save = () => { const all = HubSettings.get().memo; if (m.value.trim()) all[memoKey] = m.value.slice(0, 4000); else delete all[memoKey]; HubSettings.set({ memo: all }); };
+      m.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 600); });
+      m.addEventListener("blur", save);
+    }
+    $("hub-copy-md").addEventListener("click", async () => { const ok = await copy(HubLog.markdown(s, memoNow(data))); toast(ok ? "記事のひな形をコピーしました" : "下の枠から手でコピーしてください", !ok); });
+    $("hub-copy-ai").addEventListener("click", async () => { const ok = await copy(HubLog.aiPrompt(s, memoNow(data))); toast(ok ? "AIに頼む文をコピーしました。Gemini や Claude に貼ってください" : "下の枠から手でコピーしてください", !ok); });
+    const ex = $("hub-export");
+    if (ex) ex.addEventListener("click", () => {
+      const d = Object.assign({}, data, { memo: memoNow(data), exportedAt: new Date().toISOString() });
+      download(HubLog.fileName(d), JSON.stringify(d, null, 1));
+      const prev = HubSettings.get().lastExportTo;
+      if (!prev || d.range.to > prev) HubSettings.set({ lastExportTo: d.range.to });
+      toast("書き出しました（ファイルアプリ／ダウンロードに保存されます）");
+    });
+    $("hub-import").addEventListener("change", ev => {
+      const file = ev.target.files && ev.target.files[0]; if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try { st.imported = HubLog.sanitize(JSON.parse(String(rd.result || ""))); st.out = ""; renderLog(); toast("読み込みました（この端末の記録は変わりません）"); }
+        catch (e) { toast(e && e.message && /[ぁ-ん]/.test(e.message) ? e.message : "JSONとして読めませんでした", true); }
+      };
+      rd.readAsText(file);
+    });
+    const un = $("hub-unimport");
+    if (un) un.addEventListener("click", () => { st.imported = null; st.out = ""; renderLog(); });
+  }
+
+  function open() {
+    const home = $("home-view"), v = $("hub-log-view");
+    if (!home || !v) return;
+    if (!HubSettings.get().extras) { if (location.hash === "#log") history.replaceState(null, "", location.pathname + location.search); return; }
+    home.classList.add("hidden"); v.classList.remove("hidden");
+    renderLog(); window.scrollTo(0, 0);
+  }
+  function close() {
+    if (location.hash === "#log") { history.back(); setTimeout(() => { if (location.hash === "#log") { history.replaceState(null, "", location.pathname + location.search); show(); } }, 300); }
+    else show();
+  }
+  function show() {
+    const home = $("home-view"), v = $("hub-log-view");
+    if (!home || !v) return;
+    v.classList.add("hidden"); v.innerHTML = ""; home.classList.remove("hidden");
+  }
+  function route() { if (location.hash === "#log") open(); else show(); }
+  function mount() {
+    ensureStyle();
+    renderSlot();
+    const gear = $("hub-gear");
+    if (gear) gear.addEventListener("click", togglePanel);
+    window.addEventListener("hashchange", route);
+    route();
+  }
+  return { mount, renderLog, _state: () => st };
+})();
+
 
 function startHome() {
   const catalog = window.CATALOG;
@@ -1095,6 +1656,14 @@ function startHome() {
   document.body.insertAdjacentHTML("afterbegin", buildHomeHTML(catalog));
   // 押したものを「最近開いたもの」に記録（リンクはそのまま開く）
   document.querySelectorAll("a.home-open").forEach(a => a.addEventListener("click", () => HomeData.markOpened(a.getAttribute("href"), a.dataset.title)));
+  try { HubUI.mount(); } catch (e) { console.error(e); }   // v1.3.0 ⚙ と追加機能（失敗してもホームは使える）
+  // v1.4.0 端末どうしの同期（sync.js が無い・読めないときは何もしない）
+  try {
+    const sc = document.createElement("script");
+    sc.src = "sync.js";
+    sc.onload = () => { try { window.TsubasaSync.home(); } catch (e) { console.error(e); } };
+    document.head.appendChild(sc);
+  } catch (e) { console.error(e); }
   // ほかのアプリから「戻る」で来たとき、表示を新しくする
   window.addEventListener("pageshow", ev => { if (ev.persisted) location.reload(); });
 }

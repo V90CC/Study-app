@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- 外部への通信を一切しないことをブラウザに約束させる設定（CDN・フォント・解析タグなし） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>英語の長文トレーナー</title>
 <style>
   :root {
@@ -562,6 +562,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
+<script src="sync.js" data-app="chobun"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -3189,7 +3190,7 @@ harvest|名 収穫` }
 // =========================================================================
 // 英語の長文トレーナー（姉妹アプリ「英語の土台トレーナー」と教材パックを共用）
 // =========================================================================
-const APP_VERSION = '1.4.0'; // v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.4.2'; // v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const APP_NAME = '英語の長文トレーナー';
 const PACK_FORMAT = 'dokugaku-eigo-pack';
 const BACKUP_FORMAT = 'dokugaku-chobun-backup';
@@ -3715,11 +3716,14 @@ function dayAgo(d) { const n = today() - d; return n <= 0 ? '今日' : n === 1 ?
 // =========================================================================
 // 長文の一覧
 // =========================================================================
+// v1.4.1：教材名・単元名は数字の自然順（Lesson 3 → 4 → … → 10 → 12）
+function natCmp(a, b) { return String(a).normalize('NFKC').localeCompare(String(b).normalize('NFKC'), 'ja', { numeric: true, sensitivity: 'base' }); }
+function natSort(list) { return list.slice().sort(natCmp); }
 function groupsForList() {
   const groups = [];
-  const books = [...new Set(state.user.map(p => p.book))];
+  const books = natSort([...new Set(state.user.map(p => p.book))]);
   for (const b of books) {
-    const units = [...new Set(state.user.filter(p => p.book === b).map(p => p.unit))];
+    const units = natSort([...new Set(state.user.filter(p => p.book === b).map(p => p.unit))]);
     for (const u of units) groups.push({ label: `${b} ／ ${u}`, book: b, unit: u, items: state.user.filter(p => p.book === b && p.unit === u), user: true });
   }
   for (const lv of LEVELS) {
@@ -4647,7 +4651,7 @@ function userBooks() {
   for (const p of state.user) s.add(p.book);
   for (const w of state.vocab) s.add(w.book);
   for (const b of Object.keys(state.extra)) s.add(b);
-  return [...s];
+  return natSort([...s]);
 }
 function buildPack(book, unit) {
   const passages = state.user.filter(p => p.book === book && (!unit || p.unit === unit))
@@ -4740,7 +4744,7 @@ function renderImport() {
     clear(selUnit);
     selUnit.appendChild(h('option', { value: '' }, '教材全体'));
     const units = new Set(state.user.filter(p => p.book === selBook.value).map(p => p.unit));
-    for (const u of units) selUnit.appendChild(h('option', { value: u }, u));
+    for (const u of natSort([...units])) selUnit.appendChild(h('option', { value: u }, u));
   };
   selBook.addEventListener('change', fillUnits); fillUnits();
   const exportText = () => JSON.stringify(buildPack(selBook.value, selUnit.value), null, 1);
@@ -4859,7 +4863,7 @@ function renderRecords() {
     const qs = ps.map(p => peekRec(p.id).q).filter(Boolean);
     return { lv, n: ps.length, done, wpm: rs.length ? Math.round(rs.reduce((a, x) => a + x.wpm, 0) / rs.length) : 0, qpct: qs.length ? Math.round(qs.reduce((a, x) => a + x.best, 0) / qs.reduce((a, x) => a + x.n, 0) * 100) : null };
   });
-  const mine = [...new Set(state.user.map(p => p.book))].map(b => {
+  const mine = natSort([...new Set(state.user.map(p => p.book))]).map(b => {
     const ps = state.user.filter(p => p.book === b);
     const rs = ps.flatMap(p => peekRec(p.id).reads);
     const qs = ps.map(p => peekRec(p.id).q).filter(Boolean);
@@ -5023,8 +5027,8 @@ function tpPick(pool, n) {
 }
 function tpRangeOptions() {
   const opts = [];
-  const books = [...new Set(state.user.map(p => p.book))];
-  for (const b of books) for (const u of [...new Set(state.user.filter(p => p.book === b).map(p => p.unit))]) opts.push({ key: 'U\u0002' + b + '\u0002' + u, label: `${b} ／ ${u}`, list: () => state.user.filter(p => p.book === b && p.unit === u), mine: true });
+  const books = natSort([...new Set(state.user.map(p => p.book))]);
+  for (const b of books) for (const u of natSort([...new Set(state.user.filter(p => p.book === b).map(p => p.unit))])) opts.push({ key: 'U\u0002' + b + '\u0002' + u, label: `${b} ／ ${u}`, list: () => state.user.filter(p => p.book === b && p.unit === u), mine: true });
   for (const lv of LEVELS) opts.push({ key: 'L\u0002' + lv, label: `サンプル ／ ${lv}`, list: () => SAMPLES.filter(p => p.level === lv) });
   return opts;
 }

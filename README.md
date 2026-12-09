@@ -35,4 +35,18 @@ HTMLの `<script src="lesson_...js">` だけを差し替えたHTMLを用意す�
 - `studytime:anaume` … 穴埋めの学習時間の写し `{v:1, at, days:{日付:[秒, 答えた数]}}`（穴埋めの本体は IndexedDB でホームから読みにくいため）
 - 土台・長文の時間は、それぞれの `dokugaku-eigo:v1:history` / `dokugaku-chobun:v1:history` の t をホームが直接読む（1日の区切りは朝3時）
 
-core.js v1.2.0（2026-12-07）
+## Study Hub の追加機能（2026-12-09〜、core.js v1.3.0）
+- 表示名は catalog.js の title（"Study Hub"）。保存キー（tsubasa-*／dokugaku-*）は変えていない。
+- ホーム右上の ⚙ で「追加機能」をオンにした端末だけに「📊 Log（学習記録・月次レポート）」が出る。初期はオフ。
+- Log は各アプリの記録を読むだけ。書くのは `tsubasa-common:v1:hub` = `{v:1, extras, goal, lastExportTo, memo:{期間:文}}` だけ。
+- 習得＝土台の「今日の100語」の関門に合格した語（deck.words[id].s==='p'、a が合格日）。最初から知っていた語＝仕分けで r:'k'。
+- 書き出しJSON: `{app:"study-hub-log", schema:1, range:{from,to}, goal, memo, days:{日付:{sec,words,deck,chobun,anaume,mastered[],wrong[],total}}, deckWrongAllTime[]}`。単語と意味は入るが例文・本文は入れない。
+
+core.js v1.3.0（2026-12-09）
+
+## 端末どうしの同期（2026-12-09〜、core.js v1.4.0 ＋ sync.js v1.0.0）
+- 仕組み：Aki さんの Google ドライブに置いた Apps Script（StudyHub同期_GAS.txt）を仲立ちにして、`StudyHub同期/sync_aki.json`・`sync_son.json` に記録を合わせる。初期はオフ（ホームの ⚙ で設定した端末だけ通信）。手順は「同期のはじめかた.txt」。
+- `sync.js` を index.html と同じ場所に置く。ホームは core.js が読みこむ。土台（v1.6.2）・長文（v1.4.2）は `<script src="sync.js" data-app="…">` の1行と、安全の決まり（CSP）に「Google Apps Script への通信だけ」を足した。保存キー・形式は変えていない。
+- 合わせ方：土台の記録は単語の見出しで、長文の記録は本文の英語の指紋で対応づける（端末ごとに id が違うため）。日ごとの時間・回数は端末ごとの持ち分を足す（二重に数えない・減らさない）。初めて合わせる語は「進んでいる方」、そのあとは「あとから変えた方」。
+- 送らないもの：例文・本文・訳・画像（教材）、穴埋めの問題と正誤（穴埋めは今までどおり 💾 単元の書き出し）、各アプリの設定、今日の100語の途中の並び。
+- 新しいキー：`tsubasa-common:v1:sync:conf`（URL・合言葉・端末名）/ `sync:state`（最後の結果）/ `sync:alive:<アプリ>`（開いている目印）/ `studytime:anaume-others`（穴埋めのほかの端末の分。ホームと Log が足して見せる）。IndexedDB `tsubasa-sync`（前回合わせた目印・始める前の控え）。

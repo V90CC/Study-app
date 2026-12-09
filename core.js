@@ -1,5 +1,6 @@
 // =========================================================================
-// core.js — 翼の学習アプリ 共通エンジン
+// core.js — Study Hub 共通エンジン（旧名: 翼の学習アプリ）
+// v1.4.1 (2026-12-09): ホームのロゴを画像に（catalog.logoImage があれば画像、なければ従来の logoText）
 // =========================================================================
 // 役割: 画面づくり・出題・採点・効果音・記録の保存／書き出し／読み込み。
 // 中身（問題や要点）はレッスンごとのデータファイル（window.LESSON）が持ちます。
@@ -31,7 +32,7 @@
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。sync.js が無くてもホームは今までどおり。
 // =========================================================================
 
-const CORE_VERSION = "1.4.0";
+const CORE_VERSION = "1.4.1";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -1089,9 +1090,11 @@ function buildHomeHTML(catalog) {
   <header class="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 backdrop-blur-md">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20 font-black text-white text-lg">
+        ${catalog.logoImage
+          ? `<img src="${escapeHTML(catalog.logoImage)}" alt="" width="40" height="40" class="w-10 h-10 rounded-xl border border-slate-700 shadow-lg" />`
+          : `<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20 font-black text-white text-lg">
           ${escapeHTML(catalog.logoText || "🏠")}
-        </div>
+        </div>`}
         <div>
           <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-white">${escapeHTML(catalog.title || "学習アプリ")}</h1>
           <p class="text-xs text-slate-400 hidden sm:block">${escapeHTML(catalog.subtitle || "")}</p>

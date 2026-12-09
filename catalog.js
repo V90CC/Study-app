@@ -12,12 +12,14 @@
 // ※ 2026-12-07（core.js v1.2.0）から、グループは「教科」ではなく「勉強の種類」。
 //    古い書き方（subjects / subject）もそのまま使えます。
 // ※ 2026-12-09 表示名を「Study Hub」に（title だけ。記録・キーは変わらない）。
+// ※ 2026-12-09 ロゴを画像に（logoImage。ファイルは index.html と同じ場所の studyhub-logo.svg）。
 // ※ 2026-12-07 初期の単体アプリ6本を hidden: true でしまった（一番下）。
 // =========================================================================
 window.CATALOG = {
   title: "Study Hub",
   subtitle: "やりたいものを選ぼう",
-  logoText: "翼",
+  logoText: "翼",                  // 画像が読めない古い core.js 用（残しておく）
+  logoImage: "studyhub-logo.svg",  // ホーム左上のロゴ（core.js v1.4.1 以降）
 
   // 勉強の種類（この順に上から並ぶ）
   kinds: [

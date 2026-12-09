@@ -1,5 +1,5 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.0.1  2026-12-09（v1.0.1：始める前の控えは端末の中に保存。ファイルは「こまったとき」から任意で）
+// Study Hub 同期（sync.js）v1.0.2  2026-12-09（v1.0.2：iPhone で「同期中…」のまま止まるのを直す。保存場所(IndexedDB)が返事をしないときは待たない・全体に時間切れ・どこで止まったかを表示 ／ v1.0.1：始める前の控えは端末の中に保存）
 // -------------------------------------------------------------------------
 // 端末どうしで「学習の記録」を合わせる部品。Aki さんの Google ドライブ（Apps Script）を仲立ちにする。
 //  ・初期はオフ。ホームの ⚙ で URL と合言葉コードを入れた端末だけが通信する。
@@ -19,7 +19,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.0.1';
+  const VERSION = '1.0.2';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';           // 最後に合わせた時刻・結果（表示用）
@@ -29,6 +29,10 @@
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:';
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   const PROFILES = { aki: 'Aki用', son: '息子用' };
+  const LIM = Object.assign({ idb: 4000, fetch: 30000, total: 90000, lock: 120000 }, window.__tsyncLimits || {});   // 待つ時間の上限（ミリ秒）
+  const META_KEY = CP + 'sync:meta:';            // 日ごとの目印（小さい・正しさに必要なのでこちら）
+  const LOCK_KEY = CP + 'sync:lock';
+  const BACKUP_LS = CP + 'sync:backup';           // IndexedDB が使えないときの控えの置き場所
   const PUSH_DELAY = 30e3, PUSH_MIN_GAP = 90e3, ALIVE_MS = 60e3, HOME_RESYNC = 60e3;
 
   const me = document.currentScript;
@@ -79,29 +83,35 @@
   // ---------------------------------------------------------------------
   // IndexedDB（合わせた時点の目印・控え。localStorage を圧迫しないようにこちらへ）
   // ---------------------------------------------------------------------
+  //  iPhone の Safari では、IndexedDB が返事をしないことがある（WebKit の不具合）。そのときは LIM.idb で
+  //  あきらめて null を返す（呼ぶ側は「わからない」として安全な方で続ける）。
   const IDB = (() => {
-    let dbp = null; const mem = {};
+    let dbp = null;
+    const withTimeout = (p, d) => Promise.race([p, new Promise(r => setTimeout(() => r(d), LIM.idb))]);
     function open() {
       if (dbp) return dbp;
-      dbp = new Promise(res => {
+      dbp = withTimeout(new Promise(res => {
         try {
           const r = indexedDB.open('tsubasa-sync', 1);
           r.onupgradeneeded = () => r.result.createObjectStore('kv');
           r.onsuccess = () => res(r.result);
           r.onerror = () => res(null);
+          r.onblocked = () => res(null);
         } catch (e) { res(null); }
-      });
+      }), null).then(db => { if (!db) dbp = null; return db; });   // だめなら次の回にやり直す
       return dbp;
     }
     async function get(k) {
-      const db = await open(); if (!db) return mem[k];
-      return new Promise(res => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(undefined); } catch (e) { res(mem[k]); } });
+      const db = await open(); if (!db) return FAIL;   // メモリの写しは閉じると消えるので「読めた」とはしない
+      return withTimeout(new Promise(res => { try { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(FAIL); } catch (e) { res(FAIL); } }), FAIL);
     }
     async function set(k, v) {
-      const db = await open(); if (!db) { mem[k] = v; return; }
-      return new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { mem[k] = v; res(false); } });
+      const db = await open(); if (!db) return false;
+      return withTimeout(new Promise(res => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = () => res(false); } catch (e) { res(false); } }), false);
     }
-    return { get, set };
+    const FAIL = { __fail: true };
+    const ok = v => !(v && v.__fail);
+    return { get: async k => { const v = await get(k); return ok(v) ? v : undefined; }, getOrFail: get, set, ok };
   })();
 
   // ---------------------------------------------------------------------
@@ -261,6 +271,7 @@
     doc.maps = obj(doc.maps) || {}; doc.days = obj(doc.days) || {}; doc.devices = obj(doc.devices) || {};
     meta = obj(meta) || {};
     const first = !meta.synced;
+    const mapsFirst = first || !!meta.mapsUnknown;   // 語ごとの目印が読めないときも「時刻不明」として比べる
     const nm = { synced: true, maps: {}, base: {} };
     const w = {};                        // 書きもどす保存キー → 中身
     const stat = { got: 0 };
@@ -276,7 +287,7 @@
         let lc = null, rc = null;
         if (k in L) {
           const cs = canon(L[k]), h = fnv(cs), m = typeof M[k] === 'string' ? M[k].split('.') : null;
-          const t = (m && m[0] === h) ? parseInt(m[1], 36) : (first ? 1 : now);
+          const t = (m && m[0] === h) ? parseInt(m[1], 36) : (mapsFirst ? 1 : now);
           lc = { t, v: L[k], c: cs, h };
         }
         const rr = R[k];
@@ -372,7 +383,7 @@
   async function call(c, body) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw err('offline');
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tm = setTimeout(() => { if (ctl) ctl.abort(); }, 30000);
+    const tm = setTimeout(() => { if (ctl) ctl.abort(); }, LIM.fetch);
     let res, text;
     try {
       res = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ p: c.prof, k: c.key }, body)), redirect: 'follow', cache: 'no-store', signal: ctl ? ctl.signal : undefined });
@@ -392,7 +403,8 @@
     'too-big': '記録が大きすぎて送れませんでした（開発者に連絡）',
     conflict: 'ほかの端末と同時に書きこもうとしました。あとでやり直します',
     quota: 'この端末の保存容量がいっぱいで、受け取った記録を入れられませんでした',
-    server: 'Google 側でエラーが出ました。少しあとで自動でやり直します'
+    server: 'Google 側でエラーが出ました。少しあとで自動でやり直します',
+    timeout: '時間がかかりすぎたので止めました。電波のよいところで「🔄 今すぐ同期」を押してください'
   };
   const msgOf = e => MSG[e && e.code] || ('同期できませんでした：' + (e && e.message || e));
 
@@ -402,9 +414,8 @@
   let busy = null;
   function withLock(fn) {
     if (busy) return busy;
-    const run = () => fn();
-    busy = (typeof navigator !== 'undefined' && navigator.locks && navigator.locks.request)
-      ? navigator.locks.request('tsubasa-sync', run) : run();
+    // （v1.0.2）navigator.locks は、止まったページが鍵を持ったままだと永久に待つことがあるのでやめた
+    busy = Promise.resolve().then(fn);
     return busy.finally(() => { busy = null; });
   }
   function aliveApps() {
@@ -429,6 +440,30 @@
     }
     return done;
   }
+  /** 前回合わせたときの目印を読む。日ごとの分（base）は localStorage、語ごとの目印（maps）は IndexedDB。
+   *  maps が読めないときは mapsUnknown にして「どちらが新しいか不明」として比べる（端末の記録で上書きしない） */
+  async function loadMeta(prof) {
+    let small = obj(lsJSON(META_KEY + prof));
+    const mapsV = await IDB.getOrFail('maps:' + prof);
+    let maps = IDB.ok(mapsV) ? mapsV : null, mapsUnknown = !IDB.ok(mapsV);
+    if (!small) {   // v1.0.0〜1.0.1 は全部を IndexedDB の meta:<人> に入れていた → 引きつぐ
+      const old = await IDB.getOrFail('meta:' + prof);
+      if (IDB.ok(old) && obj(old)) { small = { synced: !!old.synced, base: obj(old.base) || {} }; if (!maps) { maps = obj(old.maps) || {}; mapsUnknown = false; } }
+      else if (!IDB.ok(old)) mapsUnknown = true;
+    }
+    if (!small) small = { synced: false, base: {} };
+    return { synced: !!small.synced, base: obj(small.base) || {}, maps: obj(maps) || {}, mapsUnknown: mapsUnknown && !!small.synced };
+  }
+  async function saveMeta(prof, m) {
+    lsSet(META_KEY + prof, { synced: true, base: m.base, at: Date.now() });
+    await IDB.set('maps:' + prof, m.maps);
+  }
+  function takeLock() {
+    const l = obj(lsJSON(LOCK_KEY));
+    if (l && l.by !== conf().dev + APP && Date.now() - num(l.at) < LIM.lock) return false;
+    lsSet(LOCK_KEY, { by: conf().dev + APP, at: Date.now() }); return true;
+  }
+  function dropLock() { const l = obj(lsJSON(LOCK_KEY)); if (l && l.by === conf().dev + APP) try { localStorage.removeItem(LOCK_KEY); } catch (e) { /* */ } }
   function saveState(p) { const s = Object.assign(obj(lsJSON(STATE_KEY)) || {}, p); lsSet(STATE_KEY, s); render(); return s; }
 
   async function syncOnce(o) {
@@ -436,12 +471,18 @@
     const c = conf();
     if (!c.on || !c.url || !c.key || !c.prof) return { skipped: true };
     return withLock(async () => {
-      saveState({ running: true });
+      if (!takeLock()) return { skipped: true, busy: true };
+      const step = name => saveState({ running: true, runAt: Date.now(), step: name });
+      step('じゅんび');
       const seq0 = changeSeq;
+      let timer = null;
+      const limit = new Promise((_, rej) => { timer = setTimeout(() => rej(err('timeout')), LIM.total); });
       try {
-        const metaKey = 'meta:' + c.prof;
-        let meta = await IDB.get(metaKey);
+        return await Promise.race([limit, (async () => {
+        let meta = await loadMeta(c.prof);
+        step('受け取り');
         let pulled = await call(c, { op: 'pull' });
+        step('合わせる');
         let result = null, pushed = false;
         for (let tries = 0; tries < 4; tries++) {
           const x = readLocal();
@@ -453,20 +494,24 @@
           const stale = !dev || Date.now() - num(dev.last) > 6 * 3600e3 || dev.name !== (c.name || '');
           if (!changed && !stale) break;
           result.doc.devices[c.dev] = { name: c.name || '', last: Date.now(), v: VERSION };
+          step('送る');
           const r = await call(c, { op: 'push', baseRev: num(pulled.rev), doc: result.doc });
           if (r.error === 'conflict') { pulled = { rev: r.rev, doc: r.doc }; result = null; continue; }
           pushed = true; result.doc.rev = r.rev; break;
         }
         if (!result) throw err('conflict');
+        step('書きこみ');
         const wrote = applyWrites(result.x, result.writes);
-        await IDB.set(metaKey, result.meta);
+        await saveMeta(c.prof, result.meta);
         if (APP && changeSeq === seq0) dirty = false;
-        const st = saveState({ running: false, at: Date.now(), ok: true, error: '', got: wrote.length ? result.stat.got : 0, pushed, devices: result.doc.devices, dev: c.dev });
+        const st = saveState({ running: false, at: Date.now(), ok: true, error: '', step: '', got: wrote.length ? result.stat.got : 0, pushed, devices: result.doc.devices, dev: c.dev });
         return { ok: true, wrote, pushed, stat: result.stat, state: st };
+        })()]);
       } catch (e) {
-        saveState({ running: false, ok: false, error: e.code || 'server', errAt: Date.now() });
-        return { ok: false, error: e.code || 'server', message: msgOf(e) };
-      }
+        const where = (obj(lsJSON(STATE_KEY)) || {}).step || '';
+        saveState({ running: false, ok: false, error: e.code || 'server', errStep: where, errAt: Date.now() });
+        return { ok: false, error: e.code || 'server', step: where, message: msgOf(e) + (e.code === 'timeout' && where ? `（「${where}」で止まりました）` : '') };
+      } finally { clearTimeout(timer); dropLock(); }
     });
   }
 
@@ -511,7 +556,7 @@
     const c = conf();
     const prof = c.prof || c.bound;
     if (!prof) throw new Error('まだだれの記録か決まっていません（先に同期を設定してください）');
-    const meta = await IDB.get('meta:' + prof);
+    const meta = await loadMeta(prof);
     const r = mergeAll(readLocal(), meta, null, { conf: Object.assign({}, c, { prof }), write: false });
     r.doc.devices[c.dev] = { name: c.name || '', last: Date.now(), v: VERSION };
     r.doc.exportedAt = new Date().toISOString();
@@ -524,12 +569,11 @@
     if (!prof) throw new Error('先に同期を設定してください（だれの記録かを決めるため）');
     if (doc.prof !== prof) throw new Error(`このファイルは「${PROFILES[doc.prof] || doc.prof}」の記録です。この端末（${PROFILES[prof]}）には読みこめません`);
     return withLock(async () => {
-      const metaKey = 'meta:' + prof;
-      const meta = await IDB.get(metaKey);
+      const meta = await loadMeta(prof);
       const x = readLocal();
       const r = mergeAll(x, meta, doc, { conf: Object.assign({}, c, { prof }), write: writableFn(true) });
       const wrote = applyWrites(x, r.writes);
-      await IDB.set(metaKey, r.meta);
+      await saveMeta(prof, r.meta);
       return { wrote, got: r.stat.got };
     });
   }
@@ -606,8 +650,9 @@
   function statusLine() {
     const c = conf(), s = obj(lsJSON(STATE_KEY)) || {};
     if (!c.on) return '';
-    if (s.running) return '☁ 同期中…';
-    if (s.ok === false && s.error) return (s.error === 'offline' ? '☁ ' : '⚠ ') + (MSG[s.error] || '同期できませんでした');
+    if (s.running && Date.now() - num(s.runAt) < LIM.total + 10e3) return '☁ 同期中…' + (s.step ? `（${s.step}）` : '');
+    if (s.running) return '⚠ 前の同期が途中で止まりました' + (s.step ? `（「${s.step}」のところ）` : '') + '。「🔄 今すぐ同期」を押してください';
+    if (s.ok === false && s.error) return (s.error === 'offline' ? '☁ ' : '⚠ ') + (MSG[s.error] || '同期できませんでした') + (s.error === 'timeout' && s.errStep ? `（「${s.errStep}」で止まりました）` : '');
     if (s.at) return `☁ 同期ずみ ${hhmm(s.at)}（${PROFILES[c.prof] || ''}）`;
     return '☁ 同期はオンです（まだ合わせていません）';
   }
@@ -674,13 +719,13 @@
     });
     const im = $('sync-import'); if (im) im.addEventListener('click', () => pickFile('import'));
     $('sync-backup-file').addEventListener('click', async () => {
-      const snap = await IDB.get('backup:last');
+      const snap = (await IDB.get('backup:last')) || obj(lsJSON(BACKUP_LS));
       if (!snap) return toast('まだ控えがありません（同期をはじめるときに作ります）', true);
       download(`StudyHub_同期前の控え_${conf().name || 'この端末'}_${String(snap.at).slice(0, 10)}.json`, JSON.stringify(snap));
       toast('iPhone は開いた画面の共有ボタン（□↑）→「ファイルに保存」で保存できます');
     });
     $('sync-restore').addEventListener('click', async () => {
-      const snap = await IDB.get('backup:last');
+      const snap = (await IDB.get('backup:last')) || obj(lsJSON(BACKUP_LS));
       if (snap && window.confirm(`同期を始める前の控え（${String(snap.at).slice(0, 16).replace('T', ' ')}）に戻します。同期はオフになります。よろしいですか？\n（「キャンセル」を押すと、控えのファイルを選べます）`)) {
         try { restoreSnapshot(snap); alertReload('控えに戻しました'); } catch (e) { toast(e.message, true); }
       } else if (window.confirm('控えのファイル（StudyHub_同期前の控え_….json）を選んで戻しますか？')) pickFile('restore');
@@ -722,7 +767,9 @@
     const snap = snapshot();
     await IDB.set('backup:last', snap);
     const back = await IDB.get('backup:last');
-    if (!back || back.at !== snap.at) {
+    let kept = !!back && back.at === snap.at;
+    if (!kept) kept = lsSet(BACKUP_LS, snap);      // iPhone で IndexedDB が返事をしないときは localStorage に
+    if (!kept) {
       if (!window.confirm('この端末の中に控えを保存できませんでした。控えをファイルに保存してから始めますか？（「キャンセル」で中止）')) return say('中止しました', true);
       download(`StudyHub_同期前の控え_${name}_${stamp()}.json`, JSON.stringify(snap));
       await new Promise(r => setTimeout(r, 1500));

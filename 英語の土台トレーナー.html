@@ -402,7 +402,7 @@
     <div class="panel">
       <h2>使い方の流れ</h2>
       <ol>
-        <li><strong>教材を取り込む</strong>：「＋ 取り込む」で、教科書の単元や単語帳の単語を取り込みます。JSONファイルを持っていれば「📂 JSONファイルを入れる」でいくつでもまとめて、写真しかなければ「📷 写真から単語を作る」でAIに作ってもらえます。Excel などの表を貼り付けることもできます。</li>
+        <li><strong>教材を取り込む</strong>：「＋ 取り込む」で、教科書の単元や単語帳の単語を取り込みます。JSON・CSVのファイルを持っていれば「📂 ファイルを入れる」でいくつでもまとめて、写真しかなければ「📷 写真から単語を作る」でAIに作ってもらえます。Excel などの表を貼り付けることもできます。</li>
         <li><strong>はじめの何日か：🗂 仕分け</strong>：今までに習った単語を「もう知ってる」と「これから覚える」に分けます（1日20分まで。その日は覚えなくてよい）。</li>
         <li><strong>毎日：💯 今日の100語</strong>：流し見 → 新出（10語ずつ）→ 既出の2秒テスト、の順に回します。上の「今日のメニュー」に、その日にやることが出ます。学習時間は、単語と文法の画面を開いている時間を自動で数えます（90秒さわらないと止まります）。</li>
         <li><strong>必要なときに：🔁 自由練習</strong>：つづりを書く練習（日 → 英）や、定期テストの前に範囲の単語だけ復習したいときに使います。毎日やらなくても大丈夫です。</li>
@@ -480,7 +480,7 @@
     <div class="panel">
       <h2>どうやって入れますか？</h2>
       <div class="import-grid" id="addModes">
-        <button type="button" class="import-card active" data-mode="file" id="impFile" aria-pressed="true"><strong>📂 JSONファイルを入れる</strong><span>単語帳・教材パックのファイル（.json）を、いくつでもまとめて</span></button>
+        <button type="button" class="import-card active" data-mode="file" id="impFile" aria-pressed="true"><strong>📂 ファイルを入れる</strong><span>単語帳・教材パックのファイル（.json・.csv）を、いくつでもまとめて</span></button>
         <button type="button" class="import-card" data-mode="words" id="impWords" aria-pressed="false"><strong>📷 写真から単語を作る（AI）</strong><span>単語帳・教科書の単語欄の写真を、AIでJSONにする</span></button>
         <button type="button" class="import-card" data-mode="pack" id="impPack" aria-pressed="false"><strong>📷 写真から単元まるごと（AI）</strong><span>単語＋文法＋本文の「教材パック」をAIで作る</span></button>
         <button type="button" class="import-card" data-mode="table" id="impTable" aria-pressed="false"><strong>📋 表を貼る（Excel など）</strong><span>単語・品詞・意味の列をコピーして貼る</span></button>
@@ -492,13 +492,14 @@
     </div>
 
     <div class="panel step" id="fileImportPanel" data-add="file">
-      <h2>📂 JSONファイルを入れる（いくつでもまとめて）</h2>
-      <p class="small-muted" style="margin:0 0 8px">単語帳や教材パックのJSONファイル（.json）を選ぶと、<strong>ファイルの中に書いてある教材名・単元名のまま</strong>取り込みます。1冊分がいくつかのファイルに分かれていても、まとめて選べます（Ctrl を押しながらクリックで1つずつ、Shift で範囲、Ctrl＋A で全部）。取り込む前に、中身の一覧を出して確かめられます。</p>
+      <h2>📂 ファイルを入れる（JSON・CSV、いくつでもまとめて）</h2>
+      <p class="small-muted" style="margin:0 0 8px">単語帳や教材パックのファイル（.json）、単語帳のCSVファイル（.csv）を選ぶと、<strong>ファイルの中に書いてある教材名・単元名のまま</strong>取り込みます。1冊分がいくつかのファイルに分かれていても、まとめて選べます（Ctrl を押しながらクリックで1つずつ、Shift で範囲、Ctrl＋A で全部）。取り込む前に、中身の一覧を出して確かめられます。</p>
       <div class="drop-zone" id="fileDrop">
         <button type="button" class="btn primary big" id="btnPickFiles">📂 ファイルを選ぶ</button>
         <span class="small-muted">または、ここにファイルをドラッグして落とす</span>
-        <input type="file" id="fileMulti" multiple accept=".json,application/json,text/plain" style="display:none">
+        <input type="file" id="fileMulti" multiple accept=".json,application/json,text/plain,.csv,text/csv,.tsv" style="display:none">
       </div>
+      <p class="small-muted" style="margin:6px 0 0">CSVは、1行目（#book・#unit の行の下）に <code>no,word,pos,ja,unit</code> のような見出しがあれば読めます。#book（教材名）が無いときは、ファイル名が教材名になります。Excel で作るときは「CSV UTF-8」で保存するのがおすすめです。</p>
       <div id="fileImportResult" class="validation" aria-live="polite"></div>
     </div>
 
@@ -530,6 +531,16 @@
         <label>番号の範囲（任意）<span style="display:flex; gap:6px; align-items:center"><input type="number" id="pFrom" min="1" style="width:90px" placeholder="から">〜<input type="number" id="pTo" min="1" style="width:90px" placeholder="まで"></span></label>
         <label class="check-label" style="flex-direction:row; font-weight:600"><input type="checkbox" id="pExample" checked> 例文を付けてもらう（AIのオリジナル文）</label>
       </div>
+      <div class="form-row">
+        <label>AIに出してもらう形
+          <select id="pFormat">
+            <option value="csv">CSV（短い・おすすめ）</option>
+            <option value="json">JSON（今までの形）</option>
+          </select>
+        </label>
+        <label class="check-label" style="flex-direction:row; font-weight:600"><input type="checkbox" id="pPhon"> 番号・発音記号も写してもらう（CSVのとき）</label>
+      </div>
+      <p class="small-muted" style="margin:0 0 6px">CSV は1語が1行で、JSON より AI の出力がずっと短くなります（長いと途中で切れやすいので、単語帳はCSVがおすすめ）。返事は STEP 2 にそのまま貼れます。</p>
       <p class="small-muted" style="margin:0 0 6px">単語帳のように語数が多いときは、100〜200語ずつに分けて取り込むのがおすすめです（例：1〜150、151〜300）。同じ単語が別の回で出てきても、自動で1語にまとめます。</p>
       <textarea id="promptText" class="code" readonly aria-label="変換プロンプト"></textarea>
       <div class="control-group" style="margin-top:8px">
@@ -541,10 +552,10 @@
 
     <div class="panel step off" data-add="words">
       <h2><span class="step-badge">STEP 2</span>AIの出力を貼り付けて取り込む</h2>
-      <p class="small-muted" style="margin:0 0 6px">ここでは、STEP 1 で入れた教材名・単元名でまとめます（空のときはAIの答えに書いてある名前）。JSONを<strong>ファイル</strong>で持っているときは、上の「📂 JSONファイルを入れる」のほうが簡単です。</p>
-      <p class="small-muted" style="margin:0 0 6px">AIが出した <code>```json</code> のブロックをそのまま貼り付けてOKです（前後に余計な文章があっても自動で取り除きます）。</p>
+      <p class="small-muted" style="margin:0 0 6px">ここでは、STEP 1 で入れた教材名・単元名でまとめます（空のときはAIの答えに書いてある名前）。JSONやCSVを<strong>ファイル</strong>で持っているときは、上の「📂 ファイルを入れる」のほうが簡単です。</p>
+      <p class="small-muted" style="margin:0 0 6px">AIが出した <code>```csv</code> や <code>```json</code> のブロックをそのまま貼り付けてOKです（「続けて」で出た2つ目以降のブロックも、まとめて貼れます）（前後に余計な文章があっても自動で取り除きます）。</p>
       <p class="small-muted" style="margin:0 0 6px">取り込む前に確かめたいときは、<button type="button" class="btn small" id="btnCheckPrompt">🔍 意味・訳を確かめてもらう文をコピー</button> を押して同じAIの会話に送り、直して出てきたJSONをここに貼り付けてください（取り込んだあとだと、まちがった意味も残ってしまいます）。</p>
-      <textarea id="pasteArea" class="code" placeholder='{ "format": "dokugaku-eigo-words", "version": 1, "book": "...", "unit": "...", "words": [ ... ] }' spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON貼り付け欄"></textarea>
+      <textarea id="pasteArea" class="code" placeholder='（CSV）#book=… の行から、または（JSON）{ "format": "dokugaku-eigo-words", ... } をそのまま貼る' spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON貼り付け欄"></textarea>
       <div class="control-group" style="margin-top:8px">
         <button type="button" class="btn" id="btnValidate">🔍 内容をチェック</button>
         <button type="button" class="btn primary" id="btnMerge">＋ 追記して取り込む</button>
@@ -775,7 +786,7 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.6.2'; // v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.6.3'; // v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
@@ -2196,11 +2207,15 @@ function importDoneMessage(r, mode) {
 function runValidation(showOk) {
   const out = $('validationResult');
   clear(out);
-  const ex = extractJSON($('pasteArea').value);
+  const pasted = $('pasteArea').value;
+  const csv = WordCSV.looks(pasted) ? WordCSV.toPack(pasted, {}) : null;   // v1.6.3 CSV の返事
+  if (csv && csv.error) { out.appendChild(h('div', { class: 'alert error' }, '⚠ ' + csv.error)); return null; }
+  const ex = csv ? { value: csv.pack, notes: csv.notes } : extractJSON(pasted);
   if (ex.error) { out.appendChild(h('div', { class: 'alert error' }, '⚠ ' + ex.error, ex.snippet ? h('pre', null, ex.snippet) : null, fixButton([ex.error]))); return null; }
   const payload = interpretPayload(ex.value);
   if (payload.error) { out.appendChild(h('div', { class: 'alert error' }, '⚠ ' + payload.error)); return null; }
   const v = validateWordList(payload.words, { book: '未分類', unit: '単元なし' }, false);
+  if (csv) { v.errors.unshift(...csv.errors); v.warnings.unshift(...csv.warnings); }
   overrideUnits(v.valid);
   if (v.errors.length) {
     out.appendChild(h('div', { class: 'alert ' + (v.valid.length ? 'warn' : 'error') },
@@ -2430,6 +2445,200 @@ function mergeWordsChecked(valid, out, stale, done) {
   } });
 }
 
+// ---- v1.6.3 単語帳CSV（AIの出力トークンを減らすため。JSON の教材パックと同じ形に直して、いつもの取り込みに流す） ----
+// 型（見出し行は英語・日本語どちらでも。列の順番は自由、無い列は空あつかい）：
+//   #book=教材名        … 無くてもよい（ファイルならファイル名、貼り付けなら画面の名前欄）
+//   #unit=単元名        … 途中に書くと、そこから下の単元が変わる
+//   no,word,pos,ja,unit,phonetic,example,exampleJa,hook,kind
+//   word と ja（意味）は必須。ja は「／」で3つまで、品詞がちがう意味は「形:軽い」。unit が空なら上の行と同じ単元。
+// 引用符 " で囲んだセルの中はカンマ・改行を書ける（"" は " 1つ）。BOM・Excel の Shift_JIS・タブ区切りも読む。
+// 保存の形は変えない（作るのは dokugaku-eigo-pack と同じ { book, unit, words:[...] }）。
+const WordCSV = (() => {
+  const COLS = {
+    no: ['no', 'number', 'num', '番号', 'ナンバー'],
+    word: ['word', 'english', 'headword', '単語', '英単語', '英語', '見出し語', '見出し', '英熟語'],
+    pos: ['pos', 'partofspeech', '品詞'],
+    ja: ['ja', 'meaning', 'meanings', 'japanese', '意味', '日本語', '訳語', '和訳'],
+    unit: ['unit', 'lesson', '単元', 'レッスン', '課'],
+    phonetic: ['phonetic', 'pron', 'pronunciation', 'ipa', '発音', '発音記号'],
+    example: ['example', 'sentence', '例文', '英文'],
+    exampleJa: ['exampleja', 'example_ja', 'examplejapanese', '例文訳', '例文の訳', '訳', '例文和訳'],
+    hook: ['hook', 'memo', 'note', '覚え方', 'メモ', 'ヒント'],
+    kind: ['kind', 'type', '種類']
+  };
+  const ALIAS = {};
+  for (const [k, list] of Object.entries(COLS)) for (const a of list) ALIAS[a] = k;
+  const normHead = s => String(s || '').normalize('NFKC').toLowerCase().replace(/^["']|["']$/g, '').replace(/[\s.・:：]/g, '');
+  /** 見出し行のセル → 列の名前（分からない列は null） */
+  function headerMap(cells) {
+    const map = cells.map(c => ALIAS[normHead(c)] || (/^example[_\s-]?ja$/i.test(String(c).trim()) ? 'exampleJa' : null));
+    const seen = new Set();
+    for (let i = 0; i < map.length; i++) { if (map[i] && seen.has(map[i])) map[i] = null; else if (map[i]) seen.add(map[i]); }
+    return map.includes('word') ? map : null;
+  }
+  /** AIの答えから表の部分を取り出す（```csv のブロックが何個あってもつなぐ） */
+  function body(text) {
+    let s = String(text || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+    const fences = [...s.matchAll(/```[ \t]*([A-Za-z]*)[ \t]*\n([\s\S]*?)```/g)];
+    const notes = [];
+    if (fences.length) {
+      s = fences.map(f => f[2]).join('\n');
+      notes.push(fences.length > 1 ? `${fences.length}個のコードブロックをつないで読みました。` : 'コードブロックから中身を取り出しました。');
+    }
+    return { s, notes };
+  }
+  function splitLine(line, delim) { return parse(line, delim).rows[0] || []; }
+  /** 見出し行を探す：#行と空行をとばして、word の列がある最初の行（その前の文章は捨てる） */
+  function findHeader(s) {
+    const lines = s.split('\n');
+    for (let i = 0; i < lines.length && i < 60; i++) {
+      const t = lines[i].trim();
+      if (!t || /^["']?#/.test(t)) continue;
+      const delim = t.includes('\t') ? '\t' : ',';
+      const map = headerMap(splitLine(t, delim));
+      if (map) return { i, delim, map, cells: splitLine(t, delim) };
+    }
+    return null;
+  }
+  function looks(text) {
+    const t = String(text || '').replace(/^﻿/, '').trim();
+    if (!t || /^[\[{]/.test(t)) return false;
+    return !!findHeader(body(t).s);
+  }
+  function isCSV(text, name) {
+    const t = String(text || '').replace(/^﻿/, '').trim();
+    if (/^[\[{]/.test(t)) return false;
+    if (/^```\s*json/i.test(t)) return false;
+    return /\.(csv|tsv)$/i.test(name || '') || looks(t);
+  }
+  /** CSVを行・セルに分ける（行の始まりの行番号つき）。" の前の空白は許す（AIが「, "...」と書くことがある） */
+  function parse(src, delim) {
+    const rows = [], lines = [];
+    let row = [], cell = '', q = false, after = false, line = 1, start = 1;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (q) {
+        if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else { q = false; after = true; } }
+        else { if (ch === '\n') line++; cell += ch; }
+        continue;
+      }
+      if (ch === '"' && !after && cell.trim() === '') { q = true; cell = ''; continue; }
+      if (ch === delim) { row.push(cell); cell = ''; after = false; continue; }
+      if (ch === '\n') { row.push(cell); rows.push(row); lines.push(start); row = []; cell = ''; after = false; line++; start = line; continue; }
+      if (after && /\s/.test(ch)) continue;    // 閉じた " のあとの空白
+      cell += ch;
+    }
+    row.push(cell); rows.push(row); lines.push(start);
+    return { rows: rows.map(r => r.map(c => c.trim())), lines, unclosed: q };
+  }
+  /** #book=… / #unit=… の行を読む */
+  function meta(cells) {
+    const raw = cells.filter(c => c !== '').join(',').replace(/^#\s*/, '');
+    const m = raw.match(/^([^=:：,]+?)\s*[=:：,]\s*(.*)$/);
+    if (!m) return null;
+    const k = normHead(m[1]), v = m[2].replace(/^["']|["']$/g, '').trim();
+    if (['book', '教材', '教材名'].includes(k)) return { book: v };
+    if (['unit', '単元', '単元名', 'lesson'].includes(k)) return { unit: v };
+    return {};
+  }
+  const JA = /[\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e、。]/;
+  const CHECK = {
+    no: v => !v || /^[0-9][0-9\-–]*[A-Za-z]?$/.test(v),
+    word: v => !!v && !JA.test(v),
+    pos: v => !v || v.split(/[／\/・,，;；\s]+/).filter(Boolean).every(x => normPos(x)),
+    ja: v => JA.test(v),
+    phonetic: v => !v || /^[\[\/]/.test(v),
+    example: v => !v || (/^[A-Za-z0-9"'(¿¡]/.test(v) && !JA.test(v)),
+    exampleJa: v => !v || (JA.test(v) && !/^[A-Za-z]/.test(v)),
+    kind: v => !v || /^(word|phrase|単語|熟語)$/i.test(v)
+  };
+  /** 列が多い行：どの列の中のカンマでずれたかを、各列の見た目で当てる。当たらなければ null */
+  function fixShift(r, map) {
+    const extra = r.length - map.length;
+    for (let c = 0; c < map.length; c++) {
+      if (!['ja', 'example', 'exampleJa', 'hook'].includes(map[c])) continue;
+      const join = r.slice(c, c + extra + 1).filter((x, i) => x || i === 0);
+      const cells = r.slice(0, c).concat([join.join(map[c] === 'ja' || map[c] === 'exampleJa' || map[c] === 'hook' ? '、' : ', ')], r.slice(c + extra + 1));
+      if (map.every((k, i) => !k || !CHECK[k] || CHECK[k](cells[i] || ''))) return { cells, col: map[c] };
+    }
+    return null;
+  }
+  /** CSVの文字 → 教材パック。{ pack, notes, errors, warnings, rows, delim } か { error } */
+  function toPack(text, opt) {
+    opt = opt || {};
+    const b = body(text);
+    const notes = b.notes.slice(), errors = [], warnings = [];
+    if (b.s.includes('�')) return { error: '文字化けしているようです。Excel で作ったときは「CSV UTF-8（コンマ区切り）」で保存し直してください。' };
+    const hd = findHeader(b.s);
+    if (!hd) return { error: '見出し行が見つかりません。1行目（#book・#unit の行の下）に「no,word,pos,ja,unit」のような見出しを書いてください（word（単語）と ja（意味）の列が必要です）。' };
+    const map = hd.map;
+    if (!map.includes('ja')) return { error: '意味の列（ja／意味）がありません。見出し行に ja を入れてください。' };
+    const unknown = hd.cells.filter((c, i) => !map[i] && c);
+    if (unknown.length) notes.push(`使わない列：${unknown.slice(0, 5).join('、')}`);
+    const lines = b.s.split('\n');
+    let book = '', cur = '';
+    // 見出しより前の #行（book・unit）
+    for (let i = 0; i < hd.i; i++) { const t = lines[i].trim(); if (/^["']?#/.test(t)) { const m = meta(splitLine(t.replace(/^"/, ''), hd.delim)); if (m && m.book !== undefined) book = m.book; if (m && m.unit !== undefined) cur = m.unit; } }
+    const p = parse(lines.slice(hd.i + 1).join('\n'), hd.delim);
+    if (p.unclosed) warnings.push('閉じていない " があります。最後のほうの行がくっついているかもしれません。');
+    const at = n => `${p.lines[n] + hd.i + 1}行目`;
+    const headKey = map.join('|');
+    const words = [];
+    let stray = 0, shifted = 0;
+    p.rows.forEach((r, n) => {
+      if (!r.some(c => c)) return;
+      if (/^#/.test(r[0])) { const m = meta(r); if (m && m.book !== undefined && !words.length) book = m.book; if (m && m.unit !== undefined) cur = m.unit; return; }
+      const hm = headerMap(r);
+      if (hm && hm.join('|') === headKey) return;                  // 続きのブロックの見出し行
+      if (r.filter(c => c).length === 1 && map.length > 2 && !r[map.indexOf('word')]) { stray++; return; }   // 表でない文章の行
+      if (r.filter(c => c).length === 1 && map.length > 2 && /[^\x00-\x7F]/.test(r[map.indexOf('word')]) && !r[map.indexOf('ja')]) { stray++; return; }
+      let cells = r;
+      if (r.length > map.length && r.slice(map.length).some(c => c)) {
+        const fx = fixShift(r, map);
+        if (!fx) { errors.push(`${at(n)}（${r[map.indexOf('word')] || '?'}）：列が見出しより多く、どこがずれたか分かりません（意味の中に半角カンマ？「、」に直すか、例文を " で囲んでください）。`); return; }
+        cells = fx.cells; shifted++;
+        warnings.push(`${at(n)}（${cells[map.indexOf('word')] || '?'}）：${fx.col === 'ja' ? '意味の中の半角カンマを「、」にして' : '" で囲んでいない文のカンマを直して'}取り込みます。`);
+      }
+      const get = k => { const i = map.indexOf(k); return i >= 0 ? (cells[i] || '') : ''; };
+      if (get('unit')) cur = get('unit');
+      const posCell = get('pos'), mCell = get('ja');
+      const ms = parseMeaningString(mCell, '');
+      let meanings = ms;
+      if (posCell) {
+        const poses = posCell.split(/[／\/・,，;；\s]+/).map(s => s.trim()).filter(Boolean);
+        meanings = ms.map((m, i) => ({ pos: m.pos || (poses.length === ms.length ? poses[i] : poses[0]) || '', ja: m.ja }));
+      }
+      const w = { word: get('word').replace(/[〜～]/g, '~'), meanings, example: get('example'), exampleJa: get('exampleJa'), unit: cur || opt.unit || '' };
+      const no = get('no'); if (no) w.no = no.slice(0, 20);
+      const ph = get('phonetic'); if (ph) w.phonetic = ph;
+      const hk = get('hook'); if (hk) w.hook = hk;
+      const kd = normHead(get('kind')); if (kd === 'word' || kd === '単語') w.kind = 'word'; else if (kd === 'phrase' || kd === '熟語') w.kind = 'phrase';
+      w.line = at(n);
+      words.push(w);
+    });
+    if (stray) notes.push(`表ではない文章の行 ${stray}行は飛ばしました。`);
+    if (!words.length) return { error: '単語の行が1つもありません。見出し行の下に、1行に1語ずつ書いてください。' };
+    const fromName = !book && opt.fileBook;
+    book = book || opt.book || opt.fileBook || '';
+    if (fromName) notes.push(`#book（教材名）が無いので、ファイル名「${book}」を教材名にしました。`);
+    notes.unshift(`CSV（${hd.delim === '\t' ? 'タブ区切り' : 'カンマ区切り'}・${words.length}行）として読みました。`);
+    const unit = words[0].unit || opt.unit || '';
+    for (const w of words) { if (!w.unit) w.unit = unit || '単元なし'; delete w.line; }
+    return { pack: { format: PACK_FORMAT, version: 1, book, unit: unit || '単元なし', words }, notes, errors, warnings, rows: words.length, delim: hd.delim, hasBook: !!book };
+  }
+  /** ファイルのバイト → 文字（BOM・UTF-16・Excel の Shift_JIS） */
+  function decode(buf, name) {
+    const u = new Uint8Array(buf);
+    if (u[0] === 0xEF && u[1] === 0xBB && u[2] === 0xBF) return { text: new TextDecoder('utf-8').decode(u.subarray(3)), enc: 'UTF-8' };
+    if (u[0] === 0xFF && u[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(u.subarray(2)), enc: 'UTF-16' };
+    if (u[0] === 0xFE && u[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(u.subarray(2)), enc: 'UTF-16' };
+    try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(u), enc: 'UTF-8' }; } catch (e) { /* 下で */ }
+    if (/\.(csv|tsv|txt)$/i.test(name || '')) { try { return { text: new TextDecoder('shift_jis').decode(u), enc: 'Shift_JIS' }; } catch (e) { /* 下で */ } }
+    return { text: new TextDecoder('utf-8').decode(u), enc: 'UTF-8' };
+  }
+  return { looks, isCSV, toPack, decode, headerMap, parse };
+})();
+
 // ---- 表の貼り付け ----
 function parseDelimited(text) {
   const src = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -2451,7 +2660,16 @@ function parseDelimited(text) {
 }
 const COL_ORDERS = { wpm: ['w', 'p', 'm'], wm: ['w', 'm'], wmp: ['w', 'm', 'p'], wpmee: ['w', 'p', 'm', 'e', 'j'], mw: ['m', 'w'] };
 function tableToRaw() {
-  const { rows, delim } = parseDelimited($('tableArea').value);
+  const text = $('tableArea').value;
+  if (WordCSV.looks(text)) {   // v1.6.3 見出し行（word / 単語 など）があれば、見出しで列を決める
+    const c = WordCSV.toPack(text, {});
+    if (c.error) return { raw: [], csvError: c.error, skipped: false, delim: ',', cols: 0 };
+    const tb = $('tBook').value.trim(), tu = $('tUnit').value.trim();
+    const book = tb ? cleanName(tb, '未分類') : cleanName(c.pack.book, '未分類');
+    const raw = c.pack.words.map(w => Object.assign({}, w, { book, unit: tu ? cleanName(tu, '単元なし') : w.unit }));
+    return { raw, csv: c, skipped: true, delim: c.delim, cols: 99 };
+  }
+  const { rows, delim } = parseDelimited(text);
   const cols = COL_ORDERS[$('tCols').value] || COL_ORDERS.wpm;
   const book = cleanName($('tBook').value, '未分類');
   const unit = cleanName($('tUnit').value, '単元なし');
@@ -2474,10 +2692,12 @@ function checkTable() {
   const out = $('tableResult');
   clear(out);
   const t = tableToRaw();
+  if (t.csvError) { out.appendChild(h('div', { class: 'alert error' }, '⚠ ' + t.csvError)); return null; }
   if (!t.raw.length) { out.appendChild(h('div', { class: 'alert error' }, '⚠ 貼り付け欄が空です。Excel などで単語の列を選んでコピーし、貼り付けてください。')); return null; }
   const v = validateWordList(t.raw, { book: '未分類', unit: '単元なし' }, false);
-  const need = (COL_ORDERS[$('tCols').value] || []).length;
-  const info = [`${t.delim === '\t' ? 'タブ区切り' : 'カンマ区切り'}として読みました。`, t.skipped ? '1行目は見出しとして飛ばしました。' : ''];
+  if (t.csv) { v.errors.unshift(...t.csv.errors); v.warnings.unshift(...t.csv.warnings); }
+  const need = t.csv ? 0 : (COL_ORDERS[$('tCols').value] || []).length;
+  const info = t.csv ? [...t.csv.notes, '見出し行で列を決めたので、「列の並び」は使っていません。'] : [`${t.delim === '\t' ? 'タブ区切り' : 'カンマ区切り'}として読みました。`, t.skipped ? '1行目は見出しとして飛ばしました。' : ''];
   if (t.cols && t.cols < need) info.push(`列が${t.cols}つしかありません。「列の並び」が合っているか確認してください。`);
   out.appendChild(h('div', { class: 'alert ' + (v.errors.length ? (v.valid.length ? 'warn' : 'error') : 'info') },
     v.errors.length ? `⚠ ${v.errors.length}件の問題があります（読めた単語：${v.valid.length}語。問題のある行は飛ばして取り込みます）` : `✅ ${v.valid.length}語を読み取りました。下の見本で、列がずれていないか確認してください。`,
@@ -2513,6 +2733,7 @@ function buildPrompt() {
   const unit = clean($('pUnit').value, '（単元名）');
   const from = parseInt($('pFrom').value, 10), to = parseInt($('pTo').value, 10);
   const withEx = $('pExample').checked;
+  if ($('pFormat') && $('pFormat').value === 'csv') return buildCSVPrompt(kind, book, unit, from, to, withEx, $('pPhon').checked);
   const kindRule = {
     textbook: '教材は教科書の1つの単元です。その単元で新しく出てくる単語・熟語（新出語）をすべて、出てくる順に取り出す。',
     wordbook: '教材は単語帳や英検対策の単語リストです。載っている順番どおりに取り出す。',
@@ -2553,6 +2774,55 @@ function buildPrompt() {
 9. 文字の中でダブルクォーテーション " を使うときは \\" と書く。
 10. "book" と "unit" は上に書いたとおりにする。
 11. 1回に出すのは最大150語まで。続きがあるときは150語で止める（そのときもコードブロックだけを出す）。私が「続けて」と言ったら、続きを同じ形で出す。`;
+}
+/** v1.6.3 CSVで出してもらう文（JSONより出力が短い。読むのは WordCSV） */
+function buildCSVPrompt(kind, book, unit, from, to, withEx, withPhon) {
+  const kindRule = {
+    textbook: '教材は教科書の1つの単元です。その単元で新しく出てくる単語・熟語（新出語）をすべて、出てくる順に取り出す。',
+    wordbook: '教材は単語帳や英検対策の単語リストです。載っている順番どおりに、熟語も含めて取り出す。',
+    note: '教材は私のノートや先生のプリントです。覚えるべき英単語・熟語を取り出す。'
+  }[kind];
+  let range = '教材に載っている範囲すべて。';
+  if (isFinite(from) && isFinite(to) && from >= 1 && to >= from) range = `番号が ${from} から ${to} までの単語だけ（番号がない場合は、上から数えて ${from} 番目から ${to} 番目まで）。`;
+  else if (isFinite(from) && from >= 1) range = `番号が ${from} 以降の単語。`;
+  const cols = ['no', 'word', 'pos', 'ja', 'unit'].concat(withPhon ? ['phonetic'] : [], withEx ? ['example', 'exampleJa'] : []);
+  const ex1 = { no: '12', word: 'light', pos: '名', ja: '光、明かり／形:軽い', unit: unit.startsWith('（') ? 'Lesson 1' : unit, phonetic: '[láit]', example: '"Please turn on the light."', exampleJa: '"明かりをつけてください。"' };
+  const ex2 = { no: '13', word: 'look for ~', pos: '熟', ja: '～をさがす', unit: '', phonetic: '', example: '"I\'m looking for my key, but I can\'t find it."', exampleJa: '"かぎをさがしているが、見つからない。"' };
+  const row = (o) => cols.map(c => o[c]).join(',').replace(/,+$/, '');
+  return `あなたは英単語の学習データを作るアシスタントです。
+このあとに渡す教材（写真や文章）から英単語を取り出し、下のルールに従ってCSVだけを出力してください。
+
+# 出力の形（必ず守る）
+1. 出力は \`\`\`csv で始まるコードブロック1つだけにする。前置き・説明・あいさつ・まとめは一切書かない。
+2. 1行目と2行目は次のとおり書く：
+#book=${book}
+#unit=${unit}
+3. 3行目は見出し行。次のとおり書く（英語のまま変えない）：
+${cols.join(',')}
+4. 4行目から、1行に1語ずつ書く。例：
+${row(ex1)}
+${row(ex2)}
+
+# 各列の書き方
+- no：教材に載っている単語の番号。番号が無ければ空にする。
+- word：見出し語（動詞は原形、名詞は単数形）。熟語は "look for ~" のようにそのまま書き、「〜」は半角の ~ にする。
+- pos：最初の意味の品詞を1文字で。名（名詞） 動（動詞） 形（形容詞） 副（副詞） 前（前置詞） 接（接続詞） 代（代名詞） 助（助動詞） 冠（冠詞） 間（間投詞） 熟（熟語）
+- ja：意味。1語につき最大3つ、よく使う順に「／」（全角）で区切る。教材に載っている意味を優先する。同じ品詞の近い意味は「、」でつないで1つにする。品詞が pos とちがう意味は「形:軽い」のように頭に品詞1文字と「:」を付ける。1つの意味は15字以内。
+- unit：単元が変わった行にだけ、その単元名（例：Lesson 4）を書く。同じ単元が続くあいだは空にする。${withPhon ? `
+- phonetic：教材に載っている発音記号を [ ] ごとそのまま写す。載っていなければ空にする。` : ''}${withEx ? `
+- example：その単語を使った短い英文（10語程度まで）をあなたが新しく作る。教材の英文はそのまま写さない。中学生が習う範囲の語と文法で書く。
+- exampleJa：example の日本語訳。` : ''}
+
+# CSVの決まり
+- 区切りは半角カンマ「,」。ja の中では半角カンマを使わず「、」を使う。${withEx ? `
+- example と exampleJa は、必ず半角の " で囲む。文の中に " を書くときは "" と2つ重ねる。` : ''}
+- 1つの列の中で改行しない。
+- 途中の空の列もカンマは省かない。行の最後の空の列は省いてよい。
+
+# 取り出す単語
+- ${kindRule}
+- 範囲：${range}
+- 1回に出すのは最大200行まで。続きがあるときは200行で止める。私が「続けて」と言ったら、続きを新しいコードブロックに、同じ形（#book・#unit・見出し行から）で出す。`;
 }
 function renderPrompt() { $('promptText').value = buildPrompt(); }
 async function copyPrompt() {
@@ -2610,7 +2880,7 @@ function exportAll() {
 }
 function exportWords() {
   const payload = { format: WORD_FORMAT, version: 1, words: state.words.map(w => ({ word: w.word, meanings: w.meanings, example: w.example || undefined, exampleJa: w.exampleJa || undefined, kind: w.kind || undefined, units: w.units })) };
-  saveTextFile(`英語の土台_単語データ_${stamp()}.json`, JSON.stringify(payload, null, 1), '単語データ', '「📂 JSONファイルを入れる」');
+  saveTextFile(`英語の土台_単語データ_${stamp()}.json`, JSON.stringify(payload, null, 1), '単語データ', '「📂 ファイルを入れる」');
 }
 function csvCell(v) {
   let s = String(v ?? '');
@@ -2816,7 +3086,7 @@ function bindEvents() {
   });
 
   ['pBook', 'pUnit', 'pFrom', 'pTo'].forEach(id => $(id).addEventListener('input', renderPrompt));
-  ['pKind', 'pExample'].forEach(id => $(id).addEventListener('change', renderPrompt));
+  ['pKind', 'pExample', 'pFormat', 'pPhon'].forEach(id => $(id).addEventListener('change', renderPrompt));
   $('btnCopyPrompt').addEventListener('click', copyPrompt);
   $('btnCheckPrompt').addEventListener('click', () => copyText(CHECK_PROMPT, '📋 コピーしました。同じAIの会話に送ってください'));
   $('btnValidate').addEventListener('click', () => runValidation(true));
@@ -5309,7 +5579,7 @@ function renderPackPanel() {
 
   root.append(
     h('h2', null, '📷 写真から単元まるごと（単語＋文法＋本文）'),
-    h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '教科書の1つの単元の写真をAIに渡して、単語・文法・本文の3つをまとめた「教材パック」を作ってもらい、貼り付けて取り込みます。テスト前に「その課をまるごと入れる」使い方に便利です（本文は、このアプリでは保存だけして、姉妹アプリで使います）。教材パックをファイルで持っているときは、上の「📂 JSONファイルを入れる」から入れてください。'),
+    h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '教科書の1つの単元の写真をAIに渡して、単語・文法・本文の3つをまとめた「教材パック」を作ってもらい、貼り付けて取り込みます。テスト前に「その課をまるごと入れる」使い方に便利です（本文は、このアプリでは保存だけして、姉妹アプリで使います）。教材パックをファイルで持っているときは、上の「📂 ファイルを入れる」から入れてください。'),
     h('h3', { class: 'pk-h' }, '① プロンプトをコピーして、単元の写真と一緒にAIへ'),
     h('div', { class: 'form-row' }, h('label', null, '教材の種類', kindSel), h('label', null, '教材名', bookIn), h('label', null, '単元名', unitIn)),
     promptTa,
@@ -5327,7 +5597,7 @@ function renderPackPanel() {
   clear(exRoot);
   exRoot.append(
     h('h2', null, '⬆ 教材パックを書き出す（ほかのアプリ・端末へ）'),
-    h('p', { class: 'small-muted', style: 'margin:0 0 6px' }, '入っている教材を、教材パックのファイルにします。ほかの dokugaku_labo の英語アプリや別の端末で、「📂 JSONファイルを入れる」から入れられます。'),
+    h('p', { class: 'small-muted', style: 'margin:0 0 6px' }, '入っている教材を、教材パックのファイルにします。ほかの dokugaku_labo の英語アプリや別の端末で、「📂 ファイルを入れる」から入れられます。'),
     h('div', { class: 'control-group' }, selBook, selUnit),
     h('div', { class: 'control-group', style: 'margin-top:8px' },
       h('button', { type: 'button', class: 'btn', id: 'btnPkCopy', disabled: !books.length, onclick: () => copyText(exportText(), '📋 教材パックをコピーしました') }, '📋 コピー'),
@@ -5392,9 +5662,17 @@ function batchPlan(files) {
   for (const p of state.passages) haveUnit.add(p.book + SEP + p.unit);
   for (const f of files) {
     if (f.error) { items.push({ name: f.name, error: f.error }); continue; }
-    const ex = extractJSON(f.text);
-    if (ex.error) { items.push({ name: f.name, error: ex.error, snippet: ex.snippet }); continue; }
-    const parts = batchSplit(ex.value);
+    let parts, csv = null;
+    if (WordCSV.isCSV(f.text, f.name)) {   // v1.6.3 単語帳CSV → 教材パックの形にして、下はJSONと同じ
+      csv = WordCSV.toPack(f.text, { fileBook: String(f.name || '').replace(/\.[A-Za-z0-9]{1,5}$/, '').trim().slice(0, 40) });
+      if (csv.error) { items.push({ name: f.name, error: csv.error }); continue; }
+      if (f.enc === 'Shift_JIS') csv.notes.push('Excel の CSV（Shift_JIS）として読みました。');
+      parts = [csv.pack];
+    } else {
+      const ex = extractJSON(f.text);
+      if (ex.error) { items.push({ name: f.name, error: ex.error, snippet: ex.snippet }); continue; }
+      parts = batchSplit(ex.value);
+    }
     parts.forEach((raw, i) => {
       const name = f.name + (parts.length > 1 ? `（${i + 1}/${parts.length}）` : '');
       const ins = batchInspect(raw);
@@ -5413,7 +5691,7 @@ function batchPlan(files) {
       }
       const sameUnits = ins.units.filter(u => haveUnit.has(u.book + SEP + u.unit)).length;
       for (const u of ins.units) haveUnit.add(u.book + SEP + u.unit);
-      items.push(Object.assign({ name, raw, fresh, already, near, sameUnits }, ins));
+      items.push(Object.assign({ name, raw, fresh, already, near, sameUnits, csv }, ins));
     });
   }
   const ok = items.filter(x => !x.error);
@@ -5452,7 +5730,7 @@ function batchCommit(plan) {
   snapshotUndo('ファイルをまとめて取り込み');
   batchImporting = true;
   const res = [];
-  try { for (const it of items) res.push(batchCommitItem(it)); }
+  try { for (const it of items) { const r = batchCommitItem(it); if (it.csv) r.errs.unshift(...it.csv.errors); res.push(r); } }
   finally { batchImporting = false; }
   return res;
 }
@@ -5472,9 +5750,9 @@ function readFilesAsText(fileList) {
   return Promise.all(files.map(f => new Promise(res => {
     if (f.size > BATCH_MAX_BYTES) { res({ name: f.name, error: 'ファイルが大きすぎます（5MBまで）。' }); return; }
     const rd = new FileReader();
-    rd.onload = () => res({ name: f.name, text: String(rd.result || '') });
+    rd.onload = () => { try { const d = WordCSV.decode(rd.result, f.name); res({ name: f.name, text: d.text, enc: d.enc }); } catch (e) { res({ name: f.name, error: 'ファイルを読めませんでした。' }); } };
     rd.onerror = () => res({ name: f.name, error: 'ファイルを読めませんでした。' });
-    rd.readAsText(f);
+    rd.readAsArrayBuffer(f);   // v1.6.3 Excel の CSV（Shift_JIS）も読めるように、バイトで読んでから文字にする
   })));
 }
 function batchPickFiles(fileList) {
@@ -5492,6 +5770,7 @@ function renderBatchPreview(plan) {
     if (it.error) return h('tr', { class: 'batch-bad' }, h('td', null, it.name), h('td', { colspan: '4' }, '⚠ ' + it.error, it.snippet ? h('pre', null, it.snippet) : null), h('td', null, '取り込まない'));
     const ut = batchUnitText(it.units);
     const notes = [];
+    if (it.csv) notes.push(...it.csv.notes, ...it.csv.warnings.slice(0, 3), ...(it.csv.warnings.length > 3 ? [`ほか注意 ${it.csv.warnings.length - 3}件`] : []), ...(it.csv.errors.length ? [`読めない行 ${it.csv.errors.length}行は飛ばします（${it.csv.errors.slice(0, 2).join(' ')}）`] : []));
     if (it.noBook) notes.push('教材名が書いてないので「自分の教材」に入ります');
     if (it.sameUnits) notes.push(it.sameUnits === it.units.length ? 'もう入っている単元（同じ語はまとめ、記録は残ります）' : `${it.sameUnits}単元はもう入っています（同じ語はまとめ、記録は残ります）`);
     if (it.errors.length) notes.push(`形がおかしい単語 ${it.errors.length}語は飛ばします`);

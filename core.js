@@ -26,13 +26,15 @@
 //                        追加機能は端末ごとのスイッチで初期はオフ。各アプリの記録は読むだけで、
 //                        新しく書くのは共有キー tsubasa-common:v1:hub（設定・ひとことメモ・最後に書き出した日）だけ。
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。
+//   v1.5.0 (2026-12-10) ホームの ⚙ に「🔊 英語の読み上げ」（tts.js を読みこむ。自動読み上げ ON/OFF・速さ・声。
+//                        この端末だけの設定 tsubasa-common:v1:tts。tts.js が無くてもホームは今までどおり）。
 //   v1.4.0 (2026-12-09) 端末どうしの同期（sync.js、Googleドライブ）。ホームが sync.js を読みこみ、
 //                        ⚙ の中に「☁ 同期」を出す（初期はオフ）。穴埋めの学習時間は、この端末の分
 //                        （studytime:anaume）とほかの端末の分（studytime:anaume-others）を足して見せる。
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。sync.js が無くてもホームは今までどおり。
 // =========================================================================
 
-const CORE_VERSION = "1.4.1";
+const CORE_VERSION = "1.5.0";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -1473,6 +1475,7 @@ const HubUI = (() => {
         </div>
         <p class="hub-note" style="margin-top:8px">この端末だけの設定です（ほかの端末や、息子さんの端末には影響しません）。学習の記録は変わりません。</p>
         <div id="sync-box"><p class="hub-note" style="margin-top:14px">☁ 同期：sync.js が見つかりません（index.html と同じ場所に置くと使えます）</p></div>
+        <div id="tts-box" style="margin-top:14px"></div>
       </div>
       ${s.extras ? `
       <section>
@@ -1493,6 +1496,7 @@ const HubUI = (() => {
     const g = $("hub-goal");
     g.addEventListener("change", () => { const v = Math.floor(Number(g.value)); if (v >= 100 && v <= 100000) { HubSettings.set({ goal: v }); toast(`目標を ${v.toLocaleString("ja-JP")}語 にしました`); } else g.value = HubSettings.get().goal; });
     if (window.TsubasaSync) { try { window.TsubasaSync.render(); } catch (e) { console.error(e); } }   // v1.4.0 同期
+    if (window.TsubasaTTS) { try { window.TsubasaTTS.renderSettings($("tts-box"), { dark: true }); } catch (e) { console.error(e); } }   // v1.5.0 読み上げ
   }
   function togglePanel() { st.panel = !st.panel; renderSlot(); }
 
@@ -1666,6 +1670,14 @@ function startHome() {
     sc.src = "sync.js";
     sc.onload = () => { try { window.TsubasaSync.home(); } catch (e) { console.error(e); } };
     document.head.appendChild(sc);
+  } catch (e) { console.error(e); }
+  // v1.5.0 英語の読み上げの設定（tts.js が無い・読めないときは何もしない。ホームでは左下のボタンは出さない）
+  try {
+    const tt = document.createElement("script");
+    tt.src = "tts.js";
+    tt.setAttribute("data-tts-toggle", "off");
+    tt.onload = () => { try { const b = document.getElementById("tts-box"); if (b) window.TsubasaTTS.renderSettings(b, { dark: true }); } catch (e) { console.error(e); } };
+    document.head.appendChild(tt);
   } catch (e) { console.error(e); }
   // ほかのアプリから「戻る」で来たとき、表示を新しくする
   window.addEventListener("pageshow", ev => { if (ev.persisted) location.reload(); });

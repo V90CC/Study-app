@@ -756,6 +756,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
+<script src="tts.js"></script>
 <script src="sync.js" data-app="eigo"></script>
 <script>
 // =========================================================================
@@ -786,7 +787,7 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.6.3'; // v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.7.0'; // v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
@@ -1594,7 +1595,14 @@ function remainingCount() {
 // =========================================================================
 // ---- v1.4.0 読み上げ（ブラウザの機能。声が入っていない端末では鳴らない） ----
 function canSpeak() { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'; }
+// v1.7.0 共通の読み上げ（tts.js）。無いときは今までの読み上げ
+function TTS() { return (typeof window !== 'undefined' && window.TsubasaTTS && window.TsubasaTTS.available()) ? window.TsubasaTTS : null; }
+function ttsOn() { const t = TTS(); return t ? t.isOn() : !!state.settings.autoSpeak; }
+function ttsRateNow() { const t = TTS(); return t ? t.rate() : (state.settings.ttsRate || 0.9); }
+function setTtsOn(v) { const t = TTS(); if (t) t.setOn(v); state.settings.autoSpeak = !!v; saveSettings(); }
+function setTtsRate(v) { const t = TTS(); if (t) t.setRate(v); state.settings.ttsRate = v; saveSettings(); }
 function speak(text) {
+  if (TTS()) { if (text) TTS().say(text); return; }
   if (!canSpeak() || !text) return;
   try {
     window.speechSynthesis.cancel();
@@ -1617,6 +1625,7 @@ function headwordEl(w) {
 function hookBox(w) { return w.hook ? h('div', { class: 'hook' }, '💡 ', w.hook) : null; }
 let lastSpokenKey = '';
 function autoSay(key, text) {
+  if (TTS()) { TTS().auto('dodai:' + key, text); return; }
   if (!state.settings.autoSpeak || key === lastSpokenKey) return;
   lastSpokenKey = key;
   setTimeout(() => speak(text), 50);
@@ -1696,14 +1705,14 @@ function todayIds() {
 function wordTools() {
   const weak = weakIds().length, todayN = todayIds().length;
   const set = (k, v) => { state.settings[k] = v; saveSettings(); };
-  const rate = h('select', { 'aria-label': '読み上げの速さ', onchange: (e) => set('ttsRate', Number(e.target.value)) },
-    [[0.6, 'ゆっくり'], [0.75, 'やや遅い'], [0.9, 'ふつう'], [1, '速い']].map(([v, t]) => h('option', { value: String(v), selected: state.settings.ttsRate === v }, t)));
-  const auto = h('input', { type: 'checkbox', checked: state.settings.autoSpeak, onchange: (e) => set('autoSpeak', e.target.checked) });
+  const rate = h('select', { 'aria-label': '読み上げの速さ', onchange: (e) => setTtsRate(Number(e.target.value)) },
+    [[0.6, 'ゆっくり'], [0.75, 'やや遅い'], [0.9, 'ふつう'], [1, '速い']].map(([v, t]) => h('option', { value: String(v), selected: ttsRateNow() === v }, t)));
+  const auto = h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e) => setTtsOn(e.target.checked) });
   return h('div', { class: 'word-tools' },
     h('button', { type: 'button', class: 'btn small', id: 'btnWeak', disabled: !weak, onclick: () => startPractice('weak') }, `😣 苦手だけ（${weak}）`),
     h('button', { type: 'button', class: 'btn small', id: 'btnFlash', disabled: !todayN, onclick: () => startPractice('flash') }, '▶ 自動めくり'),
     h('button', { type: 'button', class: 'btn small', id: 'btnReroll', title: '今の範囲で、まだ答えていない分を作り直します（答えた記録は消えません）', onclick: () => { state.answerUndo = null; rerollPlan(); renderWords(); updateBadges(); toast(`🔄 今日の分を「${rangeLabel(state.settings.range)}」で引き直しました`); } }, '🔄 引き直す'),
-    canSpeak() ? h('label', null, auto, '🔊 自動で読む') : null,
+    canSpeak() ? h('label', null, auto, '🔊 自動で読む（3アプリ共通）') : null,
     canSpeak() ? h('label', null, '速さ', rate) : null);
 }
 
@@ -1811,6 +1820,7 @@ function renderE2J(card, w) {
   if (hk) card.appendChild(hk);
   const ex = exampleBox(w);
   if (ex) card.appendChild(ex);
+  if (w.example) autoSay('dx:' + w.id + ':' + (state.plan ? state.plan.queue.length : 0), w.example); // v1.7.0 例文も読む
   const go = (v) => () => { answer(v); renderWords(); updateBadges(); };
   card.appendChild(judgeButtons(go(false), go('fuzzy'), go(true)));
   card.appendChild(h('div', { class: 'key-hint' }, 'キーボード：← ＝ ×　／　↓ ＝ △　／　→ ＝ ○'));
@@ -6083,7 +6093,8 @@ function showPopup(el) {
   const r = lookupWord(tok);
   const pop = $('wordPop');
   clear(pop);
-  const head = h('div', { class: 'pop-head' }, h('strong', { lang: 'en' }, r.lemma));
+  const head = h('div', { class: 'pop-head' }, h('strong', { lang: 'en' }, r.lemma), sayBtn(tok, '読み上げ'));
+  if (ttsOn()) speak(tok); // v1.7.0
   if (r.form && r.form !== r.lemma.toLowerCase() && !r.missing) head.appendChild(h('span', { class: 'small-muted' }, `（${r.form} の元の形）`));
   pop.appendChild(head);
   if (r.missing) pop.appendChild(h('div', { class: 'small-muted' }, 'この単語は辞書にありません。'));
@@ -6142,7 +6153,7 @@ function renderMarkup(src) {
     flush();
     if (line.startsWith('> ')) {
       const [en, ja] = line.slice(2).split('｜').map(s => s.trim());
-      root.appendChild(h('div', { class: 'example' }, h('div', { class: 'en' }, enText(en)), ja ? h('div', { class: 'ja' }, ja) : null));
+      root.appendChild(h('div', { class: 'example' }, h('div', { class: 'en' }, enText(en), sayBtn(en, '例文を読み上げ')), ja ? h('div', { class: 'ja' }, ja) : null));
     } else if (line.startsWith('!! ')) root.appendChild(h('div', { class: 'gpoint' }, '💡 ', inline(line.slice(3))));
     else root.appendChild(h('p', null, inline(line)));
   }
@@ -6345,10 +6356,27 @@ function sessionNext() {
   s.idx += 1; s.answered = null; s.work = null;
   renderGrammar();
 }
+/** v1.7.0 答えの入った英文（読み上げ用）。英文でなければ '' */
+function gSentence(item) {
+  if (!item || !item.q) return '';
+  const q = item.q, t = q[0];
+  let en = '';
+  if (t === 'F') en = String(q[1] || '').replace(/\[\[([\s\S]*?)\]\]/g, (m, a) => a.split('|')[0].trim());
+  else if (t === 'O') en = String(q[1] || '');
+  else if (t === 'Q') {
+    en = String(q[1] || '').replace(/\*\*/g, '');
+    const c = Array.isArray(q[2]) ? String(q[2][q[3]] || '') : '';
+    if (c && /^[A-Za-z][A-Za-z' .,-]*$/.test(c)) en = en.replace(/\(\s*\)|（\s*）|_{2,}/, c);
+  } else en = parseChunks(String(q[1] || '')).map(c => c.t).join(' ');
+  const T = TTS();
+  return T ? (T.isEnglish(en) ? T.englishOf(en) : '') : (/[A-Za-z]{2,}/.test(en) ? en : '');
+}
 function resultBlock(root, ok, extra) {
   root.appendChild(h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 正解！' : '❌ おしい！', extra ? h('div', { style: 'font-weight:400; margin-top:4px' }, extra) : null));
   const btn = h('button', { type: 'button', class: 'btn primary big', id: 'btnGNext', onclick: sessionNext }, '次へ（Enter）');
-  root.appendChild(h('div', { class: 'control-group', style: 'justify-content:flex-end; margin-top:12px' }, btn));
+  const ss0 = state.gView.session, it0 = ss0 ? qById(ss0.ids[ss0.idx]) : null, sent = gSentence(it0);
+  if (sent) autoSay('g:' + ss0.ids[ss0.idx] + ':' + ss0.idx + ':' + ss0.correct + ':' + (ss0.results || []).length, sent); // v1.7.0
+  root.appendChild(h('div', { class: 'control-group', style: 'justify-content:flex-end; margin-top:12px' }, sent && canSpeak() ? h('button', { type: 'button', class: 'btn', id: 'btnGSay', onclick: () => speak(sent) }, '🔊 英文を聞く') : null, btn));
   const ss = state.gView.session;
   const qc = !ok && ss ? qById(ss.ids[ss.idx]) : null;
   if (qc) root.appendChild(h('div', { class: 'help-folds' }, explainFold(qc.g, `📖「${qc.g.title}」の解説を見る`, false), aiAskBox(qc.g, { q: qc.q, work: ss.work })));
@@ -6768,7 +6796,8 @@ function renderSortCard(root, s) {
     h('span', { class: 'sort-clock' + (s.timeUp ? ' up' : ''), id: 'sortClock' }, s.timeUp ? '⏰ この語で終わり' : `⏱ 残り ${mmss(sortRemainSec())}`),
     h('button', { type: 'button', class: 'btn small', onclick: sortStop }, '■ 今日はここまで')));
   if (isPhrase(w)) card.appendChild(h('div', { class: 'tags' }, h('span', { class: 'tag' }, `熟語（${lim}秒）`)));
-  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word));
+  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(w.word, '読み上げ')));
+  if (!s.revealed) autoSay('s:' + w.id + ':' + s.i + ':' + s.undo.length, w.word); // v1.7.0
   if (!s.revealed) {
     const bar = h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` }));
     card.appendChild(bar);
@@ -7518,7 +7547,7 @@ function renderDeckSkim(root, s) {
     h('button', { type: 'button', class: 'btn small', id: 'deckSkimPause', onclick: () => { s.paused = !s.paused; renderDeck(); deckSkimSchedule(); } }, s.paused ? '▶ 再開' : '⏸ 一時停止')));
   card.appendChild(h('div', { class: 'key-hint' }, '見るだけでOK。覚えようとしなくて大丈夫です（記録には入りません）'));
   root.appendChild(card);
-  if (s.skimPhase === 'en' && state.settings.autoSpeak) setTimeout(() => speak(w.word), 30);
+  if (s.skimPhase === 'en' && ttsOn()) { if (TTS()) TTS().auto('dodai:sk:' + cur.skim.i + ':' + id, w.word); else setTimeout(() => speak(w.word), 30); }
   if (!s.paused && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => { const f = document.getElementById('deckSkimFill'); if (f) { f.style.transition = 'none'; f.style.width = '0'; requestAnimationFrame(() => { f.style.transition = `width ${ms}ms linear`; f.style.width = '100%'; }); } });
 }
 /** 音読の一覧（新出セット・関門の補習で共通） */
@@ -7541,6 +7570,7 @@ function deckReadList(ids, title, sub, goLabel, onGo, s) {
   return card;
 }
 function deckSayAll(ids) {
+  if (TTS()) { TTS().say(ids.map(id => (wordById(id) || {}).word).filter(Boolean)); return; }
   if (!canSpeak()) return;
   try {
     window.speechSynthesis.cancel();
@@ -7586,7 +7616,8 @@ function renderDeckTest(root, s, label) {
   if (s.mode === 'old') tags.push(h('span', { class: 'tag ' + (st === 'w' ? 'new' : 'review') }, st === 'w' ? '今週の新出' : '既出'));
   if (isPhrase(w)) tags.push(h('span', { class: 'tag' }, `熟語（${lim}秒）`));
   if (tags.length) card.appendChild(h('div', { class: 'tags' }, tags));
-  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word));
+  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(w.word, '読み上げ')));
+  if (!s.revealed) autoSay('k:' + s.mode + ':' + id + ':' + (s.prev ? s.prev.id + ':' + s.prev.pass : '') + ':' + s.undo.length + ':' + (state.deck.cur && state.deck.cur.old ? state.deck.cur.old.i : ''), w.word); // v1.7.0
   if (!s.revealed) {
     card.appendChild(h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` })));
     card.appendChild(h('div', { class: 'judge' },
@@ -7753,9 +7784,9 @@ function renderDeckMenu(root) {
       opts.map(v => h('option', { value: String(v), selected: v === cfg[key] }, `${v}${unit}`))));
   const skimSel = h('label', null, '流し見', ' ', h('select', { id: 'deckSkimSec', onchange: (e) => { state.settings.flashSec = Number(e.target.value); saveSettings(); renderDeck(); } },
     DECK_SKIM_SEC.map(v => h('option', { value: String(v), selected: v === state.settings.flashSec }, `${v}秒`))));
-  const auto = h('label', { class: 'check-label' }, h('input', { type: 'checkbox', id: 'deckAutoSay', checked: state.settings.autoSpeak, onchange: (e) => { state.settings.autoSpeak = e.target.checked; saveSettings(); } }), '🔊 流し見で読み上げる');
-  const rate = h('label', null, '読み上げの速さ ', h('select', { onchange: (e) => { state.settings.ttsRate = Number(e.target.value); saveSettings(); } },
-    [[0.6, 'ゆっくり'], [0.75, 'やや遅い'], [0.9, 'ふつう'], [1, '速い']].map(([v, t]) => h('option', { value: String(v), selected: state.settings.ttsRate === v }, t))));
+  const auto = h('label', { class: 'check-label' }, h('input', { type: 'checkbox', id: 'deckAutoSay', checked: ttsOn(), onchange: (e) => setTtsOn(e.target.checked) }), '🔊 英語を自動で読み上げる（3アプリ共通）');
+  const rate = h('label', null, '読み上げの速さ ', h('select', { onchange: (e) => setTtsRate(Number(e.target.value)) },
+    [[0.6, 'ゆっくり'], [0.75, 'やや遅い'], [0.9, 'ふつう'], [1, '速い']].map(([v, t]) => h('option', { value: String(v), selected: ttsRateNow() === v }, t))));
   sp2.appendChild(h('div', { class: 'form-row', style: 'margin-top:8px' },
     pick('deckTotalSel', '1日の語数', DECK_TOTAL, 'total', '語', true), pick('deckNewSel', '新出', DECK_NEW, 'newN', '語', true),
     pick('deckSecSel', '単語', DECK_SEC, 'sec', '秒'), pick('deckPhSel', '熟語', DECK_PHRASE_SEC, 'phraseSec', '秒'),

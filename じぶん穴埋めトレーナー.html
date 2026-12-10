@@ -732,6 +732,7 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="tts.js"></script>
 <script src="sync.js" data-app="anaume"></script>
 <script>
 // =========================================================================
@@ -762,7 +763,7 @@ const TsubasaCommon = (() => {
 // じぶん穴埋めトレーナー  Created by dokugaku_labo
 // 単一HTML・外部通信なし。保存はこのブラウザの中だけ（v1.18.0 から IndexedDB。使えないときは localStorage）。
 // =========================================================================
-const APP_VERSION = '1.24.1'; // v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.25.0'; // v1.25.0：英語の問題を読み上げる（tts.js。答え合わせのあと答えの入った英文・赤シートで全部めくったとき・英語の用語カード。保存キー・形式は変更なし） ／ v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const DATA_FORMAT = 'dokugaku-anaume';
 const BACKUP_FORMAT = 'dokugaku-anaume-backup';
 const STORE_PREFIX = 'dokugaku-anaume:v1:';
@@ -1886,7 +1887,26 @@ function showResult(ok, text) {
   clear(area);
   area.appendChild(h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, text));
   if (state.recordNote) area.appendChild(h('div', { class: 'small-muted', style: 'margin-top:4px; font-weight:700' }, state.recordNote)); // v1.18.0
+  // v1.25.0 英語の問題なら、答えの入った英文を読む（用語カードは Cards が読む）
+  const q = currentQuestion();
+  const en = q && !Cards.isCard(q) ? qEnglish(q) : '';
+  if (en) {
+    ttsApi().auto('anaume:' + q.id + ':' + state.startTime, en);
+    const b = ttsApi().button(en, '答えの入った英文を聞く');
+    if (b) area.appendChild(h('div', { style: 'margin-top:6px' }, b, h('span', { class: 'small-muted', style: 'margin-left:6px' }, '英文を聞く')));
+  }
 }
+// ---- v1.25.0 英語の読み上げ（tts.js。無い・読めない端末では何もしない） ----
+function ttsApi() { return (window.TsubasaTTS && window.TsubasaTTS.available()) ? window.TsubasaTTS : null; }
+/** 英語の問題なら、答えを入れた英文の英語の部分。ちがえば '' */
+function qEnglish(q) {
+  const t = ttsApi();
+  if (!t || !q) return '';
+  const full = fullTextOf(q);
+  return t.isEnglish(full) ? t.englishOf(full) : '';
+}
+/** 用語が英語か（英字が2字以上で、日本語の字がない） */
+function enTerm(s) { return /[A-Za-z]{2}/.test(String(s || '')) && !/[\u3040-\u30ff\u3400-\u9fff]/.test(String(s || '')); }
 
 // ---- 赤シート ----
 function renderSheet(q, body, actions) {
@@ -1911,6 +1931,7 @@ function renderSheet(q, body, actions) {
     shown = !shown;
     box.classList.toggle('show-all', shown);
     toggleAll.textContent = shown ? '🙈 隠す' : '👁 全部めくる';
+    if (shown) { const en = qEnglish(q); if (en) ttsApi().say(en); } // v1.25.0
   });
   const done = (ok) => { if (state.answered) return; record(q, ok); go(1); };
   actions.append(toggleAll,
@@ -5090,7 +5111,11 @@ const Cards = (() => {
       q.explain ? h('div', { class: 'tc-explain' }, '📝 ' + q.explain) : null);
     const card = h('div', { class: 'tc-card' }, front, back);
     body.appendChild(card);
-    const showBack = () => { if (cur.flipped) return; cur.flipped = true; back.hidden = false; card.classList.add('flipped'); };
+    // v1.25.0 英語の用語は読み上げる（用語が表なら出たとき、裏ならめくったとき）
+    const termEn = enTerm(c.alts[0]) && ttsApi() ? c.alts[0] : '';
+    if (termEn) { const sb = ttsApi().button(termEn, '用語を読み上げ'); if (sb) (d2t ? back : front).querySelector('.tc-main').appendChild(sb); }
+    if (termEn && !d2t) ttsApi().auto('anaume:card:' + q.id + ':' + state.startTime + ':f', termEn);
+    const showBack = () => { if (cur.flipped) return; cur.flipped = true; back.hidden = false; card.classList.add('flipped'); if (termEn && d2t) ttsApi().auto('anaume:card:' + q.id + ':' + state.startTime + ':b', termEn); };
     const grade = (ok) => { if (state.answered) return; showBack(); record(q, ok); go(1); };
     cur.grade = grade;
 

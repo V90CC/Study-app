@@ -562,6 +562,7 @@
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
+<script src="tts.js"></script>
 <script src="sync.js" data-app="chobun"></script>
 <script>
 // =========================================================================
@@ -3190,7 +3191,7 @@ harvest|名 収穫` }
 // =========================================================================
 // 英語の長文トレーナー（姉妹アプリ「英語の土台トレーナー」と教材パックを共用）
 // =========================================================================
-const APP_VERSION = '1.4.2'; // v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.5.0'; // v1.5.0：英語の読み上げ（tts.js。本文を聞く・1文ずつ🔊・かたまりを開くと読む・単語のポップアップ・カード・テスト。保存キー・形式は変更なし） ／ v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const APP_NAME = '英語の長文トレーナー';
 const PACK_FORMAT = 'dokugaku-eigo-pack';
 const BACKUP_FORMAT = 'dokugaku-chobun-backup';
@@ -3572,6 +3573,24 @@ function refreshUnknownMarks() {
   const c = $('rdUnkCount'); if (c) c.textContent = String(state.unknown.filter(u => u.from === (state.reader && state.reader.id)).length);
 }
 function closePopup() { const p = $('wordPop'); if (p) p.hidden = true; }
+// ---- v1.5.0 読み上げ（tts.js。無い・読めない端末では何もしない） ----
+function tts() { return (window.TsubasaTTS && window.TsubasaTTS.available()) ? window.TsubasaTTS : null; }
+function ttsOn() { const t = tts(); return !!(t && t.isOn()); }
+function sayBtn(text, title) { const t = tts(); return t ? t.button(text, title) : null; }
+function autoSay(key, text) { const t = tts(); if (t) t.auto('chobun:' + key, text); }
+function sayNow(text) { const t = tts(); if (t && text) t.say(text); }
+function plainOf(node) { const c = node.cloneNode(true); c.querySelectorAll('rt, button').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }
+/** 「▶ 本文を聞く」：root の中の段落を順に読み、読んでいる段落に印 */
+function listenBtn(getRoot, label) {
+  const t = tts(); if (!t) return null;
+  return t.player(() => { const r = getRoot(); return r ? [...r.querySelectorAll('.passage > p, p.passage-p')].map(pe => ({ text: plainOf(pe), el: pe })) : []; }, label);
+}
+/** 本文＋その上に「▶ 本文を聞く」 */
+function paragraphsWithListen(p, gloss) {
+  const pars = paragraphs(p, gloss);
+  const b = listenBtn(() => pars, '▶ 本文を聞く');
+  return b ? h('div', null, h('div', { class: 'control-group', style: 'margin:6px 0' }, b), pars) : pars;
+}
 function showPopup(el) {
   const p = state.reader ? passageById(state.reader.id) : null;
   const r = lookupWord(el.dataset.w, p);
@@ -3580,7 +3599,8 @@ function showPopup(el) {
   const isUnk = state.unknown.some(u => u.key === key);
   const pop = $('wordPop');
   clear(pop);
-  const head = h('div', { class: 'pop-head' }, h('strong', { lang: 'en' }, r.lemma));
+  const head = h('div', { class: 'pop-head' }, h('strong', { lang: 'en' }, r.lemma), sayBtn(el.dataset.w, '単語を読み上げ'));
+  if (ttsOn()) sayNow(el.dataset.w); // v1.5.0
   if (r.form && r.form !== key && !r.missing) head.appendChild(h('span', { class: 'small-muted' }, `（${r.form} の元の形）`));
   pop.appendChild(head);
   if (r.missing) pop.appendChild(h('div', { class: 'small-muted' }, 'この単語はアプリの辞書にありません（印をつけておくと、あとでAIに意味をつけてもらえます）。'));
@@ -3588,6 +3608,7 @@ function showPopup(el) {
   const acts = h('div', { class: 'control-group' },
     isUnk ? h('button', { type: 'button', class: 'btn small', onclick: () => { removeUnknown(key); closePopup(); } }, '印を外す')
       : h('button', { type: 'button', class: 'btn small primary', onclick: () => { addUnknown(r, p, sentenceOf(el)); closePopup(); } }, '📒 マイ単語帳に入れる'),
+    tts() && sentenceOf(el) ? h('button', { type: 'button', class: 'btn small', onclick: (e) => { e.stopPropagation(); sayNow(sentenceOf(el)); } }, '🔊 この文') : null,
     h('button', { type: 'button', class: 'btn small', onclick: closePopup }, '閉じる'));
   pop.appendChild(acts);
   pop.hidden = false;
@@ -3888,6 +3909,7 @@ function renderReadStep(body, p, again) {
         again && first ? h('div', { class: 'wpm-diff' + (wpm >= first ? ' up' : '') }, wpm >= first ? `はじめて読んだとき（${first}語/分）より ${wpm - first} 語/分 速くなりました！` : `はじめて読んだときは ${first}語/分 でした。意味をとりながら読めていればOKです。`) : null,
         !again && prevBest && wpm > prevBest ? h('div', { class: 'wpm-diff up' }, `この本文の自己ベストを更新しました（前は ${prevBest}語/分）`) : null),
       wpmGuide(),
+      (() => { const t = tts(); const b = t && t.player(p.en.split('\n').filter(x => x.trim()).map(x => ({ text: x })), '🎧 本文を聞く（音読・シャドーイング用）'); return b ? h('div', { class: 'control-group', style: 'margin-top:10px' }, b) : ''; })(),
       h('div', { class: 'control-group', style: 'margin-top:12px' },
         again ? h('button', { type: 'button', class: 'btn primary', onclick: () => { const nx = nextPassage(); if (nx) openReader(nx.id); else setView('list'); } }, '次の本文へ →') : nextBtn('q', '次へ：② 内容問題 →'),
         h('button', { type: 'button', class: 'btn', onclick: () => setStep(rd.step) }, 'もう一度計る')));
@@ -3910,12 +3932,12 @@ function renderReadStep(body, p, again) {
       ? 'スラッシュと訳で意味がわかったら、もう一度最初から読みます。前から順に意味をとりながら、はじめより速く読めるか試してみましょう。'
       : 'わからない単語があっても止まらずに、最後まで読み通します。だいたいの話がつかめれば大丈夫です。読み終わったらボタンを押してください（読む速さを記録します）。'),
     h('div', { class: 'small-muted' }, `この本文は ${n} 語です。`),
-    again ? null : wordCheckBox(p),
+    (again ? null : wordCheckBox(p)) || '',
     glossToggle(),
     h('div', { class: 'control-group', style: 'margin-top:12px' },
       h('button', { type: 'button', class: 'btn primary big', onclick: () => { rd.timer = { start: Date.now(), running: true }; renderReader(); } }, '▶ 読みはじめる（時間を計ります）'),
       h('button', { type: 'button', class: 'btn', onclick: () => setStep(again ? 'full' : 'q') }, again ? '計らずに終える' : '計らずに問題へ')),
-    keepOpen(h('details', { class: 'explain-fold' }, h('summary', null, '先に本文を見る（時間は計りません）'), paragraphs(p, true)), 'preOpen'));
+    keepOpen(h('details', { class: 'explain-fold' }, h('summary', null, '先に本文を見る（時間は計りません）'), paragraphsWithListen(p, true)), 'preOpen'));
 }
 function wpmGuide() {
   return h('details', { class: 'explain-fold' }, h('summary', null, '読む速さの目安（語/分）'),
@@ -3950,7 +3972,7 @@ function renderQStep(body, p) {
     return;
   }
   body.appendChild(h('h3', { class: 'pk-h', style: 'margin-top:0' }, '② 内容問題'));
-  body.appendChild(h('details', { class: 'explain-fold', style: 'margin:0 0 10px' }, h('summary', null, '本文を見ながら解く'), paragraphs(p)));
+  body.appendChild(h('details', { class: 'explain-fold', style: 'margin:0 0 10px' }, h('summary', null, '本文を見ながら解く'), paragraphsWithListen(p)));
   p.questions.forEach((q, i) => {
     const a = rd.answers[i];
     const box = h('div', { class: 'q-box' + (a === undefined ? '' : (a === q.answer ? ' ok' : ' ng')) },
@@ -4099,14 +4121,16 @@ function renderSlashStep(body, p) {
       h('button', { type: 'button', class: 'btn small', onclick: () => { rd.showAllJa = !rd.showAllJa; rd.shown = new Set(); renderReader(); } }, rd.showAllJa ? '訳をすべて隠す' : '訳をすべて見る')) : null);
   const list = h('div', { class: 'slash-list' });
   let line = h('div', { class: 'slash-line' });
+  let lineTxt = []; // v1.5.0 1文ぶんの英語（🔊 用）
   chunks.forEach((c, i) => {
+    lineTxt.push(c.en);
     const open = rd.showAllJa || rd.shown.has(i);
     const cell = h('div', { class: 'slash-chunk' + (open ? ' open' : ''), role: has ? 'button' : null, tabindex: has ? '0' : null },
       h('div', { class: 'sc-en' }, tapText(c.en, p)),
       has ? h('div', { class: 'sc-ja' }, open ? (c.ja || '（訳なし）') : 'タップで意味') : null);
-    if (has) cell.addEventListener('click', (e) => { if (e.target.closest('.wt')) return; if (rd.shown.has(i)) rd.shown.delete(i); else rd.shown.add(i); renderReader(); });
+    if (has) cell.addEventListener('click', (e) => { if (e.target.closest('.wt')) return; if (rd.shown.has(i)) rd.shown.delete(i); else { rd.shown.add(i); if (ttsOn()) sayNow(c.en); } renderReader(); });
     line.appendChild(cell);
-    if (SENT_END.test(c.en) || i === chunks.length - 1) { list.appendChild(line); line = h('div', { class: 'slash-line' }); }
+    if (SENT_END.test(c.en) || i === chunks.length - 1) { const sb = sayBtn(lineTxt.join(' '), 'この文を聞く'); if (sb) line.appendChild(sb); lineTxt = []; list.appendChild(line); line = h('div', { class: 'slash-line' }); }
   });
   body.appendChild(list);
   const finish = () => { const r = getRec(p.id); r.slash = true; r.last = today(); saveRec(); setStep('full'); };
@@ -4138,7 +4162,7 @@ function renderParsePhase(body, p) {
     });
     const ok = checked && ps.chunks.every((c, k) => work[k] === c.role);
     body.appendChild(h('div', { class: 'q-box' + (checked ? (ok ? ' ok' : ' ng') : '') },
-      h('div', { class: 'q-ja' }, `文 ${n + 1}`),
+      h('div', { class: 'q-ja' }, `文 ${n + 1}`, sayBtn(ps.chunks.map(c => c.text).join(' '), 'この文を聞く')),
       wrap,
       checked ? h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 全部正解' : '❌ 役割がちがうかたまりがあります', h('div', { style: 'font-weight:400; margin-top:4px' }, ps.ja ? `訳：${ps.ja}` : '', ps.pattern ? h('div', null, `文型：${ps.pattern}`) : null))
         : h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { if (work.some(x => !x)) { toast('すべてのかたまりの役割を選んでください'); return; } rd.pchecked[n] = true; renderReader(); } }, '答え合わせ'))));
@@ -4163,9 +4187,11 @@ function renderFullStep(body, p) {
     h('p', { style: 'margin:4px 0 8px' }, '段落ごとに英文と訳を見くらべて、意味がとれていなかったところを確かめます。'),
     h('div', { class: 'control-group', style: 'margin-bottom:8px' }, h('button', { type: 'button', class: 'btn small', onclick: () => { rd.showJa = !rd.showJa; renderReader(); } }, rd.showJa ? '訳を隠す' : '訳を表示する')),
     glossToggle());
+  const lb = listenBtn(() => body, '▶ 全文を聞く'); // v1.5.0
+  if (lb) body.appendChild(h('div', { class: 'control-group', style: 'margin-bottom:8px' }, lb));
   const sameCount = enPars.length === jaPars.length;
   if (sameCount) {
-    enPars.forEach((en, i) => body.appendChild(h('div', { class: 'full-par' + (glossOn() ? ' glossed' : '') }, h('p', { class: 'passage-p' }, tapText(en, p, { gloss: true })), rd.showJa ? h('p', { class: 'ja-p' }, jaPars[i]) : null)));
+    enPars.forEach((en, i) => body.appendChild(h('div', { class: 'full-par' + (glossOn() ? ' glossed' : '') }, h('p', { class: 'passage-p' }, tapText(en, p, { gloss: true }), sayBtn(en, 'この段落を聞く')), rd.showJa ? h('p', { class: 'ja-p' }, jaPars[i]) : null)));
   } else {
     body.appendChild(paragraphs(p, true));
     if (rd.showJa) body.appendChild(h('div', { class: 'ja-block' }, jaPars.length ? jaPars.map(t => h('p', null, t)) : h('p', null, '（この本文には訳がありません）')));
@@ -4235,12 +4261,13 @@ function cardPanel(withM) {
     return box;
   }
   const u = c.q[c.i];
+  if (!c.show) autoSay('card:' + c.i + ':' + c.q.length + ':' + u.word + ':' + c.good, u.word); // v1.5.0
   const ex = u.ex ? h('div', { class: 'card-ex', lang: 'en' }, ...u.ex.split(new RegExp('(\\b' + u.word.replace(/[^A-Za-z']/g, '') + '[A-Za-z]*)', 'i')).map((t, k) => k % 2 ? h('b', null, t) : t)) : null;
   box.append(
     h('div', { class: 'small-muted' }, `${c.i + 1} / ${c.q.length}`),
-    h('div', { class: 'card-word', lang: 'en' }, u.word),
-    ex,
-    c.show ? h('div', { class: 'card-ja' }, u.meanings.map(m => h('div', null, posTag(m.pos), m.ja)), u.title ? h('div', { class: 'small-muted' }, `出会った本文：${u.title}`) : null) : null,
+    h('div', { class: 'card-word', lang: 'en' }, u.word, sayBtn(u.word, '単語を読み上げ')),
+    ex ? h('div', null, ex, sayBtn(u.ex, '例文を読み上げ')) : '',
+    c.show ? h('div', { class: 'card-ja' }, u.meanings.map(m => h('div', null, posTag(m.pos), m.ja)), u.title ? h('div', { class: 'small-muted' }, `出会った本文：${u.title}`) : null) : '',
     c.show ? h('div', { class: 'control-group', style: 'margin-top:8px' },
       h('button', { type: 'button', class: 'btn success big', onclick: () => cardAnswer(true) }, '○ わかった'),
       h('button', { type: 'button', class: 'btn danger big', onclick: () => cardAnswer(false) }, '× まだ'))
@@ -5124,6 +5151,9 @@ function renderTpSession(root) {
   else if (it.type === 'order') tpOrder(panel, it, answered);
   else if (it.type === 'trans') tpTrans(panel, it, answered);
   else tpContent(panel, it, answered);
+  // v1.5.0 読み上げ：穴埋め・並べかえは答えたあと、訳の練習は出たときに英文を読む
+  if (it.s && it.s.en && (answered ? (it.type === 'fill' || it.type === 'order') : it.type === 'trans')) autoSay('tp:' + t.i + ':' + (answered ? 'a' : 'q') + ':' + t.items.length + ':' + it.type, it.s.en);
+  if (it.s && it.s.en && (answered || it.type === 'trans') && it.type !== 'content') { const sb = sayBtn(it.s.en, '英文を聞く'); if (sb) panel.appendChild(h('div', { style: 'margin-top:6px' }, sb)); }
   if (answered) panel.appendChild(h('div', { class: 'control-group', style: 'justify-content:flex-end; margin-top:12px' }, h('button', { type: 'button', class: 'btn primary big', id: 'tpNext', onclick: tpNext }, t.i + 1 < t.items.length ? '次へ →' : '結果を見る')));
   root.appendChild(panel);
   const inp = panel.querySelector('input.fill-input:not([disabled])');

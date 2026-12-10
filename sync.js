@@ -1,5 +1,8 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.2.0  2026-12-09
+// Study Hub 同期（sync.js）v1.3.1  2026-12-09
+//  v1.3.1：取り込み用フォルダに単語帳の CSV（.csv）を置いても、英語の土台に取り込める（土台 v1.6.3 以降）
+//  v1.3.0：取り込み用フォルダ。ドライブの「取り込み（Aki用／息子用）」に教材パックの JSON を置くと、
+//          アプリを開いたときに「📥 取り込む」が出て、いつもの取り込み画面（重複の確認つき）で入れられる
 //  v1.2.0：同期しない方がいいもの以外は全部。勉強の設定・今日の100語の途中・関門・教材（例文・本文・語彙）・
 //          穴埋め（問題・写真・正誤・学習時間・設定）。穴埋めの問題と写真は Aki と息子で共有（正誤は別々）。
 //          教材を消したら、ほかの端末でも消える（記録は残す）。ドライブのデータは圧縮して送る・変わっていなければ受け取らない。
@@ -26,7 +29,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.1';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -853,6 +856,152 @@
     return b;
   }
 
+
+  // ---------------------------------------------------------------------
+  // 取り込み用フォルダ（v1.3.0）。ドライブの「取り込み（Aki用／息子用）」に置いた教材パックを読み、
+  // どのアプリのものか見分けて、そのアプリを開いたときに「📥 取り込む」を出す。
+  // 取り込みそのものは各アプリのいつもの取り込み画面（重複の確認つき）で行う。渡したら印をつけ、
+  // 取り込む先のアプリ全部に渡したら、ドライブの「取り込み済み」フォルダへ移す（ほかの端末で二重に取り込まない）。
+  // ---------------------------------------------------------------------
+  const APP_NAME = { eigo: '英語の土台', chobun: '英語の長文', anaume: '穴埋め' };
+  const APP_FILE = { eigo: '英語の土台トレーナー.html', chobun: '英語の長文トレーナー.html', anaume: 'じぶん穴埋めトレーナー.html' };
+  const inboxKey = c => 'inbox:' + fnv(c.url || '') + ':' + c.prof;
+  /** ファイルの中身から、取り込む先のアプリを見分ける。{ apps:[...], what } か { error } */
+  /** v1.3.1 単語帳CSV（見出し行に word／単語 の列がある）なら行の数、ちがえば -1 */
+  function csvRows(text) {
+    let t = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    if (/^\s*[\[{]/.test(t)) return -1;
+    const fences = [...t.matchAll(/```[ \t]*([A-Za-z]*)[ \t]*\n([\s\S]*?)```/g)];
+    if (fences.length) { if (fences.some(f => /^json$/i.test(f[1]))) return -1; t = fences.map(f => f[2]).join('\n'); }
+    const lines = t.split('\n').map(l => l.trim()).filter(l => l && !/^["']?#/.test(l));
+    const norm = c => String(c).normalize('NFKC').toLowerCase().replace(/^["']|["']$/g, '').replace(/[\s.・:：]/g, '');
+    const HEAD = ['word', 'english', 'headword', '単語', '英単語', '英語', '見出し語', '見出し', '英熟語'];
+    for (let i = 0; i < lines.length && i < 60; i++) {
+      const cells = lines[i].split(lines[i].includes('\t') ? '\t' : ',').map(norm);
+      if (cells.some(c => HEAD.includes(c))) { const key = lines[i]; return lines.slice(i + 1).filter(l => l !== key).length; }
+    }
+    return -1;
+  }
+  function classify(text, name) {
+    const cn = csvRows(text);
+    if (cn >= 0 || (/\.(csv|tsv)$/i.test(name || '') && !/^\s*(\uFEFF)?\s*[\[{]/.test(String(text || '')))) {
+      if (cn > 0) return { apps: ['eigo'], what: `単語帳CSV 約${cn}語` };
+      return { error: cn === 0 ? 'CSV に単語の行がありません' : 'CSV の見出し行（word／単語 の列）が見つかりません。Googleスプレッドシートのままではなく、.csv で保存したファイルを置いてください' };
+    }
+    let t = String(text || '').replace(/^﻿/, '').trim();
+    const fence = /```(?:json)?\s*([\s\S]*?)```/.exec(t); if (fence && !/^[\[{]/.test(t)) t = fence[1].trim();
+    let j; try { j = JSON.parse(t); } catch (e) { return { error: 'JSON として読めません（AIの答えの前後の文字が入っていないか確かめてください）' }; }
+    const f = obj(j) && typeof j.format === 'string' ? j.format : '';
+    if (/-backup$/.test(f) || f === 'tsubasa-sync-backup' || f === 'tsubasa-sync-export' || f === 'tsubasa-sync') return { error: 'バックアップ・同期データは「置きかえ」になるので、自動では取り込みません。そのアプリの「バックアップから戻す」で読みこんでください' };
+    if (f === 'dokugaku-anaume-photopack') return { apps: ['anaume'], what: '穴埋めの単元パック' };
+    if (f === 'dokugaku-anaume' || (obj(j) && Array.isArray(j.questions) && !f)) return obj(j) && Array.isArray(j.questions) && j.questions.length ? { apps: ['anaume'], what: `穴埋めの問題 ${j.questions.length}問` } : { error: '問題が1問も入っていません' };
+    const words = Array.isArray(j) ? j : obj(j) && Array.isArray(j.words) ? j.words : [];
+    if (f === 'dokugaku-eigo-pack' || f === 'dokugaku-eigo-words' || (!f && (words.length || (obj(j) && (Array.isArray(j.passages) || Array.isArray(j.grammar)))))) {
+      const ps = obj(j) && Array.isArray(j.passages) ? j.passages.length : 0, gs = obj(j) && Array.isArray(j.grammar) ? j.grammar.length : 0;
+      const apps = [];
+      if (words.length || gs) apps.push('eigo');
+      if (ps) apps.push('chobun');
+      if (!apps.length) return { error: '単語・文法・本文のどれも入っていません' };
+      return { apps, what: [words.length ? `単語 ${words.length}語` : '', gs ? `文法 ${gs}項目` : '', ps ? `本文 ${ps}件` : ''].filter(Boolean).join('・') };
+    }
+    return { error: f ? `「${String(f).slice(0, 40)}」の形には対応していません` : 'どのアプリの教材パックか分かりませんでした' };
+  }
+  let inboxItems = null;
+  async function inboxLoad(c) { if (inboxItems) return inboxItems; const v = await IDB.get(inboxKey(c)); inboxItems = obj(v) && Array.isArray(v.items) ? v.items : []; return inboxItems; }
+  async function inboxRefresh(c, deadline) {
+    const r = await call(c, { op: 'inboxList' });
+    const files = Array.isArray(r.files) ? r.files : [];
+    const byId = {}; for (const it of await inboxLoad(c)) byId[it.id] = it;
+    const items = [];
+    for (const f of files) {
+      if (!obj(f) || typeof f.id !== 'string') continue;
+      let it = byId[f.id];
+      if (!it || it.size !== f.size || it.at !== f.at) {
+        if (num(f.size) > 25e6) it = { error: 'ファイルが大きすぎます（25MBまで）' };
+        else if (Date.now() > deadline) continue;           // 時間切れ：次の回に
+        else {
+          let g = null; try { g = await call(c, { op: 'inboxGet', id: f.id }); } catch (e) { if (e.code === 'offline') throw e; it = { error: '読めませんでした（' + e.code + '）' }; }
+          if (g) { const cl = classify(g.text, g.name || f.name); it = cl.error ? cl : Object.assign(cl, { text: g.text }); }
+        }
+        it = Object.assign(it, { id: f.id, name: String(f.name || ''), size: f.size, at: f.at });
+      }
+      it.mark = obj(f.mark) || {};
+      items.push(it);
+    }
+    inboxItems = items;
+    await IDB.set(inboxKey(c), { items, at: Date.now() });
+    return items;
+  }
+  const inboxFor = app => (inboxItems || []).filter(it => !it.error && Array.isArray(it.apps) && it.apps.includes(app) && !(it.mark && it.mark[app]));
+  async function inboxMark(it, app) {
+    const c = conf();
+    it.mark = Object.assign({}, it.mark, { [app]: Date.now() });
+    const all = it.apps.every(a => it.mark[a]);
+    try { await call(c, { op: 'inboxMark', id: it.id, app, all }); } catch (e) { /* つながらない：次の同期でまた出るだけ */ }
+    await IDB.set(inboxKey(c), { items: inboxItems, at: Date.now() });
+  }
+  /** アプリのいつもの取り込み画面に渡す（アプリの中の関数を使う。無ければ渡さない） */
+  function handOff(app, items) {
+    const g = window;
+    const file = it => new File([it.text], it.name || 'pack.json', { type: /\.(csv|tsv)$/i.test(it.name || '') ? 'text/csv' : 'application/json' });
+    if (app === 'eigo' && typeof g.batchPickFiles === 'function' && typeof g.setView === 'function') {
+      g.setView('add'); if (typeof g.setAddMode === 'function') g.setAddMode('file');
+      g.batchPickFiles(items.map(file));
+      setTimeout(() => { const el = document.getElementById('fileImportResult'); if (el) el.scrollIntoView({ block: 'start' }); }, 300);
+      return items;
+    }
+    if (app === 'chobun' && typeof g.setView === 'function') {
+      g.setView('add');
+      const it = items[0];
+      const inp = document.getElementById('pkFile');
+      if (!inp || typeof DataTransfer === 'undefined') return [];
+      const dt = new DataTransfer(); dt.items.add(file(it)); inp.files = dt.files;
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      setTimeout(() => inp.scrollIntoView({ block: 'center' }), 300);
+      return [it];
+    }
+    if (app === 'anaume') {
+      const it = items[0];
+      let j = null; try { j = JSON.parse(String(it.text).trim()); } catch (e) { /* 下で */ }
+      if (j && j.format === 'dokugaku-anaume-photopack') {
+        // eslint-disable-next-line no-undef
+        if (typeof DataBox !== 'undefined' && DataBox.fromText) { DataBox.fromText(it.text); return [it]; }
+        return [];
+      }
+      const area = document.getElementById('pasteArea');
+      if (!area || typeof g.importFromPaste !== 'function' || typeof g.setView !== 'function') return [];
+      g.setView('add'); area.value = String(it.text).trim();
+      g.importFromPaste('merge');
+      setTimeout(() => { const el = document.getElementById('validationResult'); if (el) el.scrollIntoView({ block: 'start' }); }, 300);
+      return [it];
+    }
+    return [];
+  }
+  let bannerHidden = false;
+  function banner() {
+    if (!APPS.includes(APP)) return;
+    let el = $('sync-inbox');
+    const list = inboxFor(APP);
+    if (!list.length || bannerHidden) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'sync-inbox';
+      el.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9998;max-width:94vw;padding:10px 12px;border-radius:14px;background:#1e3a8a;color:#fff;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4);display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+      document.body.appendChild(el);
+    }
+    const first = list[0];
+    el.innerHTML = `<span>📥 ドライブに教材パックがあります：<b>${esc(first.name)}</b>${list.length > 1 ? `ほか${list.length - 1}つ` : ''}（${esc(first.what || '')}）</span>
+      <button type="button" id="sync-inbox-go" style="background:#facc15;color:#111;border:0;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer">取り込む</button>
+      <button type="button" id="sync-inbox-later" style="background:transparent;color:#fff;border:1px solid #93c5fd;border-radius:10px;padding:6px 10px;cursor:pointer">あとで</button>`;
+    $('sync-inbox-later').onclick = () => { bannerHidden = true; banner(); };
+    $('sync-inbox-go').onclick = async () => {
+      let done = [];
+      try { done = handOff(APP, inboxFor(APP)); } catch (e) { done = []; }
+      if (!done.length) { toast('取り込み画面を開けませんでした。アプリの「取り込む」から選んでください', true); return; }
+      for (const it of done) await inboxMark(it, APP);
+      banner();
+    };
+  }
+
   // ---------------------------------------------------------------------
   // 1回の同期：受け取る → 写真を送る → 合わせる → 送る（ぶつかったらやり直す）→ 端末に書きもどす → 写真を受け取る
   // ---------------------------------------------------------------------
@@ -924,8 +1073,11 @@
   }
   function takeLock() {
     const l = obj(lsJSON(LOCK_KEY));
-    if (l && l.by !== conf().dev + APP && Date.now() - num(l.at) < LIM.lock) return false;
-    lsSet(LOCK_KEY, { by: conf().dev + APP, at: Date.now() }); return true;
+    // アプリの画面が持っている鍵は、そのアプリがもう開いていなければ無視する（閉じたページの鍵が残ってホームを止めないように。
+    // 重なっても、ドライブは版の番号で守られ、アプリの画面は端末に書きこまないので記録はこわれない）
+    const stale = l && APPS.includes(l.app) && l.app !== APP && !aliveApps()[l.app];
+    if (l && l.by !== conf().dev + APP && Date.now() - num(l.at) < LIM.lock && !stale) return false;
+    lsSet(LOCK_KEY, { by: conf().dev + APP, app: APP, at: Date.now() }); return true;
   }
   function dropLock() { const l = obj(lsJSON(LOCK_KEY)); if (l && l.by === conf().dev + APP) lsDel(LOCK_KEY); }
   function saveState(p) { const s = Object.assign(obj(lsJSON(STATE_KEY)) || {}, p); lsSet(STATE_KEY, s); render(); return s; }
@@ -989,8 +1141,15 @@
             const budget = Math.min(LIM.imgTime, LIM.total - (Date.now() - t0) - 15e3);
             if (budget > 3e3) { try { down = await imgDownload(c, result.x, result.writes, pulled.shared.doc, Date.now() + budget); } catch (e) { down = { got: 0, left: -1 }; } }
           }
-          const st = saveState({ running: false, at: Date.now(), ok: true, error: '', step: '', got: wrote.length ? result.stat.got : 0, pushed, devices: result.docs.me.devices, dev: c.dev,
+          // 取り込み用フォルダを見る（古い Google 側では何もしない）
+          let inboxErr = '';
+          if (Date.now() - t0 < LIM.total - 20e3) {
+            step('取り込み用フォルダ');
+            try { await inboxRefresh(c, Date.now() + Math.min(30e3, LIM.total - (Date.now() - t0) - 15e3)); } catch (e) { inboxErr = e.code || 'server'; }
+          }
+          const st = saveState({ running: false, at: Date.now(), ok: true, error: '', step: '', inboxErr, got: wrote.length ? result.stat.got : 0, pushed, devices: result.docs.me.devices, dev: c.dev,
             imgUpLeft: up.left, imgDownLeft: down.left, imgGot: down.got, delBlocked: result.stat.delBlocked, delSent: result.stat.delSent, delGot: result.stat.delGot });
+          banner();
           return { ok: true, wrote, pushed, stat: result.stat, img: { up: Object.keys(up.add).length, upLeft: up.left, got: down.got, left: down.left }, state: st };
         })()]);
       } catch (e) {
@@ -1104,11 +1263,12 @@
       } catch (e) { /* 見張れなくても学習は動く */ }
     }
     beat(); setInterval(beat, 20e3);
+    setTimeout(async () => { const c = conf(); if (c.on && c.prof) { await inboxLoad(c); banner(); } }, 1500);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') { lsDel(ALIVE + APP); if (dirty) pushNow(); }
       else beat();
     });
-    window.addEventListener('pagehide', () => { lsDel(ALIVE + APP); });
+    window.addEventListener('pagehide', () => { lsDel(ALIVE + APP); if (busy) dropLock(); });   // 閉じたページの鍵が残って、ホームの同期を止めないように
   }
 
   // ---------------------------------------------------------------------
@@ -1134,6 +1294,7 @@
   function home() {
     if (homeMounted || APP) return; homeMounted = true;
     render();
+    if (conf().on && conf().prof) inboxLoad(conf()).then(render);
     try { const wmsg = sessionStorage.getItem(RELOAD_KEY + ':warn'); if (wmsg) { sessionStorage.removeItem(RELOAD_KEY + ':warn'); setTimeout(() => toast(wmsg, true), 500); } } catch (e) { /* */ }
     if (conf().on) homeSync(false);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && conf().on && Date.now() - lastHomeSync > HOME_RESYNC) homeSync(false); });
@@ -1157,7 +1318,10 @@
     if (s.running) return '⚠ 前の同期が途中で止まりました' + (s.step ? `（「${s.step}」のところ）` : '') + '。「🔄 今すぐ同期」を押してください';
     if (s.ok === false && s.error) return (s.error === 'offline' ? '☁ ' : '⚠ ') + (MSG[s.error] || '同期できませんでした') + (s.error === 'timeout' && s.errStep ? `（「${s.errStep}」で止まりました）` : '');
     const img = [num(s.imgUpLeft) > 0 ? `送る写真あと${s.imgUpLeft}枚` : '', num(s.imgDownLeft) > 0 ? `受け取る写真あと${s.imgDownLeft}枚` : ''].filter(Boolean).join('・');
-    if (s.at) return `☁ 同期ずみ ${hhmm(s.at)}（${PROFILES[c.prof] || ''}）` + (img ? `　📷 ${img}` : '');
+    const wait = APPS.map(a => [a, inboxFor(a).length]).filter(x => x[1]).map(([a, n]) => `${APP_NAME[a]}${n}`).join('・');
+    const bad = (inboxItems || []).filter(it => it.error).length;
+    const inb = (wait ? `　📥 取り込み待ち（${wait}）` : '') + (bad ? `　⚠ 取り込めないファイル${bad}つ` : '');
+    if (s.at) return `☁ 同期ずみ ${hhmm(s.at)}（${PROFILES[c.prof] || ''}）` + (img ? `　📷 ${img}` : '') + inb;
     return '☁ 同期はオンです（まだ合わせていません）';
   }
   function render() {
@@ -1199,11 +1363,22 @@
           </select></label>
         <p class="hub-note" style="margin-top:4px">「見るときだけ」は、穴埋めで写真を開いたときにつながっていれば受け取ります（容量を節約）。オフラインで使う端末は「全部自動」がおすすめです。</p>
         <p class="hub-note" style="margin-top:6px">ホームを開いたときと、土台・長文・穴埋めで勉強したあと（30秒〜）に自動で合わせます。</p>
+        ${inboxHTML(c)}
         ${moreHTML(c)}`;
       $('sync-now').addEventListener('click', () => homeSync(true));
       $('sync-photo').addEventListener('change', e => { setConf({ photo: e.target.value }); toast('写真の受け取り方：' + PHOTO[e.target.value]); if (e.target.value === 'all') homeSync(false); });
     }
     bindMore(c);
+  }
+  function inboxHTML(c) {
+    const items = inboxItems || [];
+    const rows = items.map(it => {
+      if (it.error) return `<li>⚠ ${esc(it.name)} … 取り込めません：${esc(it.error)}</li>`;
+      const left = it.apps.filter(a => !(it.mark && it.mark[a]));
+      return `<li>📄 ${esc(it.name)}（${esc(it.what || '')}）… ${left.length ? left.map(a => `<a href="${esc(APP_FILE[a])}" style="color:#93c5fd">${esc(APP_NAME[a])}</a>`).join('・') + ' を開くと取り込めます' : '取り込み画面に渡しました'}</li>`;
+    }).join('');
+    return `<p class="hub-note" style="margin-top:10px">📥 取り込み用フォルダ（ドライブ「StudyHub同期」の「取り込み（${esc(PROFILES[c.prof] || '')}）」）</p>
+      ${rows ? `<ul class="hub-ol" style="font-size:12px">${rows}</ul>` : '<p class="hub-note">いまは何もありません。教材パックの JSON をそこに置くと、ここに出ます。</p>'}`;
   }
   function moreHTML(c) {
     const can = c.prof || c.bound;
@@ -1304,6 +1479,6 @@
 
   window.TsubasaSync = {
     VERSION, home, render, syncOnce, exportDoc, importDoc, statusLine, fetchImage, touch,
-    _t: { mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
+    _t: { classify, inboxRefresh, inboxFor, banner, mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
   };
 })();

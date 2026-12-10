@@ -1,6 +1,6 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.3.1  2026-12-09
-//  v1.3.1：取り込み用フォルダに単語帳の CSV（.csv）を置いても、英語の土台に取り込める（土台 v1.6.3 以降）
+// Study Hub 同期（sync.js）v1.3.1  2026-12-10
+//  v1.3.1：取り込み待ちをホームに大きなボタンで出す（アプリごと）。押すとそのアプリが開き、すぐ取り込みの確認画面へ
 //  v1.3.0：取り込み用フォルダ。ドライブの「取り込み（Aki用／息子用）」に教材パックの JSON を置くと、
 //          アプリを開いたときに「📥 取り込む」が出て、いつもの取り込み画面（重複の確認つき）で入れられる
 //  v1.2.0：同期しない方がいいもの以外は全部。勉強の設定・今日の100語の途中・関門・教材（例文・本文・語彙）・
@@ -867,27 +867,7 @@
   const APP_FILE = { eigo: '英語の土台トレーナー.html', chobun: '英語の長文トレーナー.html', anaume: 'じぶん穴埋めトレーナー.html' };
   const inboxKey = c => 'inbox:' + fnv(c.url || '') + ':' + c.prof;
   /** ファイルの中身から、取り込む先のアプリを見分ける。{ apps:[...], what } か { error } */
-  /** v1.3.1 単語帳CSV（見出し行に word／単語 の列がある）なら行の数、ちがえば -1 */
-  function csvRows(text) {
-    let t = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-    if (/^\s*[\[{]/.test(t)) return -1;
-    const fences = [...t.matchAll(/```[ \t]*([A-Za-z]*)[ \t]*\n([\s\S]*?)```/g)];
-    if (fences.length) { if (fences.some(f => /^json$/i.test(f[1]))) return -1; t = fences.map(f => f[2]).join('\n'); }
-    const lines = t.split('\n').map(l => l.trim()).filter(l => l && !/^["']?#/.test(l));
-    const norm = c => String(c).normalize('NFKC').toLowerCase().replace(/^["']|["']$/g, '').replace(/[\s.・:：]/g, '');
-    const HEAD = ['word', 'english', 'headword', '単語', '英単語', '英語', '見出し語', '見出し', '英熟語'];
-    for (let i = 0; i < lines.length && i < 60; i++) {
-      const cells = lines[i].split(lines[i].includes('\t') ? '\t' : ',').map(norm);
-      if (cells.some(c => HEAD.includes(c))) { const key = lines[i]; return lines.slice(i + 1).filter(l => l !== key).length; }
-    }
-    return -1;
-  }
-  function classify(text, name) {
-    const cn = csvRows(text);
-    if (cn >= 0 || (/\.(csv|tsv)$/i.test(name || '') && !/^\s*(\uFEFF)?\s*[\[{]/.test(String(text || '')))) {
-      if (cn > 0) return { apps: ['eigo'], what: `単語帳CSV 約${cn}語` };
-      return { error: cn === 0 ? 'CSV に単語の行がありません' : 'CSV の見出し行（word／単語 の列）が見つかりません。Googleスプレッドシートのままではなく、.csv で保存したファイルを置いてください' };
-    }
+  function classify(text) {
     let t = String(text || '').replace(/^﻿/, '').trim();
     const fence = /```(?:json)?\s*([\s\S]*?)```/.exec(t); if (fence && !/^[\[{]/.test(t)) t = fence[1].trim();
     let j; try { j = JSON.parse(t); } catch (e) { return { error: 'JSON として読めません（AIの答えの前後の文字が入っていないか確かめてください）' }; }
@@ -921,7 +901,7 @@
         else if (Date.now() > deadline) continue;           // 時間切れ：次の回に
         else {
           let g = null; try { g = await call(c, { op: 'inboxGet', id: f.id }); } catch (e) { if (e.code === 'offline') throw e; it = { error: '読めませんでした（' + e.code + '）' }; }
-          if (g) { const cl = classify(g.text, g.name || f.name); it = cl.error ? cl : Object.assign(cl, { text: g.text }); }
+          if (g) { const cl = classify(g.text); it = cl.error ? cl : Object.assign(cl, { text: g.text }); }
         }
         it = Object.assign(it, { id: f.id, name: String(f.name || ''), size: f.size, at: f.at });
       }
@@ -943,7 +923,7 @@
   /** アプリのいつもの取り込み画面に渡す（アプリの中の関数を使う。無ければ渡さない） */
   function handOff(app, items) {
     const g = window;
-    const file = it => new File([it.text], it.name || 'pack.json', { type: /\.(csv|tsv)$/i.test(it.name || '') ? 'text/csv' : 'application/json' });
+    const file = it => new File([it.text], it.name || 'pack.json', { type: 'application/json' });
     if (app === 'eigo' && typeof g.batchPickFiles === 'function' && typeof g.setView === 'function') {
       g.setView('add'); if (typeof g.setAddMode === 'function') g.setAddMode('file');
       g.batchPickFiles(items.map(file));
@@ -993,13 +973,44 @@
       <button type="button" id="sync-inbox-go" style="background:#facc15;color:#111;border:0;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer">取り込む</button>
       <button type="button" id="sync-inbox-later" style="background:transparent;color:#fff;border:1px solid #93c5fd;border-radius:10px;padding:6px 10px;cursor:pointer">あとで</button>`;
     $('sync-inbox-later').onclick = () => { bannerHidden = true; banner(); };
-    $('sync-inbox-go').onclick = async () => {
-      let done = [];
-      try { done = handOff(APP, inboxFor(APP)); } catch (e) { done = []; }
-      if (!done.length) { toast('取り込み画面を開けませんでした。アプリの「取り込む」から選んでください', true); return; }
-      for (const it of done) await inboxMark(it, APP);
-      banner();
-    };
+    $('sync-inbox-go').onclick = inboxGo;
+  }
+  async function inboxGo() {
+    let done = [];
+    try { done = handOff(APP, inboxFor(APP)); } catch (e) { done = []; }
+    if (!done.length) { toast('取り込み画面を開けませんでした。アプリの「取り込む」から選んでください', true); return; }
+    for (const it of done) await inboxMark(it, APP);
+    banner();
+  }
+  // ホームの大きなボタンから来たとき：そのアプリですぐ取り込みの確認画面へ
+  const OPEN_KEY = CP + 'sync:openInbox';
+  function openedFromHome() {
+    const o = obj(lsJSON(OPEN_KEY));
+    if (!o || o.app !== APP || Date.now() - num(o.at) > 120e3) return false;
+    lsDel(OPEN_KEY); return true;
+  }
+  /** ホームの「取り込み待ち」の大きな枠（待ちがあるアプリごとにボタン） */
+  function homeCard() {
+    if (APP) return;
+    const line = $('sync-status'); if (!line || !line.parentNode) return;
+    let card = $('sync-inbox-card');
+    const c = conf();
+    const apps = c.on ? APPS.filter(a => inboxFor(a).length) : [];
+    const bad = c.on ? (inboxItems || []).filter(it => it.error).length : 0;
+    if (!apps.length && !bad) { if (card) card.remove(); return; }
+    if (!card) { card = document.createElement('div'); card.id = 'sync-inbox-card'; line.parentNode.insertBefore(card, line.nextSibling); }
+    card.style.cssText = 'margin:0 0 16px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#1e3a8a,#1e40af);border:2px solid #60a5fa;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)';
+    const btns = apps.map(a => {
+      const list = inboxFor(a);
+      return `<a href="${esc(APP_FILE[a])}" data-app="${a}" class="sync-inbox-open" style="display:block;margin-top:10px;padding:14px 16px;border-radius:14px;background:#facc15;color:#111827;text-decoration:none;font-weight:800;font-size:18px;line-height:1.35">
+        📥 ${esc(APP_NAME[a])}に取り込む（${list.length}つ）<span style="float:right">→</span>
+        <span style="display:block;font-size:13px;font-weight:600;color:#374151;margin-top:2px">${esc(list.map(it => it.name).slice(0, 3).join('、'))}${list.length > 3 ? ' ほか' : ''}</span></a>`;
+    }).join('');
+    card.innerHTML = `<div style="font-size:19px;font-weight:800">📥 ドライブに新しい教材があります</div>
+      ${apps.length ? '<div style="font-size:14px;color:#dbeafe;margin-top:4px">押すとアプリが開いて、取り込みの確認画面が出ます。「取り込む」を押せば完了です。</div>' : ''}
+      ${btns}
+      ${bad ? `<div style="margin-top:10px;font-size:14px;color:#fde68a">⚠ 取り込めないファイルが${bad}つあります（⚙ の「同期」の下に理由）</div>` : ''}`;
+    card.querySelectorAll('.sync-inbox-open').forEach(el => el.addEventListener('click', () => { lsSet(OPEN_KEY, { app: el.dataset.app, at: Date.now() }); }));
   }
 
   // ---------------------------------------------------------------------
@@ -1263,7 +1274,11 @@
       } catch (e) { /* 見張れなくても学習は動く */ }
     }
     beat(); setInterval(beat, 20e3);
-    setTimeout(async () => { const c = conf(); if (c.on && c.prof) { await inboxLoad(c); banner(); } }, 1500);
+    setTimeout(async () => {
+      const c = conf(); if (!(c.on && c.prof)) return;
+      await inboxLoad(c);
+      if (openedFromHome() && inboxFor(APP).length) inboxGo(); else banner();
+    }, 1500);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') { lsDel(ALIVE + APP); if (dirty) pushNow(); }
       else beat();
@@ -1321,12 +1336,13 @@
     const wait = APPS.map(a => [a, inboxFor(a).length]).filter(x => x[1]).map(([a, n]) => `${APP_NAME[a]}${n}`).join('・');
     const bad = (inboxItems || []).filter(it => it.error).length;
     const inb = (wait ? `　📥 取り込み待ち（${wait}）` : '') + (bad ? `　⚠ 取り込めないファイル${bad}つ` : '');
-    if (s.at) return `☁ 同期ずみ ${hhmm(s.at)}（${PROFILES[c.prof] || ''}）` + (img ? `　📷 ${img}` : '') + inb;
+    if (s.at) return `☁ 同期ずみ ${hhmm(s.at)}（${PROFILES[c.prof] || ''}）` + (img ? `　📷 ${img}` : '') + (APP ? inb : '');
     return '☁ 同期はオンです（まだ合わせていません）';
   }
   function render() {
     const line = $('sync-status');
     if (line) { const t = statusLine(); line.textContent = t; line.style.display = t ? '' : 'none'; }
+    homeCard();
     const box = $('sync-box'); if (!box) return;
     const c = conf(), s = obj(lsJSON(STATE_KEY)) || {};
     if (box.dataset.editing === '1') return;   // 入力中は描き直さない
@@ -1479,6 +1495,6 @@
 
   window.TsubasaSync = {
     VERSION, home, render, syncOnce, exportDoc, importDoc, statusLine, fetchImage, touch,
-    _t: { classify, inboxRefresh, inboxFor, banner, mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
+    _t: { homeCard, classify, inboxRefresh, inboxFor, banner, mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
   };
 })();

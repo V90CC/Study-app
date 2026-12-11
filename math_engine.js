@@ -1,4 +1,4 @@
-/* math_engine.js  v2.1.1  (2026-12-11)
+/* math_engine.js  v2.1.2  (2026-12-11)
  * Study Hub 数学：問題をつくる部分（画面には関係しない）。
  * もとは体系数学1第1章の試作の中に入っていた「core.js」です。Study Hub 共通の core.js と
  * 名前がぶつかるため、このファイル名に変え、中身を MathEngine の中に閉じこめました
@@ -10,6 +10,8 @@
  *   図の長さ・角・比・面積は test/figcheck.js が図の座標から測り直して、問題の数と合っているか確かめています。
  * ・v2.1.1：図の文字（A・5 cm・x など）を、ほかの文字・点と重ならない場所に置き、はみ出すときは枠を広げる。
  *   相似な2つの三角形は、描く大きさの比を 2.5 倍までにした（そのときは「大きさの比は図と同じではありません」と書く）。
+ * ・v2.1.2：面積比・体積比の問題文（比が大きいほうを「小さいほう」と書いていた）を直し、相似な2つの図形・立体の図をつけた。
+ *   合同条件・相似条件・直角三角形の合同条件・多面体の数・2つの円の位置関係・三角形の外心・内心・重心・垂心（ヒント）にも図をつけた。
  */
 (function (root) {
 'use strict';
@@ -627,7 +629,7 @@ function Fig(o = {}) {
   F.ang = (a, o2, b, label, v, opt = {}) => { F.cmds.push({ t: 'ang', a, o: o2, b, label, color: opt.color || (opt.ans ? FC.ask : FC.given), reflex: !!opt.reflex, r: opt.r }); if (label) lab(label, 'ang'); if (v !== undefined) F.claims.push({ k: 'ang', p: [a, o2, b], v, reflex: !!opt.reflex, ans: !!opt.ans, lab: label || '' }); return F; };
   F.right = (a, o2, b) => { F.cmds.push({ t: 'rt', a, o: o2, b }); F.claims.push({ k: 'ang', p: [a, o2, b], v: 90 }); return F; };
   /** 長さの文字。v：長さ（図の中で共通の縮尺。検算用）。side：+1/−1 で文字を置く側 */
-  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', a, b, label, side: opt.side, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '', g: opt.g || 0 }); return F; };
+  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', a, b, label, side: opt.side, away: opt.away, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '', g: opt.g || 0 }); return F; };
   F.ticks = (a, b, n = 1) => { F.cmds.push({ t: 'tick', a, b, n }); return F; };
   F.arrows = (a, b, n = 1) => { F.cmds.push({ t: 'arw', a, b, n }); return F; };
   F.text = (x, y, s, color, size) => { F.cmds.push({ t: 'txt', x, y, s, color, size }); lab(s, 'txt'); return F; };
@@ -678,7 +680,7 @@ function Fig(o = {}) {
         const nx = -(y2 - y1) / L, ny = (x2 - x1) / L, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
         // 文字は図形の外側へ：近くの点（線分の両端以外の2点）の平均から遠い側
         const near2 = Object.keys(F.pts).filter(n => n !== c.a && n !== c.b).map(n => P(n)).sort((p1, p2) => Math.hypot(p1[0] - mx, p1[1] - my) - Math.hypot(p2[0] - mx, p2[1] - my)).slice(0, 2);
-        const lc = near2.length ? [near2.reduce((t, q) => t + q[0], 0) / near2.length, near2.reduce((t, q) => t + q[1], 0) / near2.length] : cen;
+        const lc = c.away ? P(c.away) : near2.length ? [near2.reduce((t, q) => t + q[0], 0) / near2.length, near2.reduce((t, q) => t + q[1], 0) / near2.length] : cen;
         let sd = c.side; if (!sd) sd = ((mx + nx - lc[0]) ** 2 + (my + ny - lc[1]) ** 2) > ((mx - nx - lc[0]) ** 2 + (my - ny - lc[1]) ** 2) ? 1 : -1;
         const tw = textW(c.label, 13), off = 9 + Math.abs(nx) * tw / 2 + Math.abs(ny) * 7.2, cands = [];
         for (const d of [sd, -sd]) for (const e of [0, 7, 14, 24, 36]) for (const t of [0, 0.22, -0.22, 0.34, -0.34]) cands.push([mx + ux * L * t + nx * d * (off + e), my + uy * L * t + ny * d * (off + e)]);
@@ -1317,19 +1319,58 @@ gen('T1G-1-4',
       idea: '中心角を x° として、弧の長さの式 2πr × x/360 に当てはめる。', steps: [`2π × ${r} × ${fracHTML('x', 360)} = ${arcCoef}π`, `x = ${arcCoef} × 360 ÷ ${2 * r} = ${fh(ang)}`], verify: v => F_(2 * r).mul(v).eq(F_(arcCoef * 360)) });
   });
 
+/** 立体の見取図（V：3次元の頂点、faces：面ごとの頂点番号）。見えない辺は点線（hidden=false なら描かない） */
+function figPoly3D(V, faces, aria, hidden = true) {
+  const ay = d2r(24), ax = d2r(20), R = ([x, y, z]) => { const x1 = x * Math.cos(ay) + z * Math.sin(ay), z1 = -x * Math.sin(ay) + z * Math.cos(ay); return [x1, y * Math.cos(ax) - z1 * Math.sin(ax), z1 * Math.cos(ax) + y * Math.sin(ax)]; };
+  const W = V.map(R), F = Fig({ aria, h: 190 });
+  W.forEach((q, i) => F.P('V' + i, q[0], q[1], false));
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cen0 = W.reduce((t, q) => [t[0] + q[0] / W.length, t[1] + q[1] / W.length, t[2] + q[2] / W.length], [0, 0, 0]);
+  const vis = faces.map(f => { const c = f.reduce((t, i) => [t[0] + W[i][0] / f.length, t[1] + W[i][1] / f.length, t[2] + W[i][2] / f.length], [0, 0, 0]); let nv = crs(sub(W[f[1]], W[f[0]]), sub(W[f[2]], W[f[0]])); if (dot(nv, sub(c, cen0)) < 0) nv = nv.map(v => -v); return nv[2] > 1e-9; });
+  const E = new Map();
+  faces.forEach((f, fi) => f.forEach((a, j) => { const b = f[(j + 1) % f.length], key = Math.min(a, b) + '-' + Math.max(a, b); E.set(key, (E.get(key) || false) || vis[fi]); }));
+  const keys = [...E.keys()].sort((p, q) => E.get(p) - E.get(q));   // 点線を先に描く
+  for (const key of keys) { const [a, b] = key.split('-'); if (E.get(key)) F.seg('V' + a, 'V' + b); else if (hidden) F.seg('V' + a, 'V' + b, 'dash'); }
+  return F.done();
+}
+/** 正多面体・角柱・角錐の見取図 */
+function figSolidKind(kind, n) {
+  const ph = (1 + Math.sqrt(5)) / 2;
+  if (kind === '角柱' || kind === '角錐') {
+    const h = 1.25, th = i => d2r(-90 + 180 / n + 360 * i / n), V = [], faces = [];
+    for (let i = 0; i < n; i++) V.push([Math.cos(th(i)), -h / 2, Math.sin(th(i))]);
+    faces.push([...Array(n).keys()]);
+    if (kind === '角柱') { for (let i = 0; i < n; i++) V.push([Math.cos(th(i)), h / 2, Math.sin(th(i))]); faces.push([...Array(n).keys()].map(i => i + n)); for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, (i + 1) % n + n, i + n]); }
+    else { V.push([0, h / 2 + 0.2, 0]); for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, n]); }
+    return figPoly3D(V, faces, kind === '角柱' ? '角柱の見取図' : '角錐の見取図');
+  }
+  if (kind === '正四面体') { const th = i => d2r(-90 + 60 + 120 * i), V = [0, 1, 2].map(i => [Math.cos(th(i)), -0.35, Math.sin(th(i))]); V.push([0, Math.SQRT2 - 0.35, 0]); return figPoly3D(V, [[0, 1, 2], [0, 1, 3], [1, 2, 3], [2, 0, 3]], '正四面体の見取図'); }
+  if (kind === '正六面体') { const V = []; for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) V.push([x, y, z]); return figPoly3D(V, [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]], '正六面体の見取図'); }
+  if (kind === '正八面体') { const V = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], faces = []; for (const a of [0, 1]) for (const b of [2, 3]) for (const c of [4, 5]) faces.push([a, b, c]); return figPoly3D(V, faces, '正八面体の見取図'); }
+  // 正二十面体（とその双対の正十二面体）
+  const I = []; for (const a of [-1, 1]) for (const b of [-ph, ph]) I.push([0, a, b], [a, b, 0], [b, 0, a]);
+  const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), IF = [];
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) if ([d(I[i], I[j]), d(I[j], I[k]), d(I[i], I[k])].every(v => Math.abs(v - 2) < 1e-9)) IF.push([i, j, k]);
+  if (kind === '正二十面体') return figPoly3D(I, IF, '正二十面体の見取図', false);
+  const D = IF.map(f => f.reduce((t, i) => [t[0] + I[i][0] / 3, t[1] + I[i][1] / 3, t[2] + I[i][2] / 3], [0, 0, 0]));
+  const DF = I.map((u, ui) => { const fs = IF.map((f, fi) => f.includes(ui) ? fi : -1).filter(x => x >= 0); const ux = Math.abs(u[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; const L = Math.hypot(...u), n0 = u.map(v => v / L);
+    const e1 = (() => { const t = [ux[1] * n0[2] - ux[2] * n0[1], ux[2] * n0[0] - ux[0] * n0[2], ux[0] * n0[1] - ux[1] * n0[0]], l = Math.hypot(...t); return t.map(v => v / l); })(), e2 = [n0[1] * e1[2] - n0[2] * e1[1], n0[2] * e1[0] - n0[0] * e1[2], n0[0] * e1[1] - n0[1] * e1[0]];
+    return fs.sort((a, b) => Math.atan2(D[a][0] * e2[0] + D[a][1] * e2[1] + D[a][2] * e2[2], D[a][0] * e1[0] + D[a][1] * e1[1] + D[a][2] * e1[2]) - Math.atan2(D[b][0] * e2[0] + D[b][1] * e2[1] + D[b][2] * e2[2], D[b][0] * e1[0] + D[b][1] * e1[1] + D[b][2] * e1[2])); });
+  return figPoly3D(D, DF, '正十二面体の見取図', false);
+}
 gen('T1G-2-1',
   () => {   // 正多面体
     const S = [['正四面体', 4, 6, 4], ['正六面体', 6, 12, 8], ['正八面体', 8, 12, 6], ['正十二面体', 12, 30, 20], ['正二十面体', 20, 30, 12]];
     const [nm, f, e, v] = pick(S), what = pick(['辺', '頂点']);
     const ans = what === '辺' ? e : v;
-    return qNum(`${nm}の${what}の数はいくつですか。`, F_(ans), { idea: '面・辺・頂点の数は、面の形と1つの頂点に集まる面の数から数えられる。面 − 辺 + 頂点 ＝ 2。', steps: [`${nm}：面 ${f}・辺 ${e}・頂点 ${v}`, `確かめ：${f} − ${e} + ${v} = 2`], verify: x => { const V = what === '頂点' ? x.n : v, E = what === '辺' ? x.n : e; return x.isInt() && f - E + V === 2 && (what === '辺' ? (E === e) : (V === v)); } });
+    return qNum(`${nm}の${what}の数はいくつですか。`, F_(ans), { fig: figSolidKind(nm), idea: '面・辺・頂点の数は、面の形と1つの頂点に集まる面の数から数えられる。面 − 辺 + 頂点 ＝ 2。', steps: [`${nm}：面 ${f}・辺 ${e}・頂点 ${v}`, `確かめ：${f} − ${e} + ${v} = 2`], verify: x => { const V = what === '頂点' ? x.n : v, E = what === '辺' ? x.n : e; return x.isInt() && f - E + V === 2 && (what === '辺' ? (E === e) : (V === v)); } });
   },
   () => {   // 角柱・角錐
     const n = ri(3, 9), kind = pick(['角柱', '角錐']), what = pick(['面', '辺', '頂点']);
     const ans = kind === '角柱' ? { 面: n + 2, 辺: 3 * n, 頂点: 2 * n }[what] : { 面: n + 1, 辺: 2 * n, 頂点: n + 1 }[what];
     const nm = ['', '', '', '三', '四', '五', '六', '七', '八', '九'][n] + kind;
     const t3 = kind === '角柱' ? [n + 2, 3 * n, 2 * n] : [n + 1, 2 * n, n + 1];
-    return qNum(`${nm}の${what}の数はいくつですか。`, F_(ans), { idea: kind === '角柱' ? 'n角柱：面 n＋2（側面 n と底面2）、辺 3n、頂点 2n。' : 'n角錐：面 n＋1（側面 n と底面1）、辺 2n、頂点 n＋1。', steps: [`${nm}（n = ${n}）：面 ${t3[0]}・辺 ${t3[1]}・頂点 ${t3[2]}`, `確かめ：${t3[0]} − ${t3[1]} + ${t3[2]} = 2`], verify: x => { const t = kind === '角柱' ? [n + 2, 3 * n, 2 * n] : [n + 1, 2 * n, n + 1]; return t[0] - t[1] + t[2] === 2 && x.eq(F_(t[['面', '辺', '頂点'].indexOf(what)])); } });
+    return qNum(`${nm}の${what}の数はいくつですか。`, F_(ans), { fig: figSolidKind(kind, n), idea: kind === '角柱' ? 'n角柱：面 n＋2（側面 n と底面2）、辺 3n、頂点 2n。' : 'n角錐：面 n＋1（側面 n と底面1）、辺 2n、頂点 n＋1。', steps: [`${nm}（n = ${n}）：面 ${t3[0]}・辺 ${t3[1]}・頂点 ${t3[2]}`, `確かめ：${t3[0]} − ${t3[1]} + ${t3[2]} = 2`], verify: x => { const t = kind === '角柱' ? [n + 2, 3 * n, 2 * n] : [n + 1, 2 * n, n + 1]; return t[0] - t[1] + t[2] === 2 && x.eq(F_(t[['面', '辺', '頂点'].indexOf(what)])); } });
   });
 out('T1G-2-2', '空間での位置関係は図を見て答えるため');
 gen('T1G-2-3',
@@ -1441,13 +1482,35 @@ gen('T1G-3-2',
     return qNum(`内角の和が ${180 * (n - 2)}${deg} の多角形は何角形ですか。（数だけを入力）`, F_(n), { post: ' 角形', idea: 'n角形として、内角の和の式 180° × (n − 2) に当てはめる。', steps: [`180 × (n − 2) = ${180 * (n - 2)}`, `n − 2 = ${n - 2}`, `n = ${n}`], verify: v => F_(180).mul(v.sub(F_(2))).eq(F_(180 * (n - 2))) });
   });
 
+/** 2つの三角形（△ABC と △DEF）を並べて、わかっていること（等しい辺・角、辺の比）を印で示す図。
+ *  sides：[['AB', 印の本数], …]（合同の図のとき）／ labs：{ AB: 'a', DE: '2a', … }（相似の図で辺の比を文字で）
+ *  angs：[['B', 0], …]（角の名前と色の番号。対応する角は同じ色）／ k：大きさの比（2.2 倍より大きいときは小さく描いて注意書き）
+ *  right：C と F が直角の三角形 */
+function figTwoTri({ sides = [], labs = {}, angs = [], k = 1, right = false }) {
+  const T = right ? pick([{ A: [0, 1.0], C: [1.45, 0] }, { A: [0, 1.15], C: [1.3, 0] }]) : triShape();
+  const kd = Math.min(k, 2.2), exact = kd === k, F = Fig({ aria: k === 1 ? '2つの三角形の図' : '相似な2つの三角形の図', h: 200 });
+  const xs = [0, T.A[0], T.C[0]], w = Math.max(...xs) - Math.min(...xs), sh = w + 0.5 + 0.2 * kd;
+  if (right) {   // 直角は C と F（C が原点、B は右）
+    F.P('C', 0, 0).P('B', T.C[0], 0).P('A', T.A[0], T.A[1]).P('F', sh, 0).P('E', sh + T.C[0] * kd, 0).P('D', sh, T.A[1] * kd).right('A', 'C', 'B').right('D', 'F', 'E');
+  } else F.P('B', 0, 0).Q('C', T.C).Q('A', T.A).P('E', sh, 0).P('F', sh + T.C[0] * kd, 0).P('D', sh + T.A[0] * kd, T.A[1] * kd);
+  F.poly(['A', 'B', 'C']).poly(['D', 'E', 'F']);
+  for (const [sd, n] of sides) F.ticks(sd[0], sd[1], n);
+  const third = sd => 'ABCDEF'.split('').find(v => v !== sd[0] && v !== sd[1] && ('ABC'.includes(v) === 'ABC'.includes(sd[0])));
+  for (const sd of Object.keys(labs)) F.len(sd[0], sd[1], labs[sd], undefined, { color: FC.given, away: third(sd) });
+  const AV = { A: ['B', 'C'], B: ['A', 'C'], C: ['A', 'B'], D: ['E', 'F'], E: ['D', 'F'], F: ['D', 'E'] }, col = [FC.given, FC.hl, FC.ask];
+  for (const [v, ci] of angs) F.ang(AV[v][0], v, AV[v][1], '', undefined, { color: col[ci], r: 16 + 5 * ci });
+  if (k !== 1 && exact) F.claim({ k: 'ratio', p: [['A', 'B'], ['D', 'E']], v: 1 / k });
+  if (!exact) F.text(sh / 2 + w * kd / 2, -0.58 * kd, '※ 大きさの比は図と同じではありません', FC.aux, 11);
+  return F.done();
+}
 const CONG = ['3組の辺がそれぞれ等しい', '2組の辺とその間の角がそれぞれ等しい', '1組の辺とその両端の角がそれぞれ等しい'];
 gen('T1G-3-3',
   () => {
     const t = ri(0, 2);
     const given = ['AB = DE，BC = EF，CA = FD', 'AB = DE，BC = EF，∠B = ∠E', 'BC = EF，∠B = ∠E，∠C = ∠F'][t];
+    const fig = figTwoTri([{ sides: [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2], ['CA', 3], ['FD', 3]] }, { sides: [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2]], angs: [['B', 0], ['E', 0]] }, { sides: [['BC', 2], ['EF', 2]], angs: [['B', 0], ['E', 0], ['C', 1], ['F', 1]] }][t]);
     return qChoice(`△ABC と △DEF で、${given} のとき、2つの三角形は合同です。使った合同条件はどれですか。`, txtOpt(CONG[t]),
-      [...CONG.filter((_, i) => i !== t), '3つの角がそれぞれ等しい'].map(txtOpt), { idea: '三角形の合同条件は3つ：3組の辺／2組の辺とその間の角／1組の辺とその両端の角。', steps: [`わかっていること：${given}`, ['3組の辺がすべて等しい。', '2組の辺と、その2辺にはさまれた角（∠B と ∠E）が等しい。', '1組の辺（BC と EF）と、その両端の角が等しい。'][t], `→ ${CONG[t]}`], verifyOpt: o => o.key === 'T' + CONG[t] });
+      [...CONG.filter((_, i) => i !== t), '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の合同条件は3つ：3組の辺／2組の辺とその間の角／1組の辺とその両端の角。', steps: [`わかっていること：${given}`, ['3組の辺がすべて等しい。', '2組の辺と、その2辺にはさまれた角（∠B と ∠E）が等しい。', '1組の辺（BC と EF）と、その両端の角が等しい。'][t], `→ ${CONG[t]}`], verifyOpt: o => o.key === 'T' + CONG[t] });
   },
   () => {   // 合同とはいえないもの
     return qChoice('次のうち、△ABC ≡ △DEF といえないものはどれですか。', txtOpt('∠A = ∠D，∠B = ∠E，∠C = ∠F'),
@@ -1486,8 +1549,9 @@ gen('T1G-4-2',
   () => {
     const t = ri(0, 1);
     const given = t === 0 ? '∠C = ∠F = 90°，AB = DE，∠A = ∠D' : '∠C = ∠F = 90°，AB = DE，BC = EF';
+    const fig = figTwoTri({ right: true, sides: t === 0 ? [['AB', 1], ['DE', 1]] : [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2]], angs: t === 0 ? [['A', 0], ['D', 0]] : [] });
     return qChoice(`△ABC と △DEF で、${given} のとき、使える直角三角形の合同条件はどれですか。`, txtOpt(RCONG[t]),
-      [RCONG[1 - t], '2組の辺とその間の角がそれぞれ等しい', '3つの角がそれぞれ等しい'].map(txtOpt), { idea: '直角三角形の合同条件：斜辺と1つの鋭角／斜辺と他の1辺。', steps: ['直角三角形では、斜辺（直角の向かいの辺）が等しいかをまず見る。', `わかっていること：${given}`, t === 0 ? '斜辺 AB = DE と、鋭角 ∠A = ∠D' : '斜辺 AB = DE と、他の1辺 BC = EF', `→ ${RCONG[t]}`], verifyOpt: o => o.key === 'T' + RCONG[t] });
+      [RCONG[1 - t], '2組の辺とその間の角がそれぞれ等しい', '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '直角三角形の合同条件：斜辺と1つの鋭角／斜辺と他の1辺。', steps: ['直角三角形では、斜辺（直角の向かいの辺）が等しいかをまず見る。', `わかっていること：${given}`, t === 0 ? '斜辺 AB = DE と、鋭角 ∠A = ∠D' : '斜辺 AB = DE と、他の1辺 BC = EF', `→ ${RCONG[t]}`], verifyOpt: o => o.key === 'T' + RCONG[t] });
   });
 gen('T1G-4-3',
   () => {
@@ -1538,6 +1602,16 @@ gen('T1G-4-4',
       idea: 'AD // BC なので、△ABD（底辺 AD）と △ABC（底辺 BC）は高さが同じ。高さが同じなら、面積の比 ＝ 底辺の比。',
       steps: [`△ABD : △ABC = AD : BC = ${a} : ${b}`, `△ABC = ${S} × ${fracHTML(b, a)} = ${ans} cm<sup>2</sup>`], hint: '2つの三角形の高さは、どちらも台形の高さと同じ。', verify: v => v.mul(F_(a)).eq(F_(S * b)) });
   });
+/** 3つの線分で三角形ができるかのヒント図（できる場合・できない場合を並べる） */
+function hintTriIneq() {
+  const F = Fig({ aria: '三角形ができる場合とできない場合の図', w: 300, h: 230 }), T = triSSS(2, 1.1, 1.3);
+  F.Q('B', T.B, false).Q('C', T.C, false).Q('A', T.A, false).poly(['A', 'B', 'C']).len('B', 'A', 'a', undefined, { away: 'C' }).len('C', 'A', 'b', undefined, { away: 'B' }).len('B', 'C', 'c', undefined, { away: 'A' });
+  const y = -1.75, L = [0, y], R = [2.2, y];
+  F.Q('L', L, false).Q('R', R, false).Q('U', add2(L, pol(0.8, 40)), false).Q('V', add2(R, pol(0.9, 135)), false).seg('L', 'R').seg('L', 'U').seg('R', 'V');
+  F.len('L', 'U', 'a', undefined, { away: 'R' }).len('R', 'V', 'b', undefined, { away: 'L' }).len('L', 'R', 'c', undefined, { away: 'U' });
+  F.text(3.3, 0.55, 'a ＋ b ＞ c', FC.given, 12).text(3.3, 0.2, '→ できる', FC.text, 12).text(3.3, y + 0.55, 'a ＋ b ≦ c', FC.given, 12).text(3.3, y + 0.2, '→ とどかない', FC.text, 12);
+  return { text: 'いちばん長い辺 c と、残り2辺の和 a ＋ b をくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels } };
+}
 gen('T1G-4-5',
   () => {   // 3辺で三角形ができるか
     for (let k = 0; k < 40; k++) {
@@ -1548,7 +1622,7 @@ gen('T1G-4-5',
       if (new Set([ok, ...ngs].map(key)).size < 4) continue;
       const tri = s => { const [a, b, c] = [...s].sort((p, q) => p - q); return a + b > c; };
       return qChoice('3つの線分の長さが次のとき、三角形をつくることができるのはどれですか。', txtOpt(shuffle(ok).join(' cm，') + ' cm'), ngs.map(s => txtOpt(shuffle(s).join(' cm，') + ' cm')),
-        { idea: '3つの線分で三角形ができるのは、いちばん長い辺 ＜ 残り2辺の和 のとき。', steps: ['それぞれ、いちばん長い辺と残り2辺の和をくらべる。', (([p0, p1, p2]) => `${p0} + ${p1} = ${p0 + p1} ＞ ${p2} なので、${p0} cm，${p1} cm，${p2} cm は三角形ができる。`)([...ok].sort((p, q) => p - q))], verifyOpt: o => tri(o.html.replace(/ cm/g, '').split('，').map(Number)) });
+        { hint: hintTriIneq(), idea: '3つの線分で三角形ができるのは、いちばん長い辺 ＜ 残り2辺の和 のとき。', steps: ['それぞれ、いちばん長い辺と残り2辺の和をくらべる。', (([p0, p1, p2]) => `${p0} + ${p1} = ${p0 + p1} ＞ ${p2} なので、${p0} cm，${p1} cm，${p2} cm は三角形ができる。`)([...ok].sort((p, q) => p - q))], verifyOpt: o => tri(o.html.replace(/ cm/g, '').split('，').map(Number)) });
     }
     return null;
   });
@@ -1889,7 +1963,8 @@ gen('T2G-1-2',
   () => {
     const t = ri(0, 2), k = ri(2, 3);
     const given = ['AB : DE = BC : EF = CA : FD = 1 : ' + k, `AB : DE = AC : DF = 1 : ${k}，∠A = ∠D`, '∠A = ∠D，∠B = ∠E'][t];
-    return qChoice(`△ABC と △DEF で ${given} のとき、使った相似条件はどれですか。`, txtOpt(SIM[t]), [...SIM.filter((_, i) => i !== t), '1組の辺とその両端の角がそれぞれ等しい'].map(txtOpt), { idea: '三角形の相似条件は3つ：3組の辺の比／2組の辺の比とその間の角／2組の角。', steps: [`わかっていること：${given}`, ['3組の辺の比がすべて 1 : ' + k, '2組の辺の比が 1 : ' + k + ' で、その間の角 ∠A = ∠D', '2組の角が等しい（辺の長さはいらない）'][t], `→ ${SIM[t]}`], verifyOpt: o => o.key === 'T' + SIM[t] });
+    const fig = figTwoTri([{ k, labs: { AB: 'a', BC: 'b', CA: 'c', DE: k + 'a', EF: k + 'b', FD: k + 'c' } }, { k, labs: { AB: 'a', CA: 'b', DE: k + 'a', FD: k + 'b' }, angs: [['A', 0], ['D', 0]] }, { k, angs: [['A', 0], ['D', 0], ['B', 1], ['E', 1]] }][t]);
+    return qChoice(`△ABC と △DEF で ${given} のとき、使った相似条件はどれですか。`, txtOpt(SIM[t]), [...SIM.filter((_, i) => i !== t), '1組の辺とその両端の角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の相似条件は3つ：3組の辺の比／2組の辺の比とその間の角／2組の角。', steps: [`わかっていること：${given}`, ['3組の辺の比がすべて 1 : ' + k, '2組の辺の比が 1 : ' + k + ' で、その間の角 ∠A = ∠D', '2組の角が等しい（辺の長さはいらない）'][t], `→ ${SIM[t]}`], verifyOpt: o => o.key === 'T' + SIM[t] });
   });
 gen('T2G-1-3',
   () => {   // DE // BC
@@ -1919,14 +1994,41 @@ gen('T2G-1-4',
       F.ticks('A', 'M').ticks('M', 'B').ticks('A', 'N', 2).ticks('N', 'C', 2).len('B', 'C', `${bc} cm`, bc, { side: -1 }).len('M', 'N', 'x', bc / 2, { ans: true }).claim({ k: 'par', p: [['M', 'N'], ['B', 'C']] }); return F.done(); })(),
       idea: '中点連結定理：2辺の中点を結ぶ線分は、残りの辺に平行で、長さはその半分。', steps: [`MN = ${fracHTML(1, 2)} BC`, `= ${fracHTML(1, 2)} × ${bc} = ${bc / 2}`], verify: v => v.mul(F_(2)).eq(F_(bc)) });
   });
+/** 相似な2つの図形・立体の図（面積比・体積比）。描く大きさの比は 2.5 倍までにして、ちがうときは「図と同じではありません」と書く */
+function figSimPair(m, n, solid, v1, unit) {
+  const k0 = n / m, k = Math.min(2.5, Math.max(1 / 2.5, k0)), exact = k === k0;
+  const F = Fig({ aria: solid ? '相似な2つの立体の図' : '相似な2つの図形の図', h: 200 });
+  let shape, names;
+  if (solid) {   // 直方体（見取図）
+    const w = 1, h = 0.7, d = pick([0.45, 0.55]), ox = 0.42 * d, oy = 0.32 * d;
+    shape = [[0, 0], [w, 0], [w, h], [0, h], [ox, oy], [w + ox, oy], [w + ox, h + oy], [ox, h + oy]];
+  } else shape = pick([[[0, 0], [1, 0], [0.75, 0.8]], [[0, 0], [1.1, 0], [0.85, 0.65], [0.2, 0.65]], [[0, 0], [0.9, 0], [1.1, 0.5], [0.5, 0.85], [-0.1, 0.5]], [[0, 0], [1, 0], [1, 0.45], [0.45, 0.85], [0, 0.85]]]);
+  const wid = Math.max(...shape.map(q => q[0])) - Math.min(...shape.map(q => q[0])), top = Math.max(...shape.map(q => q[1]));
+  const sh = wid + 0.35 + 0.25 * Math.max(1, k);
+  const A = shape.map((q, i) => 'P' + i), B = shape.map((q, i) => 'Q' + i);
+  shape.forEach((q, i) => { F.P(A[i], q[0], q[1], false).P(B[i], sh + q[0] * k, q[1] * k, false); });
+  if (solid) {
+    for (const [X, s] of [[A, 1], [B, k]]) {
+      F.poly([X[0], X[1], X[2], X[3]]).seg(X[1], X[5]).seg(X[5], X[6]).seg(X[6], X[7]).seg(X[7], X[3]).seg(X[2], X[6]);
+      F.seg(X[0], X[4], 'dash').seg(X[4], X[5], 'dash').seg(X[4], X[7], 'dash');
+    }
+  } else { F.fillPoly(A).poly(A).fillPoly(B).poly(B); }
+  const cx1 = wid / 2, cx2 = sh + wid * k / 2, u = unit, gap = 0.16 * Math.max(1, k);
+  F.text(cx1, top + gap, `比 ${m}`, FC.given, 13).text(cx2, top * k + gap, `比 ${n}`, FC.given, 13);
+  F.text(cx1, -gap, `${v1} ${u}`, FC.text, 13).text(cx2, -gap, `? ${u}`, FC.ask, 13);
+  if (exact) F.claim({ k: 'ratio', p: [[A[0], A[1]], [B[0], B[1]]], v: m / n });
+  else F.text((sh + wid * k) / 2, -gap - 0.3 * Math.max(1, k), '※ 大きさの比は図と同じではありません', FC.aux, 11);
+  return F.done();
+}
 gen('T2G-1-5',
   () => {
     const m = ri(1, 4), n = ri0(1, 5, [m]), what = pick(['面積比', '体積比']);
     const e = what === '面積比' ? 2 : 3;
     const S1 = ri(2, 9) * m ** e;
     const ans = F_(S1 * n ** e, m ** e);
-    return qNum(`相似比が ${m} : ${n} の2つの${what === '面積比' ? '図形' : '立体'}があります。小さいほう（比が ${m} のほう）の${what === '面積比' ? '面積が ' + S1 + ' cm<sup>2</sup>' : '体積が ' + S1 + ' cm<sup>3</sup>'} のとき、もう一方の${what === '面積比' ? '面積' : '体積'}を求めなさい。`, ans,
-      { post: what === '面積比' ? ' cm<sup>2</sup>' : ' cm<sup>3</sup>', idea: '相似比が m : n なら、面積比は m² : n²、体積比は m³ : n³。',
+    // 比が m のほうが小さいか大きいかは m と n で決まる（m > n なら大きいほう）
+    return qNum(`相似比が ${m} : ${n} の2つの${what === '面積比' ? '図形' : '立体'}があります。${m < n ? '小さいほう' : '大きいほう'}（比が ${m} のほう）の${what === '面積比' ? '面積が ' + S1 + ' cm<sup>2</sup>' : '体積が ' + S1 + ' cm<sup>3</sup>'} のとき、もう一方の${what === '面積比' ? '面積' : '体積'}を求めなさい。`, ans,
+      { post: what === '面積比' ? ' cm<sup>2</sup>' : ' cm<sup>3</sup>', fig: figSimPair(m, n, e === 3, S1, e === 3 ? 'cm³' : 'cm²'), idea: '相似比が m : n なら、面積比は m² : n²、体積比は m³ : n³。',
         steps: [`${what}は ${m}<sup>${e}</sup> : ${n}<sup>${e}</sup> = ${m ** e} : ${n ** e}`, `${S1} : <i>x</i> = ${m ** e} : ${n ** e}`, `<i>x</i> = ${S1} × ${fracHTML(n ** e, m ** e)} = ${fh(ans)}`], verify: v => v.mul(F_(Math.pow(m, e))).eq(F_(S1 * Math.pow(n, e))) });
   });
 gen('T2G-1-6',
@@ -1992,7 +2094,7 @@ const CENTERS = [['外心', '3辺の垂直二等分線'], ['内心', '3つの角
 gen('T2G-3-1',
   () => {
     const t = ri(0, 3);
-    return qChoice(`三角形の${CENTERS[t][0]}は、何の交点ですか。`, txtOpt(CENTERS[t][1]), CENTERS.filter((_, i) => i !== t).map(c => txtOpt(c[1])), { idea: '外心＝垂直二等分線、内心＝角の二等分線、重心＝中線、垂心＝垂線 の交点。', steps: [`${CENTERS[t][0]}は ${CENTERS[t][1]} の交点`], verifyOpt: o => o.key === 'T' + CENTERS[t][1] });
+    return qChoice(`三角形の${CENTERS[t][0]}は、何の交点ですか。`, txtOpt(CENTERS[t][1]), CENTERS.filter((_, i) => i !== t).map(c => txtOpt(c[1])), { hint: hintCenter(t), idea: '外心＝垂直二等分線、内心＝角の二等分線、重心＝中線、垂心＝垂線 の交点。', steps: [`${CENTERS[t][0]}は ${CENTERS[t][1]} の交点`], verifyOpt: o => o.key === 'T' + CENTERS[t][1] });
   });
 gen('T2G-3-2',
   () => {
@@ -2046,6 +2148,44 @@ gen('T2G-3-6',
     return null;
   });
 const REL = ['たがいに外部にある（はなれている）', '外接する', '2点で交わる', '内接する'];
+/** 2つの円の位置関係のヒント図（4つの場合を並べる。r：大きい円の半径、r'：小さい円の半径、d：中心間の距離） */
+function hintTwoCircles() {
+  const F = Fig({ aria: '2つの円の位置関係の図', w: 300, h: 260 }), R1 = 0.5, R2 = 0.3;
+  const cases = [['はなれている', 'd ＞ r ＋ r′', R1 + R2 + 0.28], ['外接する', 'd ＝ r ＋ r′', R1 + R2], ['2点で交わる', 'r − r′ ＜ d ＜ r ＋ r′', 0.55], ['内接する', 'd ＝ r − r′', R1 - R2]];
+  cases.forEach(([nm, cond, d], i) => { const cx = (i % 2) * 2.7, cy = -Math.floor(i / 2) * 2.15, x0 = cx - d / 2;
+    F.P('O' + i, x0, cy, false).P('Q' + i, x0 + d, cy, false).circ('O' + i, R1).circ('Q' + i, R2, 'thin');
+    F.text(cx, cy - 0.78, nm, FC.text, 12).text(cx, cy - 1.08, cond, FC.given, 11); });
+  return { text: '中心間の距離 d を、半径の和 r ＋ r′ と差 r − r′ とくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels } };
+}
+/** 三角形の外心・内心・重心・垂心のヒント図（t は CENTERS の番号） */
+function hintCenter(t) {
+  const A = [0.45, 1.25], B = [0, 0], C = [1.6, 0], F = Fig({ aria: '三角形の図', h: 200 });
+  F.Q('A', A, true, 90).Q('B', B).Q('C', C).poly(['A', 'B', 'C']);
+  const dd = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), foot = (P, U, V) => { const ux = V[0] - U[0], uy = V[1] - U[1], tt = ((P[0] - U[0]) * ux + (P[1] - U[1]) * uy) / (ux * ux + uy * uy); return [U[0] + ux * tt, U[1] + uy * tt]; };
+  let text;
+  if (t === 0) {   // 外心：外接円
+    const d0 = 2 * (A[0] * (B[1] - C[1]) + B[0] * (C[1] - A[1]) + C[0] * (A[1] - B[1])), s2 = p => p[0] * p[0] + p[1] * p[1];
+    const O = [(s2(A) * (B[1] - C[1]) + s2(B) * (C[1] - A[1]) + s2(C) * (A[1] - B[1])) / d0, (s2(A) * (C[0] - B[0]) + s2(B) * (A[0] - C[0]) + s2(C) * (B[0] - A[0])) / d0];
+    F.Q('O', O).circ('O', dd(O, A), 'thin').seg('O', 'A', 'dash').seg('O', 'B', 'dash').seg('O', 'C', 'dash').ticks('O', 'A').ticks('O', 'B').ticks('O', 'C').claim({ k: 'circ', c: 'O', p: ['A', 'B', 'C'] });
+    text = '外心 O は、3つの頂点 A，B，C から等しい距離にある点（外接円の中心）。O が AB の両端から等しい距離にあるとき、O はどんな線の上にある？';
+  } else if (t === 1) {   // 内心：内接円
+    const a = dd(B, C), b = dd(C, A), c = dd(A, B), I = [(a * A[0] + b * B[0] + c * C[0]) / (a + b + c), (a * A[1] + b * B[1] + c * C[1]) / (a + b + c)];
+    F.Q('I', I, true, 0).Q('H1', foot(I, B, C), false).Q('H2', foot(I, C, A), false).Q('H3', foot(I, A, B), false).circ('I', dd(I, foot(I, B, C)), 'thin');
+    for (const [h, v] of [['H1', 'C'], ['H2', 'A'], ['H3', 'B']]) F.seg('I', h, 'dash').right('I', h, v);
+    text = '内心 I は、3つの辺から等しい距離にある点（内接円の中心）。角の2辺から等しい距離にある点は、どんな線の上にある？';
+  } else if (t === 2) {   // 重心：各辺の中点
+    F.Q('L', lerp2(B, C, 0.5), true, 270).Q('M', lerp2(C, A, 0.5), true, 30).Q('N', lerp2(A, B, 0.5), true, 150).ticks('B', 'L').ticks('L', 'C').ticks('C', 'M', 2).ticks('M', 'A', 2).ticks('A', 'N', 3).ticks('N', 'B', 3);
+    F.Q('G', [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3], true, 300);
+    text = 'L，M，N は各辺の中点。重心 G は、頂点と向かいの辺の中点を結んだ線の上にある。この線を何という？';
+  } else {   // 垂心：対辺に垂直
+    const H1 = foot(A, B, C), H2 = foot(B, C, A);
+    F.Q('P1', H1, false).Q('P2', H2, false).seg('A', 'P1', 'dash').seg('B', 'P2', 'dash').right('A', 'P1', 'C').right('B', 'P2', 'C');
+    const Hh = (() => { const ux = H2[0] - B[0], uy = H2[1] - B[1], tt = (H1[0] - B[0]) / ux; return [H1[0], B[1] + uy * tt]; })();
+    F.Q('H', Hh, true, 20);
+    text = '点線は、頂点から向かいの辺に直角に交わるようにひいた線。この線を何という？';
+  }
+  return { text, html: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels } };
+}
 gen('T2G-3-7',
   () => {
     const r1 = ri(2, 8), r2 = ri(1, r1 - 1 || 1), t = ri(0, 3);
@@ -2054,7 +2194,7 @@ gen('T2G-3-7',
     if (d <= 0) return null;
     const rel = dd => dd > r1 + r2 ? 0 : dd === r1 + r2 ? 1 : dd > r1 - r2 ? 2 : dd === r1 - r2 ? 3 : 4;
     return qChoice(`半径 ${r1} cm と ${r2} cm の2つの円の中心間の距離が ${d} cm のとき、2つの円の位置関係はどれですか。`, txtOpt(REL[t]), REL.filter((_, i) => i !== t).map(txtOpt),
-      { idea: '中心間の距離 d と、半径の和・差をくらべる。d ＞ 和：はなれている／d ＝ 和：外接／差 ＜ d ＜ 和：2点で交わる／d ＝ 差：内接。', steps: [`半径の和：${r1} + ${r2} = ${r1 + r2}、差：${r1} − ${r2} = ${r1 - r2}`, `d = ${d} は ${['和より大きい', '和と等しい', '差より大きく和より小さい', '差と等しい'][t]}`, `→ ${REL[t]}`], verifyOpt: o => REL.indexOf(o.html) === rel(d) });
+      { hint: hintTwoCircles(), idea: '中心間の距離 d と、半径の和・差をくらべる。d ＞ 和：はなれている／d ＝ 和：外接／差 ＜ d ＜ 和：2点で交わる／d ＝ 差：内接。', steps: [`半径の和：${r1} + ${r2} = ${r1 + r2}、差：${r1} − ${r2} = ${r1 - r2}`, `d = ${d} は ${['和より大きい', '和と等しい', '差より大きく和より小さい', '差と等しい'][t]}`, `→ ${REL[t]}`], verifyOpt: o => REL.indexOf(o.html) === rel(d) });
   });
 
 gen('T2G-4-1',
@@ -2149,7 +2289,7 @@ function judgeAnswer(p, input) {
 
 // ---- 外に出すもの ----
 const MathEngine = {
-  version: '2.1.1',
+  version: '2.1.2',
   Fr, P, gcd, parseAnswer, valHTML, fracHTML, fh,
   genProblem, UNITS, UNIT_GENS,
   SEC, OUT, genSection, checkSet, judgeAnswer,

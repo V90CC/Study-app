@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>数学トレーナー（抜け漏れチェック）</title>
-<!-- 数学トレーナー v2.0.0（2026-12-11）。必要なファイル：math_units.js・math_engine.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<!-- 数学トレーナー v2.1.0（2026-12-11）。必要なファイル：math_units.js・math_engine.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -105,6 +105,26 @@ svg text{font-family:inherit}
 .fbh{font-size:18px;font-weight:900;margin-bottom:4px}
 .choice{font-size:16px;line-height:1.5}
 .center{text-align:center}.msg{font-weight:700;margin-top:4px}
+/* v2.1 図・ヒント・解説・テストモード */
+.fig{background:#0b1220;border-radius:14px;padding:8px;margin:8px 0;text-align:center}
+.fig svg,.hfig svg{display:block;margin:0 auto;height:auto}
+.hintrow{margin:6px 0}
+.hintrow .btn{font-size:13px;padding:8px 12px}
+.hintbox{background:#0c2a35;border:1px solid #0e7490;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;line-height:1.7}
+.hintbox .hfig{margin-top:8px;overflow-x:auto}
+.htable{border-collapse:collapse;margin:6px auto;font-size:14px}
+.htable th,.htable td{border:1px solid #475569;padding:5px 9px;text-align:center;white-space:nowrap}
+.htable th{background:#1e293b;color:#fde68a;font-weight:800}
+.expl{background:#0b1220;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.7}
+.expl .idea{color:#e2e8f0;margin-bottom:6px}
+.expl .sth{font-size:12px;font-weight:900;color:var(--blue);margin:8px 0 2px}
+.expl .st{margin:3px 0;padding-left:6px;border-left:3px solid #334155}
+#exBtn{font-size:13px;padding:8px 12px;margin-top:6px}
+.retrytag{font-size:12px;font-weight:800;color:#a5f3fc;background:#0e749044;border-radius:10px;padding:5px 10px;display:inline-block}
+.tch{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-size:14px;font-weight:800;color:var(--amber)}
+.trow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px;cursor:pointer}
+.trow.out{opacity:.5;cursor:default}
+.tch input,.trow input{width:20px;height:20px;accent-color:#f59e0b;flex:none}
 @media (max-width:420px){.choices{grid-template-columns:1fr}.expr{font-size:22px}}
 </style>
 </head>

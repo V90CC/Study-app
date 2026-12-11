@@ -1,4 +1,4 @@
-/* math_app.js  v2.0.0  (2026-12-11)
+/* math_app.js  v2.1.0  (2026-12-11)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
@@ -8,18 +8,22 @@
  *      settings … { order:'taikei'|'shido', tab:{...}（この端末だけ） }
  *      legacy   … 試作（taikei_math_v1）の記録の写し。もとの記録も消さずに残す
  *      meta     … 引き継ぎの記録 / backup … 読み込みの前の控え
+ *      testrange … テストモードで選んだ試験範囲 { v:1, ids:[節ID…], at }（v2.1 で追加。この端末だけ：同期・書き出しには入れない）
+ *  ・v2.1：図（問題の数から作る）・💡ヒント（答える前に見られる。使っても判定は同じ）・📖解説（考え方と途中式。まちがえたら自動で開く）
+ *          ・📝テストモード（試験範囲の節をまとめて選んで混ぜて出題。まちがえたら数字を変えた同じ型を2回まで。判定は1回目の答えだけ）
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
   const ME = window.MathEngine, MU = window.MATH_UNITS;
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.1.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
   const BOOKS_NOW = ['1A', '1G', '2A', '2G'];
   const INTERVALS = [1, 4, 14];     // 復習の間隔（日）：まちがえた次の日 → 4日後 → 14日後 → 合格したら終わり
   const CHECK_N = 3, MORE_N = 5;
+  const RETRY_MAX = 2;              // テストモード：まちがえたとき、数字を変えた同じ型を出す回数
   const $app = document.getElementById('app');
 
   // ---------------------------------------------------------------- 保存
@@ -45,6 +49,8 @@
   function readSettings() { const s = obj(LS.get('settings')) || {}; return { order: s.order === 'shido' ? 'shido' : 'taikei', tab: obj(s.tab) || {} }; }
   function updateSettings(fn) { const cur = obj(LS.get('settings')) || {}; LS.set('settings', fn(Object.assign({}, cur))); }
   function readPractice() { const p = obj(LS.get('practice')) || {}; return { v: 1, units: obj(p.units) || {} }; }
+  function readTestRange() { const r = obj(LS.get('testrange')) || {}; const ids = Array.isArray(r.ids) ? r.ids.filter(id => typeof id === 'string' && BYID[id] && !ME.isOut(id)) : []; return { v: 1, ids: [...new Set(ids)], at: Number(r.at) || 0 }; }
+  function writeTestRange(ids) { const set = new Set(ids); const list = UNITS.filter(u => set.has(u.id) && !ME.isOut(u.id)).map(u => u.id); LS.set('testrange', { v: 1, ids: list, at: Date.now() }); return list; }
   function updatePractice(id, fn) { const p = readPractice(); p.units[id] = fn(Object.assign({ level: 1, last: { 1: [], 2: [], 3: [] }, attempts: 0, correct: 0 }, obj(p.units[id]) || {})); LS.set('practice', p); }
 
   // ---------------------------------------------------------------- 試作（第1章）の記録の引き継ぎ
@@ -109,6 +115,7 @@
   // ---------------------------------------------------------------- 小物
   function toast(msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2200); }
   const pick = a => a[Math.floor(Math.random() * a.length)];
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const YAY = ['せいかい！', 'ナイス！', 'かいしんの いちげき！', 'その調子！', 'いいね！ 経験値アップ', 'スライムをたおした！'];
   const OOPS = ['おしい！', 'ドンマイ！ ここで覚えればOK', 'つぎで取り返そう'];
   const CHIP = { ok: ['OK', 'ok'], review: ['復習', 'rv'], todo: ['まだ', 'td'], out: ['対象外', 'out'] };
@@ -146,6 +153,7 @@
       <div class="actions">
         ${due.length ? `<button class="btn pri wide" id="goReview">🔁 きょうの復習（${due.length}節）</button>` : ''}
         ${nxt ? `<button class="btn ${due.length ? 'blue' : 'pri'} wide" id="goNext">▶ つづきから：${esc(label(nxt))}</button>` : `<div class="sub">まだの節はありません。すごい！</div>`}
+        <button class="btn ghost wide" id="goTest">📝 テストモード（試験範囲をまとめて）${readTestRange().ids.length ? `<span class="sub">　前回の範囲 ${readTestRange().ids.length}節</span>` : ''}</button>
       </div>
     </div>
     <div class="row seg" role="group" aria-label="学習の順番">
@@ -154,13 +162,14 @@
     </div>
     <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' ? t : BOOK_SHORT[t])}</button>`).join('')}</div>
     <div class="list">${rows || '<div class="sub">この中に節はありません</div>'}</div>
-    <p class="sub foot">3巻はこれから（証明・記述は AI 採点で追加する予定）。作図・証明・図を見て答える節は「対象外」にしています。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
+    <p class="sub foot">3巻はこれから（証明・記述は AI 採点で追加する予定）。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
     $app.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { updateSettings(s => Object.assign(s, { order: b.dataset.order })); viewHome(); });
     $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { updateSettings(s => { const tb = obj(s.tab) || {}; tb[order] = b.dataset.tab; s.tab = tb; return s; }); viewHome(); });
     $app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; if (ME.isOut(id)) { toast('この節は対象外：' + ME.OUT[id]); return; } startCheck([id], 'check'); });
     const g1 = document.getElementById('goReview'); if (g1) g1.onclick = () => startCheck(due.slice(0, 5).map(u => u.id), 'review');
     const g2 = document.getElementById('goNext'); if (g2) g2.onclick = () => startCheck([nxt.id], 'check');
     document.getElementById('toData').onclick = viewData;
+    document.getElementById('goTest').onclick = () => viewTestSetup();
   }
 
   // ---------------------------------------------------------------- 出題
@@ -173,23 +182,26 @@
     return ME.checkSet(id, n);
   }
   function startCheck(ids, mode) {
-    S = { mode, ids, si: 0, results: [], per: {} };
+    S = { mode, ids, si: 0, results: [], per: {}, hints: 0 };
     beginSection();
   }
   function beginSection() {
     const id = S.ids[S.si];
-    S.id = id; S.problems = makeProblems(id, S.mode === 'more' ? MORE_N : CHECK_N, S.mode); S.idx = 0; S.log = [];
+    S.id = id; S.problems = makeProblems(id, S.mode === 'more' ? MORE_N : CHECK_N, S.mode); S.idx = 0; S.log = []; S.hinted = [];
     if (!S.problems.length) { toast('問題をつくれませんでした'); viewHome(); return; }
     showQ();
   }
   function showQ() {
     document.body.dataset.view = 'q';
-    const p = S.problems[S.idx], u = BYID[S.id];
+    const p = S.problems[S.idx];
+    if (S.mode === 'test') S.id = p.sec;
+    const u = BYID[S.id];
     S.answered = false; S.shownAt = Date.now();
     S.input = p.kind === 'multi' ? p.fields.map(() => '') : ''; S.field = 0;
     const total = S.problems.length;
     const dots = S.problems.map((_, i) => `<i class="${i < S.idx ? (S.log[i] ? 'o' : 'x') : i === S.idx ? 'now' : ''}"></i>`).join('');
-    const modeName = S.mode === 'review' ? `🔁 復習 ${S.si + 1}/${S.ids.length}` : S.mode === 'more' ? '✏️ もっと練習' : '🔍 確認テスト';
+    const modeName = S.mode === 'test' ? '📝 テスト' : S.mode === 'review' ? `🔁 復習 ${S.si + 1}/${S.ids.length}` : S.mode === 'more' ? '✏️ もっと練習' : '🔍 確認テスト';
+    const hasHint = !!(hintHTML(p));
     let body = '';
     if (p.kind === 'choice') body = `<div class="choices">${p.choices.map((c, i) => `<button class="choice" data-i="${i}">${c}</button>`).join('')}</div>`;
     else body = `${answerBoxes(p)}${keypad()}`;
@@ -197,14 +209,41 @@
       <div class="topbar"><button class="btn ghost" id="quit">✕</button>
         <div class="grow"><div class="sub">${modeName}　${esc(label(u))}</div><div class="dots">${dots}</div></div><span class="mono sub">${S.idx + 1}/${total}</span></div>
       <div class="card qcard">
+        ${p._try ? `<div class="retrytag">🔁 数字を変えた問題（${p._try}回目）。判定には入りません</div>` : ''}
         <div class="stem">${p.stem}</div>
         ${p.exprHTML ? `<div class="expr">${p.exprHTML}</div>` : ''}
+        ${p.fig ? `<div class="fig">${p.fig}</div>` : ''}
+        ${hasHint ? `<div class="hintrow"><button class="btn ghost" id="hintBtn">💡 ヒント</button></div><div id="hint" class="hintbox hidden"></div>` : ''}
         ${body}
         <div id="fb"></div>
       </div>`;
-    document.getElementById('quit').onclick = () => { if (S.idx === 0 && !S.answered || confirm('とちゅうでやめますか？（ここまでの答えは学習時間に入っています。この節の判定はつきません）')) viewHome(); };
+    document.getElementById('quit').onclick = () => { if (S.idx === 0 && !S.answered || confirm(S.mode === 'test' ? 'とちゅうでやめますか？（ここまでの答えは学習時間に入っています。テストの判定はつきません）' : 'とちゅうでやめますか？（ここまでの答えは学習時間に入っています。この節の判定はつきません）')) viewHome(); };
+    if (hasHint) document.getElementById('hintBtn').onclick = showHint;
     if (p.kind === 'choice') $app.querySelectorAll('.choice').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
     else bindKeypad(p);
+  }
+  // 💡ヒント：線分図・面積図・表（hint）。ないときは考え方（explain.idea）。使っても判定は変わらない
+  function hintHTML(p) {
+    const h = p && p.hint;
+    if (h && (h.text || h.html)) return `${h.text ? `<div class="htext">${h.text}</div>` : ''}${h.html ? `<div class="hfig">${h.html}</div>` : ''}`;
+    const idea = p && p.explain && p.explain.idea;
+    return idea ? `<div class="htext">🧭 ${idea}</div>` : '';
+  }
+  function showHint() {
+    const box = document.getElementById('hint'); if (!box) return;
+    const p = S.problems[S.idx];
+    if (!S.hinted[S.idx]) { S.hinted[S.idx] = true; S.hints = (S.hints || 0) + 1; }
+    box.innerHTML = hintHTML(p); box.classList.remove('hidden');
+    const b = document.getElementById('hintBtn'); if (b) b.disabled = true;
+  }
+  // 📖解説：考え方（idea）・途中式（steps）・覚えておくこと（rules）
+  function explainHTML(p) {
+    const E = (p && p.explain) || {};
+    const idea = E.idea ? `<div class="idea"><b>🧭 考え方</b><br>${E.idea}</div>` : '';
+    const steps = (E.steps || []).filter(Boolean).map(t => `<div class="st">${t}</div>`).join('');
+    const rules = (E.rules || []).filter(Boolean).map(r => `<div class="rule">💡 ${r}</div>`).join('');
+    if (!idea && !steps && !rules) return '';
+    return `${idea}${steps ? `<div class="sth">途中式</div>${steps}` : ''}${rules}`;
   }
   function answerBoxes(p) {
     if (p.kind === 'multi') return `<div class="multi">${p.fields.map((f, i) => `<div class="mrow"><span class="mlabel">${f.label}</span><span class="eq">=</span><button class="ansbox small ${i === 0 ? 'act' : ''}" data-f="${i}"><span class="ph">ここに入力</span></button>${f.post ? `<span class="post">${f.post}</span>` : ''}</div>`).join('')}</div>`;
@@ -260,15 +299,20 @@
       updatePractice(S.id, r => { r.attempts++; if (ok) r.correct++; const a = (r.last[p.level] = (r.last[p.level] || []).concat(ok ? 1 : 0).slice(-5)); if (a.length >= 4 && a.reduce((x, y) => x + y, 0) >= 4 && r.level < 3) r.level++; r.at = Date.now(); return r; });
     }
     if (p.kind === 'choice') $app.querySelectorAll('.choice').forEach(b => { const i = Number(b.dataset.i); b.disabled = true; if (i === p.correct) b.classList.add('ok'); else if (i === input) b.classList.add('ng'); });
-    const steps = (p.explain && p.explain.steps || []).map(s => `<div class="st">${s}</div>`).join('');
-    const rules = (p.explain && p.explain.rules || []).filter(Boolean).map(r => `<div class="rule">💡 ${r}</div>`).join('');
-    const last = S.idx + 1 >= S.problems.length;
+    if (S.mode === 'test' && !p._try) { const t = S.tally[p.sec] || (S.tally[p.sec] = { ok: 0, total: 0 }); t.total++; if (ok) t.ok++; }
+    if (S.mode === 'test' && p._try) { S.retry.total++; if (ok) S.retry.ok++; }
+    const ex = explainHTML(p);
+    const canRetry = S.mode === 'test' && !ok && (p._try || 0) < RETRY_MAX && typeof p.gi === 'number';
+    const last = S.idx + 1 >= S.problems.length && !canRetry;
     document.getElementById('fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'ng'}">
       <div class="fbh">${ok ? '⭕ ' + pick(YAY) : '❌ ' + pick(OOPS)}</div>
       ${ok ? '' : `<div class="st">答え：<b>${p.answerHTML}</b></div>`}
-      ${ok && !steps ? '' : steps}${ok ? '' : rules}
-      <button class="btn pri wide" id="nextBtn">${last ? '結果を見る' : 'つぎへ'} ▶</button></div>`;
+      ${ex ? (ok ? `<button class="btn ghost" id="exBtn">📖 解説を見る</button><div id="expl" class="expl hidden">${ex}</div>` : `<div id="expl" class="expl">${ex}</div>`) : ''}
+      ${canRetry ? `<button class="btn blue wide" id="retryBtn">🔁 数字を変えてもう一度（あと ${RETRY_MAX - (p._try || 0)} 回）</button>` : ''}
+      <button class="btn ${canRetry ? 'ghost' : 'pri'} wide" id="nextBtn">${S.idx + 1 >= S.problems.length ? '結果を見る' : 'つぎへ'} ▶</button></div>`;
     document.getElementById('nextBtn').onclick = next;
+    const eb = document.getElementById('exBtn'); if (eb) eb.onclick = () => { const e = document.getElementById('expl'); e.classList.toggle('hidden'); eb.textContent = e.classList.contains('hidden') ? '📖 解説を見る' : '📖 解説をとじる'; };
+    const rb = document.getElementById('retryBtn'); if (rb) rb.onclick = retry;
     const kp = $app.querySelector('.keypad'); if (kp) kp.classList.add('done');
     document.getElementById('nextBtn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
@@ -276,7 +320,21 @@
     if (!S || !S.answered) return;
     S.idx++;
     if (S.idx < S.problems.length) { showQ(); return; }
-    finishSection();
+    if (S.mode === 'test') finishTest(); else finishSection();
+  }
+  // テストモード：まちがえた問題と同じ型（同じ生成器）で、数字を変えた問題をすぐあとに入れる
+  function retry() {
+    if (!S || !S.answered || S.mode !== 'test') return false;
+    const p = S.problems[S.idx];
+    if (S.log[S.idx] || (p._try || 0) >= RETRY_MAX || typeof p.gi !== 'number') return false;
+    let q = null;
+    const sig = x => [x.stem, x.exprHTML || '', x.fig || '', (x.choices || []).join('|')].join('#');   // 数が図や式の中だけにある問題もある
+    for (let k = 0; k < 12 && !q; k++) { const c = ME.genSection(p.sec, p.gi); if (c && sig(c) !== sig(p)) q = c; }
+    if (!q) { toast('ちがう数字の問題をつくれませんでした'); return false; }
+    q._try = (p._try || 0) + 1;
+    S.problems.splice(S.idx + 1, 0, q);
+    next();
+    return true;
   }
 
   // ---------------------------------------------------------------- 判定（OK／要復習）と間隔復習
@@ -320,6 +378,7 @@
         <div class="msg">${msg}</div>
       </div>
       <div class="card">${rows}
+        ${S.hints ? `<div class="sub" style="margin-top:6px">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
         ${S.results.some(r => r.due) ? `<div class="sub" style="margin-top:6px">つぎの確認：${[...new Set(S.results.filter(r => r.due).map(r => r.due.slice(5).replace('-', '/')))].join('・')}</div>` : ''}</div>
       <div class="actions">
         ${mode !== 'review' && nxt ? `<button class="btn pri wide" id="rNext">▶ つぎの節：${esc(label(nxt))}</button>` : ''}
@@ -331,8 +390,104 @@
     document.getElementById('rHome').onclick = viewHome;
   }
 
+  // ---------------------------------------------------------------- 📝 テストモード（試験範囲をまとめて）
+  // 範囲は本・章ごとに選ぶ（章のチェックでその章の節を全部）。選んだ範囲はこの端末に残す（testrange）。
+  // 1回目の答えだけで節を判定する（judge の 'check' と同じ：全問正解で OK、まちがいがあれば要復習・あしたの復習に出る）。
+  const perSection = n => n <= 5 ? 3 : n <= 10 ? 2 : 1;
+  let setupBook = null;
+  function viewTestSetup() {
+    S = null; document.body.dataset.view = 'test';
+    const sel = new Set(readTestRange().ids), sec = readSec();
+    if (!setupBook) { const first = UNITS.find(u => sel.has(u.id)); setupBook = first ? first.book : BOOKS_NOW[0]; }
+    const list = ordered('taikei').filter(u => u.book === setupBook);
+    const chapters = [];
+    for (const u of list) { const c = chapters.find(x => x.ch === chNo(u)); if (c) c.units.push(u); else chapters.push({ ch: chNo(u), title: u.chapter_title, units: [u] }); }
+    let rows = '';
+    for (const c of chapters) {
+      const ins = c.units.filter(u => !ME.isOut(u.id)), on = ins.filter(u => sel.has(u.id)).length;
+      rows += `<label class="tch"><input type="checkbox" data-tch="${esc(setupBook)}|${esc(c.ch)}" ${ins.length && on === ins.length ? 'checked' : ''} ${ins.length ? '' : 'disabled'}> 第${esc(c.ch)}章 ${esc(c.title)}<span class="sub">　${on}/${ins.length}</span></label>`;
+      for (const u of c.units) {
+        const out = ME.isOut(u.id), s = statusOf(u.id, sec);
+        rows += `<label class="trow ${out ? 'out' : ''}"><input type="checkbox" data-tid="${u.id}" ${sel.has(u.id) ? 'checked' : ''} ${out ? 'disabled' : ''}>${chip(s)}<span class="grow">${esc(label(u))}</span></label>`;
+      }
+    }
+    const n = sel.size, q = n * perSection(n);
+    const perBook = b => UNITS.filter(u => u.book === b && sel.has(u.id)).length;
+    $app.innerHTML = `
+      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><h1>📝 テストモード</h1><div class="sub">試験範囲の節をえらぶと、まぜて出題します。まちがえたら数字を変えて、もう2回まで。</div></div></div>
+      <div class="card">
+        <div class="row"><b class="grow">えらんだ範囲：${n}節${n ? `（${q}問）` : ''}</b><button class="btn ghost" id="clr" ${n ? '' : 'disabled'}>全部はずす</button></div>
+        <button class="btn pri wide" id="goT" ${n ? '' : 'disabled'}>📝 テスト開始${n ? `（${q}問）` : ''}</button>
+        <div class="sub" style="margin-top:6px">判定は1回目の答えだけ。まちがえた節は「要復習」になり、ふだんの「きょうの復習」にも出ます。ヒント・解説は使ってOK。</div>
+      </div>
+      <div class="row tabs">${BOOKS_NOW.map(b => `<button class="tab ${b === setupBook ? 'on' : ''}" data-tbook="${b}">${esc(BOOK_SHORT[b])}${perBook(b) ? ` (${perBook(b)})` : ''}</button>`).join('')}</div>
+      <div class="tlist">${rows}</div>`;
+    document.getElementById('back').onclick = viewHome;
+    document.getElementById('clr').onclick = () => { writeTestRange([]); viewTestSetup(); };
+    document.getElementById('goT').onclick = () => startTest(readTestRange().ids);
+    $app.querySelectorAll('[data-tbook]').forEach(b => b.onclick = () => { setupBook = b.dataset.tbook; viewTestSetup(); });
+    $app.querySelectorAll('[data-tid]').forEach(c => c.onchange = () => { toggleRange([c.dataset.tid], c.checked); viewTestSetup(); });
+    $app.querySelectorAll('[data-tch]').forEach(c => c.onchange = () => { const [b, ch] = c.dataset.tch.split('|'); toggleRange(UNITS.filter(u => u.book === b && chNo(u) === ch).map(u => u.id), c.checked); viewTestSetup(); });
+  }
+  function toggleRange(ids, on) {
+    const sel = new Set(readTestRange().ids);
+    for (const id of ids) { if (ME.isOut(id) || !BYID[id]) continue; if (on) sel.add(id); else sel.delete(id); }
+    return writeTestRange([...sel]);
+  }
+  function startTest(ids) {
+    ids = (ids || []).filter(id => BYID[id] && !ME.isOut(id) && ME.hasSection(id));
+    if (!ids.length) { toast('範囲の節をえらんでね'); return false; }
+    const n = perSection(ids.length);
+    const problems = [];
+    for (const id of ids) for (const p of ME.checkSet(id, n)) problems.push(p);
+    if (!problems.length) { toast('問題をつくれませんでした'); return false; }
+    S = { mode: 'test', ids, si: 0, results: [], per: {}, hints: 0, problems: shuffle(problems), idx: 0, log: [], hinted: [], tally: {}, retry: { ok: 0, total: 0 } };
+    S.id = S.problems[0].sec;
+    showQ();
+    return true;
+  }
+  function finishTest() {
+    S.results = [];
+    for (const id of S.ids) {
+      const t = S.tally[id]; if (!t || !t.total) continue;
+      const rec = judge(id, t.ok, t.total, 'check');
+      S.results.push({ id, okN: t.ok, total: t.total, s: rec.s, due: rec.due });
+    }
+    viewTestResult();
+  }
+  function viewTestResult() {
+    document.body.dataset.view = 'result';
+    const all = S.results.reduce((a, r) => a + r.okN, 0), tot = S.results.reduce((a, r) => a + r.total, 0);
+    const pct = tot ? Math.round(all / tot * 100) : 0;
+    const wrong = S.results.filter(r => r.okN < r.total);
+    const sorted = S.results.slice().sort((a, b) => (a.okN / a.total) - (b.okN / b.total));
+    const msg = !wrong.length ? pick(['パーフェクト！ 試験はばっちり！', '全問正解！ レベルアップ！']) : pct >= 80 ? 'あと少し！ 要復習の節をもう一度やれば仕上がる' : 'だいじょうぶ。テスト前に苦手が見つかったのが収穫！';
+    const rows = sorted.map(r => `<div class="res"><span>${chip(r.s)} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('');
+    $app.innerHTML = `
+      <div class="card center">
+        <div class="sub">📝 テストの結果（1回目の答え）</div>
+        <div class="big">${!wrong.length ? '🎉' : '💪'} ${all} / ${tot}　<span class="mono">${pct}%</span></div>
+        <div class="msg">${msg}</div>
+        ${S.retry.total ? `<div class="sub">🔁 数字を変えた再挑戦：${S.retry.total}問中 ${S.retry.ok}問正解</div>` : ''}
+        ${S.hints ? `<div class="sub">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
+      </div>
+      ${wrong.length ? `<div class="card"><h2>要復習になった節（${wrong.length}）</h2><div class="sub">あしたの「きょうの復習」にも出ます。</div>${wrong.map(r => `<div class="res"><span>${chip('review')} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('')}</div>` : ''}
+      <div class="card"><h2>節ごとの結果</h2>${rows}</div>
+      <div class="actions">
+        ${wrong.length ? `<button class="btn pri wide" id="tWrong">🔁 まちがえた節だけもう一度（${wrong.length}節）</button>` : ''}
+        <button class="btn blue wide" id="tAgain">📝 同じ範囲でもう一度</button>
+        <button class="btn ghost wide" id="tRange">範囲を変える</button>
+        <button class="btn ghost wide" id="tHome">一覧にもどる</button>
+      </div>`;
+    const ids = S.ids.slice(), wids = wrong.map(r => r.id);
+    const a = document.getElementById('tWrong'); if (a) a.onclick = () => startTest(wids);
+    document.getElementById('tAgain').onclick = () => startTest(ids);
+    document.getElementById('tRange').onclick = () => viewTestSetup();
+    document.getElementById('tHome').onclick = viewHome;
+  }
+
   // ---------------------------------------------------------------- 記録の書き出し・読み込み
-  const KEYS = ['sec', 'history', 'practice', 'settings'];
+  const KEYS = ['sec', 'history', 'practice', 'settings'];   // testrange（試験範囲）はこの端末だけのものなので入れない
   function viewData() {
     document.body.dataset.view = 'data';
     const meta = obj(LS.get('meta')) || {}, bk = obj(LS.get('backup'));
@@ -415,7 +570,8 @@
 
   // ---------------------------------------------------------------- はじめ
   window.MathApp = { version: APP_VERSION, migrate, judge, mergeData, todayKey, addDays, readSec, statusOf, dueList, nextTodo, ordered, viewHome,
-    _t: { startCheck, answer, next, press, submitInput, viewResult, viewData, get S() { return S; } } };   // _t は検算テスト用
+    readTestRange, writeTestRange,
+    _t: { startCheck, answer, next, press, submitInput, viewResult, viewData, showHint, retry, viewTestSetup, toggleRange, startTest, hintHTML, explainHTML, get S() { return S; } } };   // _t は検算テスト用
   if (!ME || !MU) { $app.innerHTML = '<div class="card">math_engine.js と math_units.js が同じフォルダに必要です。</div>'; return; }
   try { migrate(); } catch (e) { console.error(e); }
   try { if (window.TsubasaCommon) window.TsubasaCommon.markOpened('数学トレーナー'); } catch (e) { /* 記録できなくても動く */ }

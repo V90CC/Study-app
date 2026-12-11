@@ -1,4 +1,4 @@
-/* math_engine.js  v2.1.0  (2026-12-11)
+/* math_engine.js  v2.1.1  (2026-12-11)
  * Study Hub 数学：問題をつくる部分（画面には関係しない）。
  * もとは体系数学1第1章の試作の中に入っていた「core.js」です。Study Hub 共通の core.js と
  * 名前がぶつかるため、このファイル名に変え、中身を MathEngine の中に閉じこめました
@@ -8,6 +8,8 @@
  * ・答えは検算テスト（test_math.js）で、作り方と別の方法で確かめています。
  * ・v2.1 で、問題の数から作る図（fig）・ヒント（hint：線分図・面積図・表）・解説（explain：考え方 idea と途中式 steps）を追加。
  *   図の長さ・角・比・面積は test/figcheck.js が図の座標から測り直して、問題の数と合っているか確かめています。
+ * ・v2.1.1：図の文字（A・5 cm・x など）を、ほかの文字・点と重ならない場所に置き、はみ出すときは枠を広げる。
+ *   相似な2つの三角形は、描く大きさの比を 2.5 倍までにした（そのときは「大きさの比は図と同じではありません」と書く）。
  */
 (function (root) {
 'use strict';
@@ -601,6 +603,14 @@ const txtOpt = s => ({ html: s, key: 'T' + s });
 const FC = { line: '#cbd5e1', text: '#e2e8f0', given: '#fbbf24', ask: '#38bdf8', aux: '#64748b', hl: '#f472b6', fill: 'rgba(56,189,248,.12)' };
 const d2r = d => d * Math.PI / 180;
 const fx = v => (Math.round(v * 10) / 10).toString();
+// 文字の幅の見積もり（太字。半角は約0.6文字ぶん、全角は1文字ぶん）と、文字の箱・重なりの判定
+function textW(s, size) { let w = 0; for (const ch of String(s).replace(/<[^>]+>/g, '')) w += ch === ' ' ? 0.32 : /[il.,:;'|!]/.test(ch) ? 0.36 : /[MWmw]/.test(ch) ? 0.88 : /[\x21-\x7e]/.test(ch) ? 0.64 : /[°′]/.test(ch) ? 0.45 : /[−√π×²³∠△]/.test(ch) ? 0.7 : 1.0; return w * size; }
+function textBox(x, y, s, size, anchor) { const w = textW(s, size), h = 0.56 * size, x0 = anchor === 'end' ? x - w : anchor === 'start' ? x : x - w / 2; return [x0, y - h, x0 + w, y + h]; }
+const boxHit = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
+const dotHit = (b, d) => d[0] > b[0] - 2.6 && d[0] < b[2] + 2.6 && d[1] > b[1] - 2.6 && d[1] < b[3] + 2.6;
+/** 線分 p-q が箱 b（少し小さくする）を通るか */
+function segBox(p, q, b) { const x0 = b[0] + 1, y0 = b[1] + 1, x1 = b[2] - 1, y1 = b[3] - 1; let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+  for (const [pp, qq] of [[-dx, p[0] - x0], [dx, x1 - p[0]], [-dy, p[1] - y0], [dy, y1 - p[1]]]) { if (pp === 0) { if (qq < 0) return false; } else { const r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } } } return true; }
 function Fig(o = {}) {
   const F = { pts: {}, cmds: [], claims: [], labels: [], ext: [], W: o.w || 300, H: o.h || 210, pad: o.pad || 30, aria: o.aria || '図' };
   const lab = (text, kind) => { F.labels.push({ text: String(text), kind }); };
@@ -617,7 +627,7 @@ function Fig(o = {}) {
   F.ang = (a, o2, b, label, v, opt = {}) => { F.cmds.push({ t: 'ang', a, o: o2, b, label, color: opt.color || (opt.ans ? FC.ask : FC.given), reflex: !!opt.reflex, r: opt.r }); if (label) lab(label, 'ang'); if (v !== undefined) F.claims.push({ k: 'ang', p: [a, o2, b], v, reflex: !!opt.reflex, ans: !!opt.ans, lab: label || '' }); return F; };
   F.right = (a, o2, b) => { F.cmds.push({ t: 'rt', a, o: o2, b }); F.claims.push({ k: 'ang', p: [a, o2, b], v: 90 }); return F; };
   /** 長さの文字。v：長さ（図の中で共通の縮尺。検算用）。side：+1/−1 で文字を置く側 */
-  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', a, b, label, side: opt.side, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '' }); return F; };
+  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', a, b, label, side: opt.side, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '', g: opt.g || 0 }); return F; };
   F.ticks = (a, b, n = 1) => { F.cmds.push({ t: 'tick', a, b, n }); return F; };
   F.arrows = (a, b, n = 1) => { F.cmds.push({ t: 'arw', a, b, n }); return F; };
   F.text = (x, y, s, color, size) => { F.cmds.push({ t: 'txt', x, y, s, color, size }); lab(s, 'txt'); return F; };
@@ -636,14 +646,17 @@ function Fig(o = {}) {
     const P = n => T(F.pts[n]);
     const stroke = st => st === 'dash' ? `stroke="${FC.aux}" stroke-width="1.6" stroke-dasharray="5 4"` : st === 'hl' ? `stroke="${FC.hl}" stroke-width="3"` : st === 'thin' ? `stroke="${FC.aux}" stroke-width="1.4"` : `stroke="${FC.line}" stroke-width="2"`;
     const text = (x, y, s2, color = FC.text, size = 14, anchor = 'middle') => `<text x="${fx(x)}" y="${fx(y)}" fill="${color}" font-size="${size}" font-weight="700" text-anchor="${anchor}" dominant-baseline="middle">${s2}</text>`;
+    // 線・円・弧は折れ線（lines）にして、文字を置く場所えらびに使う
+    const lines = [], arcPts = (x, y, rx, ry, a0, a1, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [x + rx * Math.cos(t), y - ry * Math.sin(t)]; });
     let out = '';
+    const labs = [];   // 置き場所を決める文字 { s, color, size, cands:[[x,y],…], pri }
     for (const c of F.cmds) {
-      if (c.t === 'seg') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b); out += `<line x1="${fx(x1)}" y1="${fx(y1)}" x2="${fx(x2)}" y2="${fx(y2)}" ${stroke(c.st)} stroke-linecap="round"/>`; }
-      else if (c.t === 'ray') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b), dx = x2 - x1, dy = y2 - y1; out += `<line x1="${fx(x1 - dx * c.k1)}" y1="${fx(y1 - dy * c.k1)}" x2="${fx(x2 + dx * c.k2)}" y2="${fx(y2 + dy * c.k2)}" ${stroke(c.st)}/>`; }
+      if (c.t === 'seg') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b); lines.push([[x1, y1], [x2, y2]]); out += `<line x1="${fx(x1)}" y1="${fx(y1)}" x2="${fx(x2)}" y2="${fx(y2)}" ${stroke(c.st)} stroke-linecap="round"/>`; }
+      else if (c.t === 'ray') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b), dx = x2 - x1, dy = y2 - y1; const a = [x1 - dx * c.k1, y1 - dy * c.k1], b = [x2 + dx * c.k2, y2 + dy * c.k2]; lines.push([a, b]); out += `<line x1="${fx(a[0])}" y1="${fx(a[1])}" x2="${fx(b[0])}" y2="${fx(b[1])}" ${stroke(c.st)}/>`; }
       else if (c.t === 'fill') out += `<polygon points="${c.ns.map(n => P(n).map(fx).join(',')).join(' ')}" fill="${c.color || FC.fill}" stroke="none"/>`;
-      else if (c.t === 'circ') { const [x, y] = P(c.c); out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="${fx(c.r * s)}" fill="none" ${stroke(c.st)}/>`; }
-      else if (c.t === 'ell') { const [x, y] = P(c.c); if (c.half) { const rx = c.rx * s, ry = c.ry * s; const top = c.half === 'back'; out += `<path d="M${fx(x - rx)},${fx(y)} A${fx(rx)},${fx(ry)} 0 0,${top ? 1 : 0} ${fx(x + rx)},${fx(y)}" fill="none" ${stroke(top ? 'dash' : c.st)}/>`; } else out += `<ellipse cx="${fx(x)}" cy="${fx(y)}" rx="${fx(c.rx * s)}" ry="${fx(c.ry * s)}" fill="none" ${stroke(c.st)}/>`; }
-      else if (c.t === 'sector') { const [x, y] = P(c.c), r = c.r * s; const pt = a => [x + r * Math.cos(d2r(a)), y - r * Math.sin(d2r(a))]; const [sx, sy] = pt(c.a0), [ex, ey] = pt(c.a1); const big = ((c.a1 - c.a0 + 360) % 360) > 180 ? 1 : 0; out += `<path d="M${fx(x)},${fx(y)} L${fx(sx)},${fx(sy)} A${fx(r)},${fx(r)} 0 ${big},0 ${fx(ex)},${fx(ey)} Z" fill="${FC.fill}" ${stroke(c.st)}/>`; }
+      else if (c.t === 'circ') { const [x, y] = P(c.c); lines.push(arcPts(x, y, c.r * s, c.r * s, 0, 2 * Math.PI, 48)); out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="${fx(c.r * s)}" fill="none" ${stroke(c.st)}/>`; }
+      else if (c.t === 'ell') { const [x, y] = P(c.c), rx = c.rx * s, ry = c.ry * s; if (c.half) { const top = c.half === 'back'; lines.push(arcPts(x, y, rx, ry, 0, top ? Math.PI : -Math.PI, 24)); out += `<path d="M${fx(x - rx)},${fx(y)} A${fx(rx)},${fx(ry)} 0 0,${top ? 1 : 0} ${fx(x + rx)},${fx(y)}" fill="none" ${stroke(top ? 'dash' : c.st)}/>`; } else { lines.push(arcPts(x, y, rx, ry, 0, 2 * Math.PI, 48)); out += `<ellipse cx="${fx(x)}" cy="${fx(y)}" rx="${fx(rx)}" ry="${fx(ry)}" fill="none" ${stroke(c.st)}/>`; } }
+      else if (c.t === 'sector') { const [x, y] = P(c.c), r = c.r * s; const pt = a => [x + r * Math.cos(d2r(a)), y - r * Math.sin(d2r(a))]; const [sx, sy] = pt(c.a0), [ex, ey] = pt(c.a1); const sweep = (c.a1 - c.a0 + 360) % 360, big = sweep > 180 ? 1 : 0; lines.push([[x, y], [sx, sy]], [[x, y], [ex, ey]], arcPts(x, y, r, r, d2r(c.a0), d2r(c.a0 + sweep), 32)); out += `<path d="M${fx(x)},${fx(y)} L${fx(sx)},${fx(sy)} A${fx(r)},${fx(r)} 0 ${big},0 ${fx(ex)},${fx(ey)} Z" fill="${FC.fill}" ${stroke(c.st)}/>`; }
       else if (c.t === 'ang') {
         const [ox2, oy2] = P(c.o), [ax, ay] = P(c.a), [bx, by] = P(c.b);
         let ta = Math.atan2(-(ay - oy2), ax - ox2), tb = Math.atan2(-(by - oy2), bx - ox2);   // 数学の向き
@@ -651,18 +664,25 @@ function Fig(o = {}) {
         if (c.reflex) sw = sw > 0 ? sw - 2 * Math.PI : sw + 2 * Math.PI;
         const deg2 = Math.abs(sw) * 180 / Math.PI;
         const r = c.r || (deg2 < 35 ? 30 : deg2 > 150 ? 16 : 20);
-        const n = 24; let d = '';
-        for (let i = 0; i <= n; i++) { const t = ta + sw * i / n; d += (i ? 'L' : 'M') + fx(ox2 + r * Math.cos(t)) + ',' + fx(oy2 - r * Math.sin(t)); }
-        out += `<path d="${d}" fill="none" stroke="${c.color}" stroke-width="2.5"/>`;
-        if (c.label) { const tm = ta + sw / 2, rl = r + (deg2 < 35 ? 16 : 14); out += text(ox2 + rl * Math.cos(tm), oy2 - rl * Math.sin(tm), c.label, c.color, 14); }
+        const pts = arcPts(ox2, oy2, r, r, ta, ta + sw, 24); lines.push(pts);
+        out += `<path d="${pts.map((q, i) => (i ? 'L' : 'M') + fx(q[0]) + ',' + fx(q[1])).join('')}" fill="none" stroke="${c.color}" stroke-width="2.5"/>`;
+        if (c.label) {
+          const tm = ta + sw / 2, rl = r + (deg2 < 35 ? 16 : 14), cands = [];
+          for (const dr of [0, 7, 14, 22, 30]) for (const dt of [0, 0.18, -0.18, 0.34, -0.34]) cands.push([ox2 + (rl + dr) * Math.cos(tm + sw * dt), oy2 - (rl + dr) * Math.sin(tm + sw * dt)]);
+          labs.push({ s: c.label, color: c.color, size: 14, cands, pri: 2 });
+        }
       }
-      else if (c.t === 'rt') { const [ox2, oy2] = P(c.o), [ax, ay] = P(c.a), [bx, by] = P(c.b); const ua = [(ax - ox2), (ay - oy2)], ub = [(bx - ox2), (by - oy2)]; const la = Math.hypot(...ua), lb = Math.hypot(...ub), k = 11; const p1 = [ox2 + ua[0] / la * k, oy2 + ua[1] / la * k], p3 = [ox2 + ub[0] / lb * k, oy2 + ub[1] / lb * k], p2 = [p1[0] + ub[0] / lb * k, p1[1] + ub[1] / lb * k]; out += `<path d="M${fx(p1[0])},${fx(p1[1])} L${fx(p2[0])},${fx(p2[1])} L${fx(p3[0])},${fx(p3[1])}" fill="none" stroke="${FC.aux}" stroke-width="1.6"/>`; }
+      else if (c.t === 'rt') { const [ox2, oy2] = P(c.o), [ax, ay] = P(c.a), [bx, by] = P(c.b); const ua = [(ax - ox2), (ay - oy2)], ub = [(bx - ox2), (by - oy2)]; const la = Math.hypot(...ua), lb = Math.hypot(...ub), k = 11; const p1 = [ox2 + ua[0] / la * k, oy2 + ua[1] / la * k], p3 = [ox2 + ub[0] / lb * k, oy2 + ub[1] / lb * k], p2 = [p1[0] + ub[0] / lb * k, p1[1] + ub[1] / lb * k]; lines.push([p1, p2, p3]); out += `<path d="M${fx(p1[0])},${fx(p1[1])} L${fx(p2[0])},${fx(p2[1])} L${fx(p3[0])},${fx(p3[1])}" fill="none" stroke="${FC.aux}" stroke-width="1.6"/>`; }
       else if (c.t === 'len') {
         const [x1, y1] = P(c.a), [x2, y2] = P(c.b), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, L = Math.hypot(x2 - x1, y2 - y1) || 1;
-        let nx = -(y2 - y1) / L, ny = (x2 - x1) / L;
-        let sd = c.side; if (!sd) sd = ((mx + nx - cen[0]) ** 2 + (my + ny - cen[1]) ** 2) > ((mx - nx - cen[0]) ** 2 + (my - ny - cen[1]) ** 2) ? 1 : -1;
-        const off = 15 + 3 * String(c.label).replace(/<[^>]+>/g, '').length * Math.abs(nx);
-        out += text(mx + nx * sd * off, my + ny * sd * off, c.label, c.color, 13);
+        const nx = -(y2 - y1) / L, ny = (x2 - x1) / L, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+        // 文字は図形の外側へ：近くの点（線分の両端以外の2点）の平均から遠い側
+        const near2 = Object.keys(F.pts).filter(n => n !== c.a && n !== c.b).map(n => P(n)).sort((p1, p2) => Math.hypot(p1[0] - mx, p1[1] - my) - Math.hypot(p2[0] - mx, p2[1] - my)).slice(0, 2);
+        const lc = near2.length ? [near2.reduce((t, q) => t + q[0], 0) / near2.length, near2.reduce((t, q) => t + q[1], 0) / near2.length] : cen;
+        let sd = c.side; if (!sd) sd = ((mx + nx - lc[0]) ** 2 + (my + ny - lc[1]) ** 2) > ((mx - nx - lc[0]) ** 2 + (my - ny - lc[1]) ** 2) ? 1 : -1;
+        const tw = textW(c.label, 13), off = 9 + Math.abs(nx) * tw / 2 + Math.abs(ny) * 7.2, cands = [];
+        for (const d of [sd, -sd]) for (const e of [0, 7, 14, 24, 36]) for (const t of [0, 0.22, -0.22, 0.34, -0.34]) cands.push([mx + ux * L * t + nx * d * (off + e), my + uy * L * t + ny * d * (off + e)]);
+        labs.push({ s: c.label, color: c.color, size: 13, cands, pri: 3 });
       }
       else if (c.t === 'tick' || c.t === 'arw') {
         const [x1, y1] = P(c.a), [x2, y2] = P(c.b), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
@@ -672,14 +692,42 @@ function Fig(o = {}) {
           else out += `<path d="M${fx(mx - ux * 5 + nx * 5)},${fx(my - uy * 5 + ny * 5)} L${fx(mx + ux * 2)},${fx(my + uy * 2)} L${fx(mx - ux * 5 - nx * 5)},${fx(my - uy * 5 - ny * 5)}" fill="none" stroke="${FC.line}" stroke-width="1.8"/>`;
         }
       }
-      else if (c.t === 'txt') { const [x, y] = T([c.x, c.y]); out += text(x, y, c.s, c.color || FC.text, c.size || 13); }
+      else if (c.t === 'txt') { const [x, y] = T([c.x, c.y]); labs.push({ s: c.s, color: c.color || FC.text, size: c.size || 13, cands: [[0, 0], [12, 0], [-12, 0], [0, -12], [0, 12], [12, -12], [-12, -12], [12, 12], [-12, 12]].map(([dx, dy]) => [x + dx, y + dy]), pri: 0 }); }
     }
+    // 点の印と名前（A・B…）。名前は図の外側を向く方向から、空いている所をえらぶ
+    const dots = [];
     for (const c of F.cmds) if (c.t === 'pl') {
       const [x, y] = P(c.n); let dx, dy;
       if (c.dir) { const a = d2r(c.dir); dx = Math.cos(a); dy = -Math.sin(a); } else { dx = x - cen[0]; dy = y - cen[1]; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L; if (!Math.hypot(x - cen[0], y - cen[1])) { dx = 0; dy = 1; } }
-      out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="2.6" fill="${FC.text}"/>` + text(x + dx * 13, y + dy * 13, c.n, FC.text, 14);
+      dots.push([x, y]);
+      const a0 = Math.atan2(dy, dx), cands = [];
+      for (const r of [13, 18, 24]) for (const da of [0, 30, -30, 60, -60, 90, -90, 125, -125, 180]) cands.push([x + r * Math.cos(a0 + d2r(da)), y + r * Math.sin(a0 + d2r(da))]);
+      labs.push({ s: c.n, color: FC.text, size: 14, cands, pri: 1, dot: dots.length - 1 });
     }
-    return `<svg viewBox="0 0 ${W} ${fx(H)}" width="100%" style="max-width:${W + 40}px" role="img" aria-label="${F.aria}">${out}</svg>`;
+    // 文字の置き場所：ほかの文字・点と重ならない所を優先（線にかかる所はなるべく避ける）
+    const placed = [], texts = [];
+    const hitsLine = (b, l) => { for (let i = 0; i + 1 < l.length; i++) if (segBox(l[i], l[i + 1], b)) return true; return false; };
+    for (const L of labs.slice().sort((a, b) => a.pri - b.pri)) {
+      let best = null;
+      L.cands.forEach(([x, y], i) => {
+        const b = textBox(x, y, L.s, L.size, 'middle'); let pen = i * 0.1;   // 前の候補ほど少し優先（線にかかる 20 よりずっと小さく）
+        const bm = [b[0] - 2, b[1] - 1.5, b[2] + 2, b[3] + 1.5];   // 文字どうしは少しすき間をあける
+        for (const q of placed) if (boxHit(bm, q)) pen += 1000;
+        dots.forEach((d, j) => { if (j !== L.dot && dotHit(b, d)) pen += 1000; });
+        for (const l of lines) if (hitsLine(b, l)) pen += 20;
+        if (!best || pen < best.pen) best = { x, y, b, pen };
+      });
+      placed.push(best.b); texts.push(text(best.x, best.y, L.s, L.color, L.size));
+    }
+    for (const [x, y] of dots) out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="2.6" fill="${FC.text}"/>`;
+    out += texts.join('');
+    // 枠：文字が枠からはみ出さないように広げる
+    let vx0 = 0, vy0 = 0, vx1 = W, vy1 = H;
+    const grow = (x0, y0, x1, y1) => { vx0 = Math.min(vx0, x0 - 4); vy0 = Math.min(vy0, y0 - 4); vx1 = Math.max(vx1, x1 + 4); vy1 = Math.max(vy1, y1 + 4); };
+    for (const b of placed) grow(...b);
+    for (const l of lines) for (const [x, y] of l) grow(x, y, x, y);
+    const vw = vx1 - vx0, vh = vy1 - vy0;
+    return `<svg viewBox="${fx(vx0)} ${fx(vy0)} ${fx(vw)} ${fx(vh)}" width="100%" style="max-width:${Math.round(vw + 40)}px" role="img" aria-label="${F.aria}">${out}</svg>`;
   };
   F.done = () => ({ svg: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels } });
   return F;
@@ -701,27 +749,43 @@ function Bars(rows, o = {}) {
   const W = 300, left = o.left || 74, right = 14, rowH = o.rowH || 46, top = 26;
   const max = Math.max(...rows.map(r => (r.start || 0) + r.segs.reduce((a, s) => a + s.v, 0)), ...(o.braces || []).map(b => b.to));
   const k = (W - left - right) / max;
-  const claims = [], labels = [];
+  const claims = [], labels = [], labs = [];
   let out = '';
   const text = (x, y, s, color = FC.text, size = 12, anchor = 'middle') => `<text x="${fx(x)}" y="${fx(y)}" fill="${color}" font-size="${size}" font-weight="700" text-anchor="${anchor}" dominant-baseline="middle">${s}</text>`;
+  const lastBelow = (o.braces || []).some(b => b.below && b.row === rows.length - 1);
   rows.forEach((r, i) => {
     const y = top + i * rowH; let x = left + (r.start || 0) * k;
-    out += text(left - 8, y + 9, r.label, FC.text, 12, 'end'); labels.push({ text: r.label, kind: 'row' });
+    labs.push({ s: r.label, size: 12, anchor: 'end', color: FC.text, cands: [[left - 8, y + 9]], pri: 0 }); labels.push({ text: r.label, kind: 'row' });
     for (const s of r.segs) {
       const w = s.v * k, col = s.color || FC.ask;
       out += `<rect x="${fx(x)}" y="${y}" width="${fx(Math.max(w, 1))}" height="18" rx="3" fill="${s.dash ? 'none' : col}" fill-opacity="${s.dash ? 0 : 0.28}" stroke="${col}" stroke-width="1.6" ${s.dash ? 'stroke-dasharray="4 3"' : ''}/>`;
-      if (s.text) { out += text(x + w / 2, y + 9, s.text, FC.text, 11); labels.push({ text: s.text, kind: 'seg' }); }
+      if (s.text) {   // 帯の中に入らないときは、帯の上（または下）に出す
+        const tw = textW(s.text, 11), cx = x + w / 2, cl = Math.max(left + tw / 2, Math.min(W - right - tw / 2, cx)), cands = [];
+        if (w >= tw + 4) cands.push([cx, y + 9]);
+        cands.push([cl, y - 7], [cl, y + 26]);
+        labs.push({ s: s.text, size: 11, anchor: 'middle', color: FC.text, cands, pri: 1 }); labels.push({ text: s.text, kind: 'seg' });
+      }
       claims.push({ k: 'bar', row: i, x0: x, w, v: s.v });
       x += w;
     }
   });
   for (const b of o.braces || []) {
     const y = top + b.row * rowH + (b.below ? 24 : -6), x0 = left + b.from * k, x1 = left + b.to * k, d = b.below ? 1 : -1;
-    out += `<path d="M${fx(x0)},${fx(y)} L${fx(x0)},${fx(y + 5 * d)} L${fx(x1)},${fx(y + 5 * d)} L${fx(x1)},${fx(y)}" fill="none" stroke="${FC.aux}" stroke-width="1.4"/>` + text((x0 + x1) / 2, y + 13 * d, b.text, b.color || FC.given, 11);
+    out += `<path d="M${fx(x0)},${fx(y)} L${fx(x0)},${fx(y + 5 * d)} L${fx(x1)},${fx(y + 5 * d)} L${fx(x1)},${fx(y)}" fill="none" stroke="${FC.aux}" stroke-width="1.4"/>`;
+    const tw = textW(b.text, 11), cx = (x0 + x1) / 2, cl = Math.max(tw / 2 + 2, Math.min(W - tw / 2 - 2, cx));
+    labs.push({ s: b.text, size: 11, anchor: 'middle', color: b.color || FC.given, cands: [[cl, y + 13 * d], [cl, y + 22 * d]], pri: 2 });
     labels.push({ text: b.text, kind: 'brace' }); claims.push({ k: 'brace', x0, w: x1 - x0, v: b.to - b.from });
   }
-  const H = top + rows.length * rowH + ((o.braces || []).some(b => b.below && b.row === rows.length - 1) ? 14 : 0);
-  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:340px" role="img" aria-label="線分図">${out}</svg>`, data: { bars: claims, labels } };
+  const placed = [];
+  for (const L of labs.sort((a, b) => a.pri - b.pri)) {
+    let best = null;
+    L.cands.forEach(([x, y], i) => { const bx = textBox(x, y, L.s, L.size, L.anchor); let pen = i; for (const q of placed) if (boxHit(bx, q)) pen += 1000; if (!best || pen < best.pen) best = { x, y, bx, pen }; });
+    placed.push(best.bx); out += text(best.x, best.y, L.s, L.color, L.size, L.anchor);
+  }
+  const H0 = top + rows.length * rowH + (lastBelow ? 14 : 0);
+  let vx0 = 0, vy0 = 0, vx1 = W, vy1 = H0;
+  for (const bx of placed) { vx0 = Math.min(vx0, bx[0] - 3); vy0 = Math.min(vy0, bx[1] - 3); vx1 = Math.max(vx1, bx[2] + 3); vy1 = Math.max(vy1, bx[3] + 3); }
+  return { svg: `<svg viewBox="${fx(vx0)} ${fx(vy0)} ${fx(vx1 - vx0)} ${fx(vy1 - vy0)}" width="100%" style="max-width:${Math.round(vx1 - vx0 + 40)}px" role="img" aria-label="線分図">${out}</svg>`, data: { bars: claims, labels } };
 }
 /** 表（ヒント用）。head：見出し行、rows：行。セルは HTML */
 function htable(head, rows) { return `<table class="htable">${head ? `<tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>` : ''}${rows.map(r => `<tr>${r.map((c, i) => i === 0 && head ? `<th>${c}</th>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`; }
@@ -1320,24 +1384,6 @@ gen('T1G-2-4',
   });
 
 // --- 平行線と角（図つき）---
-function svgParallel(a, mark) {
-  // 2本の平行線と1本の交わる直線。a＝上の交点の右上の角。mark＝下の交点の角の位置（'ur','ul','dr','dl'）
-  const W = 300, H = 170, y1 = 50, y2 = 120;
-  const t = Math.tan((90 - a) * Math.PI / 180);   // 傾き（x の進み/ y の進み）
-  const cx = 150, x1 = cx + (H / 2 - y1) * t, x2 = cx + (H / 2 - y2) * t;
-  const lx = cx + (H / 2 - 0) * t, rx = cx + (H / 2 - H) * t;
-  const arc = (x, y, q, lab, color) => {
-    const r = 18, ang = { ur: [-a, 0], ul: [-180, -a], dr: [0, 180 - a], dl: [180 - a, 180] }[q];
-    const p = d => [x + r * Math.cos(d * Math.PI / 180), y + r * Math.sin(d * Math.PI / 180)];
-    const [s, e] = ang, [sx, sy] = p(s), [ex, ey] = p(e), [mx, my] = p((s + e) / 2).map((v, i) => i ? y + (v - y) * 1.9 : x + (v - x) * 1.9);
-    return `<path d="M${sx.toFixed(1)},${sy.toFixed(1)} A${r},${r} 0 0,1 ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="${color}" stroke-width="2.5"/><text x="${mx.toFixed(1)}" y="${(my + 5).toFixed(1)}" fill="${color}" font-size="15" font-weight="700" text-anchor="middle">${lab}</text>`;
-  };
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:340px" role="img" aria-label="平行線と角の図">
-    <line x1="10" y1="${y1}" x2="${W - 10}" y2="${y1}" stroke="#cbd5e1" stroke-width="2"/><line x1="10" y1="${y2}" x2="${W - 10}" y2="${y2}" stroke="#cbd5e1" stroke-width="2"/>
-    <text x="${W - 14}" y="${y1 - 6}" fill="#94a3b8" font-size="12" text-anchor="end">ℓ</text><text x="${W - 14}" y="${y2 - 6}" fill="#94a3b8" font-size="12" text-anchor="end">m</text>
-    <line x1="${lx.toFixed(1)}" y1="0" x2="${rx.toFixed(1)}" y2="${H}" stroke="#cbd5e1" stroke-width="2"/>
-    ${arc(x1, y1, 'ur', a + '°', '#fbbf24')}${arc(x2, y2, mark, 'x', '#38bdf8')}</svg>`;
-}
 function figParallel(a, mark, ans) {
   const F = Fig({ aria: '平行線と角の図', h: 190 }), d = pol(1, a), U = [0.3, 1], L = [0.3 - Math.cos(d2r(a)) / Math.sin(d2r(a)), 0];
   F.P('l1', -1.8, 1, false).P('l2', 2.2, 1, false).P('m1', -1.8, 0, false).P('m2', 2.2, 0, false);
@@ -1829,9 +1875,13 @@ gen('T2G-1-1',
   () => {
     const m = ri(1, 4), n = ri0(2, 6, [m]); if (gcd(m, n) !== 1) return null;
     const a = m * ri(1, 5);
-    return qNum(`△ABC ∽ △DEF で、相似比は ${m} : ${n} です。AB = ${a} cm のとき、DE の長さを求めなさい。`, F_(a * n, m), { post: ' cm', fig: (() => { const T = triShape(), F = Fig({ aria: '相似な2つの三角形の図', h: 190 }), k = n / m, sh = T.C[0] + 0.5;
+    return qNum(`△ABC ∽ △DEF で、相似比は ${m} : ${n} です。AB = ${a} cm のとき、DE の長さを求めなさい。`, F_(a * n, m), { post: ' cm', fig: (() => {   // 大きさの差が大きすぎると小さい方がつぶれるので、描く比は 2.5 倍までにする（そのときは「正確ではない」と書く）
+        const T = triShape(), F = Fig({ aria: '相似な2つの三角形の図', h: 200 }), k0 = n / m, k = Math.min(2.5, Math.max(1 / 2.5, k0)), exact = k === k0;
+        const sh = T.C[0] + 0.45 * T.C[0] * Math.max(1, k);
         F.P('B', 0, 0).Q('C', T.C).Q('A', T.A).P('E', sh, 0).P('F', sh + T.C[0] * k, 0).P('D', sh + T.A[0] * k, T.A[1] * k).poly(['A', 'B', 'C']).poly(['D', 'E', 'F']);
-        F.len('A', 'B', `${a} cm`, a).len('D', 'E', 'x', a * n / m, { ans: true, av: a * n / m }).claim({ k: 'ratio', p: [['A', 'B'], ['D', 'E']], v: m / n }); return F.done(); })(),
+        F.len('A', 'B', `${a} cm`, a).len('D', 'E', 'x', a * n / m, { ans: true, av: a * n / m, g: exact ? 0 : 1 });
+        if (exact) F.claim({ k: 'ratio', p: [['A', 'B'], ['D', 'E']], v: m / n }); else F.text((sh + T.C[0] * k) / 2, -0.32 * T.C[0] * Math.max(1, k), '※ 大きさの比は図と同じではありません', FC.aux, 11);
+        return F.done(); })(),
       idea: '相似な図形では、対応する辺の比は相似比に等しい。', steps: [`AB : DE = ${m} : ${n}`, `${a} : <i>x</i> = ${m} : ${n}`, `${m === 1 ? '' : m}<i>x</i> = ${a * n}`, `<i>x</i> = ${fh(F_(a * n, m))}`], verify: v => v.mul(F_(m)).eq(F_(a * n)) });
   });
 const SIM = ['3組の辺の比がすべて等しい', '2組の辺の比とその間の角がそれぞれ等しい', '2組の角がそれぞれ等しい'];
@@ -2099,7 +2149,7 @@ function judgeAnswer(p, input) {
 
 // ---- 外に出すもの ----
 const MathEngine = {
-  version: '2.1.0',
+  version: '2.1.1',
   Fr, P, gcd, parseAnswer, valHTML, fracHTML, fh,
   genProblem, UNITS, UNIT_GENS,
   SEC, OUT, genSection, checkSet, judgeAnswer,

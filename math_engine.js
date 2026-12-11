@@ -1,4 +1,4 @@
-/* math_engine.js  v2.1.2  (2026-12-11)
+/* math_engine.js  v2.1.3  (2026-12-11)
  * Study Hub 数学：問題をつくる部分（画面には関係しない）。
  * もとは体系数学1第1章の試作の中に入っていた「core.js」です。Study Hub 共通の core.js と
  * 名前がぶつかるため、このファイル名に変え、中身を MathEngine の中に閉じこめました
@@ -12,6 +12,8 @@
  *   相似な2つの三角形は、描く大きさの比を 2.5 倍までにした（そのときは「大きさの比は図と同じではありません」と書く）。
  * ・v2.1.2：面積比・体積比の問題文（比が大きいほうを「小さいほう」と書いていた）を直し、相似な2つの図形・立体の図をつけた。
  *   合同条件・相似条件・直角三角形の合同条件・多面体の数・2つの円の位置関係・三角形の外心・内心・重心・垂心（ヒント）にも図をつけた。
+ * ・v2.1.3：長さの文字は、その辺の中点から図形の外側に置き、ほかの辺のほうが近くなる所には置かない。角の文字も、その角の内側で
+ *   ほかの角の印より近い所に置く（test/figcheck.js が全部確かめる）。紛らわしい図になったときは数を変えて作り直す。
  */
 (function (root) {
 'use strict';
@@ -611,6 +613,26 @@ function textBox(x, y, s, size, anchor) { const w = textW(s, size), h = 0.56 * s
 const boxHit = (a, b) => a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5;
 const dotHit = (b, d) => d[0] > b[0] - 2.6 && d[0] < b[2] + 2.6 && d[1] > b[1] - 2.6 && d[1] < b[3] + 2.6;
 /** 線分 p-q が箱 b（少し小さくする）を通るか */
+/** 点 c と線分 pq のきょり */
+function dPtSeg(c, p, q) { const dx = q[0] - p[0], dy = q[1] - p[1], L2 = dx * dx + dy * dy; let t = L2 ? ((c[0] - p[0]) * dx + (c[1] - p[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(c[0] - p[0] - dx * t, c[1] - p[1] - dy * t); }
+/** 文字の箱 b（[x0,y0,x1,y1]）と線分 pq のきょり（重なれば 0） */
+function dBoxSeg(b, p, q) {
+  let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1], cut = (pp, qq) => { if (pp === 0) return qq >= 0; const r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; };
+  if (cut(-dx, p[0] - b[0]) && cut(dx, b[2] - p[0]) && cut(-dy, p[1] - b[1]) && cut(dy, b[3] - p[1])) return 0;
+  const dpb = c => Math.hypot(Math.max(b[0] - c[0], 0, c[0] - b[2]), Math.max(b[1] - c[1], 0, c[1] - b[3]));
+  return Math.min(dpb(p), dpb(q), ...[[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(c => dPtSeg(c, p, q)));
+}
+function dBoxPoly(b, l) { let m = Infinity; for (let i = 0; i + 1 < l.length; i++) m = Math.min(m, dBoxSeg(b, l[i], l[i + 1])); return m; }
+/** 2つの線分が同じ直線の上にあるか */
+function colSeg(a, b) { const ux = a[1][0] - a[0][0], uy = a[1][1] - a[0][1], L = Math.hypot(ux, uy) || 1; const off = q => Math.abs((q[0] - a[0][0]) * uy - (q[1] - a[0][1]) * ux) / L; return off(b[0]) < 0.5 && off(b[1]) < 0.5; }
+/** c が、頂点 o から角 ta〜ta+sw（数学の向き）の内側にあるか */
+function inWedge(c, o, ta, sw) { let a = Math.atan2(-(c[1] - o[1]), c[0] - o[0]) - ta; if (sw >= 0) { while (a < 0) a += 2 * Math.PI; while (a >= 2 * Math.PI) a -= 2 * Math.PI; return a <= sw + 1e-9; } while (a > 0) a -= 2 * Math.PI; while (a <= -2 * Math.PI) a += 2 * Math.PI; return a >= sw - 1e-9; }
+/** 長さの文字：いちばん近い線分がその辺か。角の文字：その角の内側で、いちばん近い角の印がその角か（test/figcheck.js も同じ考えで確かめる） */
+function labelAmbig(L, c, b, segs, arcs) {   // c：文字の中心、b：文字の箱。近さは箱からはかる
+  if (L.own) { const d0 = dBoxSeg(b, L.own[0], L.own[1]); for (const sg of segs) if (!colSeg(L.own, sg) && dBoxSeg(b, sg[0], sg[1]) < d0 - 1) return true; return false; }
+  if (L.arc !== undefined) { const A = arcs[L.arc]; if (!inWedge(c, A.o, A.ta, A.sw)) return true; const d0 = dBoxPoly(b, A.pts); for (let i = 0; i < arcs.length; i++) if (i !== L.arc && dBoxPoly(b, arcs[i].pts) < d0 - 1) return true; }
+  return false;
+}
 function segBox(p, q, b) { const x0 = b[0] + 1, y0 = b[1] + 1, x1 = b[2] - 1, y1 = b[3] - 1; let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
   for (const [pp, qq] of [[-dx, p[0] - x0], [dx, x1 - p[0]], [-dy, p[1] - y0], [dy, y1 - p[1]]]) { if (pp === 0) { if (qq < 0) return false; } else { const r = qq / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } } } return true; }
 function Fig(o = {}) {
@@ -626,10 +648,10 @@ function Fig(o = {}) {
   F.ell = (c, rx, ry, st, half) => { F.cmds.push({ t: 'ell', c, rx, ry, st, half }); F.ext.push([F.pts[c][0] - rx, F.pts[c][1] - ry], [F.pts[c][0] + rx, F.pts[c][1] + ry]); return F; };
   F.sector = (c, r, a0, a1, st) => { F.cmds.unshift({ t: 'sector', c, r, a0, a1, st }); F.ext.push([F.pts[c][0] - r, F.pts[c][1] - r], [F.pts[c][0] + r, F.pts[c][1] + r]); return F; };
   /** 角の印。a-o-b の角（reflex なら大きいほう）。label：文字（'64°'・'x' など）。v：その角の大きさ（検算用） */
-  F.ang = (a, o2, b, label, v, opt = {}) => { F.cmds.push({ t: 'ang', a, o: o2, b, label, color: opt.color || (opt.ans ? FC.ask : FC.given), reflex: !!opt.reflex, r: opt.r }); if (label) lab(label, 'ang'); if (v !== undefined) F.claims.push({ k: 'ang', p: [a, o2, b], v, reflex: !!opt.reflex, ans: !!opt.ans, lab: label || '' }); return F; };
+  F.ang = (a, o2, b, label, v, opt = {}) => { F.cmds.push({ t: 'ang', li: F.labels.length, a, o: o2, b, label, color: opt.color || (opt.ans ? FC.ask : FC.given), reflex: !!opt.reflex, r: opt.r }); if (label) lab(label, 'ang'); if (v !== undefined) F.claims.push({ k: 'ang', p: [a, o2, b], v, reflex: !!opt.reflex, ans: !!opt.ans, lab: label || '' }); return F; };
   F.right = (a, o2, b) => { F.cmds.push({ t: 'rt', a, o: o2, b }); F.claims.push({ k: 'ang', p: [a, o2, b], v: 90 }); return F; };
   /** 長さの文字。v：長さ（図の中で共通の縮尺。検算用）。side：+1/−1 で文字を置く側 */
-  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', a, b, label, side: opt.side, away: opt.away, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '', g: opt.g || 0 }); return F; };
+  F.len = (a, b, label, v, opt = {}) => { if (label) { F.cmds.push({ t: 'len', li: F.labels.length, a, b, label, side: opt.side, away: opt.away, color: opt.color || (opt.ans ? FC.ask : FC.text) }); lab(label, 'len'); } if (v !== undefined) F.claims.push({ k: 'len', p: [a, b], v, ans: !!opt.ans, mul: opt.mul || 1, av: opt.av, lab: label || '', g: opt.g || 0 }); return F; };
   F.ticks = (a, b, n = 1) => { F.cmds.push({ t: 'tick', a, b, n }); return F; };
   F.arrows = (a, b, n = 1) => { F.cmds.push({ t: 'arw', a, b, n }); return F; };
   F.text = (x, y, s, color, size) => { F.cmds.push({ t: 'txt', x, y, s, color, size }); lab(s, 'txt'); return F; };
@@ -649,12 +671,12 @@ function Fig(o = {}) {
     const stroke = st => st === 'dash' ? `stroke="${FC.aux}" stroke-width="1.6" stroke-dasharray="5 4"` : st === 'hl' ? `stroke="${FC.hl}" stroke-width="3"` : st === 'thin' ? `stroke="${FC.aux}" stroke-width="1.4"` : `stroke="${FC.line}" stroke-width="2"`;
     const text = (x, y, s2, color = FC.text, size = 14, anchor = 'middle') => `<text x="${fx(x)}" y="${fx(y)}" fill="${color}" font-size="${size}" font-weight="700" text-anchor="${anchor}" dominant-baseline="middle">${s2}</text>`;
     // 線・円・弧は折れ線（lines）にして、文字を置く場所えらびに使う
-    const lines = [], arcPts = (x, y, rx, ry, a0, a1, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [x + rx * Math.cos(t), y - ry * Math.sin(t)]; });
+    const segs = [], arcs = [], lines = [], arcPts = (x, y, rx, ry, a0, a1, n = 32) => Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [x + rx * Math.cos(t), y - ry * Math.sin(t)]; });
     let out = '';
     const labs = [];   // 置き場所を決める文字 { s, color, size, cands:[[x,y],…], pri }
     for (const c of F.cmds) {
-      if (c.t === 'seg') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b); lines.push([[x1, y1], [x2, y2]]); out += `<line x1="${fx(x1)}" y1="${fx(y1)}" x2="${fx(x2)}" y2="${fx(y2)}" ${stroke(c.st)} stroke-linecap="round"/>`; }
-      else if (c.t === 'ray') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b), dx = x2 - x1, dy = y2 - y1; const a = [x1 - dx * c.k1, y1 - dy * c.k1], b = [x2 + dx * c.k2, y2 + dy * c.k2]; lines.push([a, b]); out += `<line x1="${fx(a[0])}" y1="${fx(a[1])}" x2="${fx(b[0])}" y2="${fx(b[1])}" ${stroke(c.st)}/>`; }
+      if (c.t === 'seg') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b); lines.push([[x1, y1], [x2, y2]]); segs.push([[x1, y1], [x2, y2]]); out += `<line x1="${fx(x1)}" y1="${fx(y1)}" x2="${fx(x2)}" y2="${fx(y2)}" ${stroke(c.st)} stroke-linecap="round"/>`; }
+      else if (c.t === 'ray') { const [x1, y1] = P(c.a), [x2, y2] = P(c.b), dx = x2 - x1, dy = y2 - y1; const a = [x1 - dx * c.k1, y1 - dy * c.k1], b = [x2 + dx * c.k2, y2 + dy * c.k2]; lines.push([a, b]); segs.push([a, b]); out += `<line x1="${fx(a[0])}" y1="${fx(a[1])}" x2="${fx(b[0])}" y2="${fx(b[1])}" ${stroke(c.st)}/>`; }
       else if (c.t === 'fill') out += `<polygon points="${c.ns.map(n => P(n).map(fx).join(',')).join(' ')}" fill="${c.color || FC.fill}" stroke="none"/>`;
       else if (c.t === 'circ') { const [x, y] = P(c.c); lines.push(arcPts(x, y, c.r * s, c.r * s, 0, 2 * Math.PI, 48)); out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="${fx(c.r * s)}" fill="none" ${stroke(c.st)}/>`; }
       else if (c.t === 'ell') { const [x, y] = P(c.c), rx = c.rx * s, ry = c.ry * s; if (c.half) { const top = c.half === 'back'; lines.push(arcPts(x, y, rx, ry, 0, top ? Math.PI : -Math.PI, 24)); out += `<path d="M${fx(x - rx)},${fx(y)} A${fx(rx)},${fx(ry)} 0 0,${top ? 1 : 0} ${fx(x + rx)},${fx(y)}" fill="none" ${stroke(top ? 'dash' : c.st)}/>`; } else { lines.push(arcPts(x, y, rx, ry, 0, 2 * Math.PI, 48)); out += `<ellipse cx="${fx(x)}" cy="${fx(y)}" rx="${fx(rx)}" ry="${fx(ry)}" fill="none" ${stroke(c.st)}/>`; } }
@@ -666,12 +688,12 @@ function Fig(o = {}) {
         if (c.reflex) sw = sw > 0 ? sw - 2 * Math.PI : sw + 2 * Math.PI;
         const deg2 = Math.abs(sw) * 180 / Math.PI;
         const r = c.r || (deg2 < 35 ? 30 : deg2 > 150 ? 16 : 20);
-        const pts = arcPts(ox2, oy2, r, r, ta, ta + sw, 24); lines.push(pts);
+        const pts = arcPts(ox2, oy2, r, r, ta, ta + sw, 24); lines.push(pts); arcs.push({ o: [ox2, oy2], ta, sw, pts });
         out += `<path d="${pts.map((q, i) => (i ? 'L' : 'M') + fx(q[0]) + ',' + fx(q[1])).join('')}" fill="none" stroke="${c.color}" stroke-width="2.5"/>`;
         if (c.label) {
           const tm = ta + sw / 2, rl = r + (deg2 < 35 ? 16 : 14), cands = [];
           for (const dr of [0, 7, 14, 22, 30]) for (const dt of [0, 0.18, -0.18, 0.34, -0.34]) cands.push([ox2 + (rl + dr) * Math.cos(tm + sw * dt), oy2 - (rl + dr) * Math.sin(tm + sw * dt)]);
-          labs.push({ s: c.label, color: c.color, size: 14, cands, pri: 2 });
+          labs.push({ s: c.label, color: c.color, size: 14, cands, pri: 2, arc: arcs.length - 1, li: c.li });
         }
       }
       else if (c.t === 'rt') { const [ox2, oy2] = P(c.o), [ax, ay] = P(c.a), [bx, by] = P(c.b); const ua = [(ax - ox2), (ay - oy2)], ub = [(bx - ox2), (by - oy2)]; const la = Math.hypot(...ua), lb = Math.hypot(...ub), k = 11; const p1 = [ox2 + ua[0] / la * k, oy2 + ua[1] / la * k], p3 = [ox2 + ub[0] / lb * k, oy2 + ub[1] / lb * k], p2 = [p1[0] + ub[0] / lb * k, p1[1] + ub[1] / lb * k]; lines.push([p1, p2, p3]); out += `<path d="M${fx(p1[0])},${fx(p1[1])} L${fx(p2[0])},${fx(p2[1])} L${fx(p3[0])},${fx(p3[1])}" fill="none" stroke="${FC.aux}" stroke-width="1.6"/>`; }
@@ -681,10 +703,11 @@ function Fig(o = {}) {
         // 文字は図形の外側へ：近くの点（線分の両端以外の2点）の平均から遠い側
         const near2 = Object.keys(F.pts).filter(n => n !== c.a && n !== c.b).map(n => P(n)).sort((p1, p2) => Math.hypot(p1[0] - mx, p1[1] - my) - Math.hypot(p2[0] - mx, p2[1] - my)).slice(0, 2);
         const lc = c.away ? P(c.away) : near2.length ? [near2.reduce((t, q) => t + q[0], 0) / near2.length, near2.reduce((t, q) => t + q[1], 0) / near2.length] : cen;
-        let sd = c.side; if (!sd) sd = ((mx + nx - lc[0]) ** 2 + (my + ny - lc[1]) ** 2) > ((mx - nx - lc[0]) ** 2 + (my - ny - lc[1]) ** 2) ? 1 : -1;
+        // 外側（近くの点から遠い側）はいつも図から決める（side の指定は使わない：向きを取りちがえやすいため）
+        const sd = ((mx + nx - lc[0]) ** 2 + (my + ny - lc[1]) ** 2) > ((mx - nx - lc[0]) ** 2 + (my - ny - lc[1]) ** 2) ? 1 : -1;
         const tw = textW(c.label, 13), off = 9 + Math.abs(nx) * tw / 2 + Math.abs(ny) * 7.2, cands = [];
-        for (const d of [sd, -sd]) for (const e of [0, 7, 14, 24, 36]) for (const t of [0, 0.22, -0.22, 0.34, -0.34]) cands.push([mx + ux * L * t + nx * d * (off + e), my + uy * L * t + ny * d * (off + e)]);
-        labs.push({ s: c.label, color: c.color, size: 13, cands, pri: 3 });
+        for (const d of [sd, -sd]) for (const e of [0, 7, 14, 24, 36, 50]) for (const t of [0, 0.22, -0.22, 0.34, -0.34, 0.42, -0.42]) cands.push([mx + ux * L * t + nx * d * (off + e), my + uy * L * t + ny * d * (off + e), d === sd ? 0 : 1]);
+        labs.push({ s: c.label, color: c.color, size: 13, cands, pri: 3, own: [[x1, y1], [x2, y2]], li: c.li });
       }
       else if (c.t === 'tick' || c.t === 'arw') {
         const [x1, y1] = P(c.a), [x2, y2] = P(c.b), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, nx = -uy, ny = ux;
@@ -711,15 +734,18 @@ function Fig(o = {}) {
     const hitsLine = (b, l) => { for (let i = 0; i + 1 < l.length; i++) if (segBox(l[i], l[i + 1], b)) return true; return false; };
     for (const L of labs.slice().sort((a, b) => a.pri - b.pri)) {
       let best = null;
-      L.cands.forEach(([x, y], i) => {
-        const b = textBox(x, y, L.s, L.size, 'middle'); let pen = i * 0.1;   // 前の候補ほど少し優先（線にかかる 20 よりずっと小さく）
+      L.cands.forEach(([x, y, wrong], i) => {
+        const b = textBox(x, y, L.s, L.size, 'middle'); let pen = i * 0.1;
+        if (wrong) pen += 200;   // 長さの文字は、図形の外側（その辺の、図形と反対の側）に置く
+        const amb = labelAmbig(L, [x, y], b, segs, arcs); if (amb) pen += 500;   // ほかの辺・角の文字に見える所には置かない   // 前の候補ほど少し優先（線にかかる 20 よりずっと小さく）
         const bm = [b[0] - 2, b[1] - 1.5, b[2] + 2, b[3] + 1.5];   // 文字どうしは少しすき間をあける
         for (const q of placed) if (boxHit(bm, q)) pen += 1000;
         dots.forEach((d, j) => { if (j !== L.dot && dotHit(b, d)) pen += 1000; });
         for (const l of lines) if (hitsLine(b, l)) pen += 20;
-        if (!best || pen < best.pen) best = { x, y, b, pen };
+        if (!best || pen < best.pen) best = { x, y, b, pen, amb };
       });
-      placed.push(best.b); texts.push(text(best.x, best.y, L.s, L.color, L.size));
+      placed.push(best.b); texts.push(text(best.x, best.y, L.s, L.color, L.size)); if (best.amb) F.ambig = true;
+      if (L.li !== undefined && F.labels[L.li]) Object.assign(F.labels[L.li], { at: [best.x, best.y], own: L.own, arc: L.arc });
     }
     for (const [x, y] of dots) out += `<circle cx="${fx(x)}" cy="${fx(y)}" r="2.6" fill="${FC.text}"/>`;
     out += texts.join('');
@@ -729,9 +755,10 @@ function Fig(o = {}) {
     for (const b of placed) grow(...b);
     for (const l of lines) for (const [x, y] of l) grow(x, y, x, y);
     const vw = vx1 - vx0, vh = vy1 - vy0;
+    F.geo = { segs, arcs: arcs.map(a => ({ o: a.o, ta: a.ta, sw: a.sw, pts: a.pts })) };
     return `<svg viewBox="${fx(vx0)} ${fx(vy0)} ${fx(vw)} ${fx(vh)}" width="100%" style="max-width:${Math.round(vw + 40)}px" role="img" aria-label="${F.aria}">${out}</svg>`;
   };
-  F.done = () => ({ svg: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels } });
+  F.done = () => { const svg = F.svg(); return { svg, data: { pts: F.pts, claims: F.claims, labels: F.labels, geo: F.geo, ambig: !!F.ambig } }; };
   return F;
 }
 const add2 = (p, q) => [p[0] + q[0], p[1] + q[1]];
@@ -964,7 +991,7 @@ gen('T1A-2-5',
     const lhs = P.v('x', a).add(P.v('y', b));
     return qChoice(`等式 ${lhs.html()} = ${nstr(c)} を <i>y</i> について解いたものはどれですか。`, { html: `<i>y</i> = ${right.html()}`, key: 'P' + right.html(), poly: right },
       [P.c(F_(c, b)).add(P.v('x', F_(a, b))), P.c(F_(c - a, b)), P.c(F_(-c, b)).sub(P.v('x', F_(a, b))), P.c(c).sub(P.v('x', a))].map(p => ({ html: `<i>y</i> = ${p.html()}`, key: 'P' + p.html(), poly: p })),
-      { idea: 'y の項だけを左辺に残し（ほかは移項）、y の係数で両辺をわる。', steps: [`${lhs.html()} = ${nstr(c)}`, `${P.v('y', b).html()} = ${P.c(c).sub(P.v('x', a)).html()}　（${P.v('x', a).html()} を移項）`, `<i>y</i> = ${right.html()}　（両辺を ${nstr(b)} でわる）`], verifyOpt: o => { for (let i = 0; i < 4; i++) { const x = F_(ri(-9, 9)); const y = o.poly.eval({ x }); if (!F_(a).mul(x).add(F_(b).mul(y)).eq(F_(c))) return false; } return true; } });
+      { idea: 'y の項だけを左辺に残し（ほかは移項）、y の係数で両辺をわる。', steps: [`${lhs.html()} = ${nstr(c)}`, `${P.v('y', b).html()} = ${P.c(c).sub(P.v('x', a)).html()}　（${P.v('x', a).html()} を移項）`, `<i>y</i> = ${right.html()}　（両辺を ${nstr(b)} でわる）`], verifyOpt: o => { for (let i = 0; i < 4; i++) { const x = F_([-3, 1, 4, 7][i]); const y = o.poly.eval({ x });   /* x は決めた4つ（ランダムだと、まれに全部 0 になって別の式も通ってしまう） */ if (!F_(a).mul(x).add(F_(b).mul(y)).eq(F_(c))) return false; } return true; } });
   },
   () => {   // 連続する整数・偶数の表し方
     const t = ri(1, 3);
@@ -1398,7 +1425,10 @@ function figSolid(kind, r, h, o = {}) {
   if (kind === '円柱') { F.P('TR', r, h, false).P('TL', -r, h, false).ell('T', r, ry).seg('L', 'TL').seg('R', 'TR'); }
   else F.seg('L', 'T').seg('R', 'T');
   F.seg('O', 'R', 'dash').seg('O', 'T', 'dash').right('R', 'O', 'T');
-  F.len('O', 'R', o.rl || `${r} cm`, r, { side: -1 }); F.len('O', 'T', o.hl || `${h} cm`, h, { side: -1, ans: !!o.hAns });
+  F.len('O', 'R', o.rl || `${r} cm`, r, { side: -1 });
+  // 高さの文字は図形の外に：円柱は左の側面（長さが高さと同じ）、円錐は左に高さの寸法線をひく
+  if (kind === '円柱') F.len('L', 'TL', o.hl || `${h} cm`, h, { away: 'R', ans: !!o.hAns });
+  else { const dx = -r - 0.12 * Math.max(r, h); F.P('HB', dx, 0, false).P('HT', dx, h, false).seg('HB', 'HT', 'thin').seg('T', 'HT', 'thin').len('HB', 'HT', o.hl || `${h} cm`, h, { away: 'O', ans: !!o.hAns }); }
   if (o.sl) F.len('T', 'R', o.sl, Math.hypot(r, h), { side: 1 });
   return F.done();
 }
@@ -1468,7 +1498,7 @@ gen('T1G-3-2',
     for (let i = 0; i < n; i++) F.Q('V' + i, V(i), false);
     F.poly([...Array(n)].map((_, i) => 'V' + i));
     let fig = null, hint = null;
-    if (what === '内角の和') { for (let i = 2; i < n - 1; i++) F.seg('V0', 'V' + i, 'dash'); hint = { text: `1つの頂点から対角線をひくと、三角形が ${n - 2} 個できる。`, html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels } }; }
+    if (what === '内角の和') { for (let i = 2; i < n - 1; i++) F.seg('V0', 'V' + i, 'dash'); hint = { text: `1つの頂点から対角線をひくと、三角形が ${n - 2} 個できる。`, html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } }; }
     else { F.claim({ k: 'circ', c: 'Oc', p: [...Array(n)].map((_, i) => 'V' + i) }); F.P('Oc', 0, 0, false);
       if (what === '1つの内角') F.ang('V1', 'V0', 'V' + (n - 1), 'x', ans, { ans: true });
       else { F.Q('E', add2(V(0), mul2(add2(V(0), mul2(V(1), -1)), 0.7)), false).seg('V0', 'E', 'dash').ang('E', 'V0', 'V' + (n - 1), 'x', ans, { ans: true }); }
@@ -1610,7 +1640,7 @@ function hintTriIneq() {
   F.Q('L', L, false).Q('R', R, false).Q('U', add2(L, pol(0.8, 40)), false).Q('V', add2(R, pol(0.9, 135)), false).seg('L', 'R').seg('L', 'U').seg('R', 'V');
   F.len('L', 'U', 'a', undefined, { away: 'R' }).len('R', 'V', 'b', undefined, { away: 'L' }).len('L', 'R', 'c', undefined, { away: 'U' });
   F.text(3.3, 0.55, 'a ＋ b ＞ c', FC.given, 12).text(3.3, 0.2, '→ できる', FC.text, 12).text(3.3, y + 0.55, 'a ＋ b ≦ c', FC.given, 12).text(3.3, y + 0.2, '→ とどかない', FC.text, 12);
-  return { text: 'いちばん長い辺 c と、残り2辺の和 a ＋ b をくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels } };
+  return { text: 'いちばん長い辺 c と、残り2辺の和 a ＋ b をくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
 gen('T1G-4-5',
   () => {   // 3辺で三角形ができるか
@@ -2050,7 +2080,7 @@ gen('T2G-2-1',
     return qNum(`△ABC の重心を G，辺 BC の中点を M とします。AM = ${m} cm のとき、AG の長さを求めなさい。`, F_(2 * m / 3), { post: ' cm', fig: (() => { const T = triShape(), F = Fig({ aria: '重心の図', h: 190 }), sc = m / Math.hypot(T.A[0] - T.C[0] / 2, T.A[1]);
       const A = mul2(T.A, sc), C = [T.C[0] * sc, 0], M = [C[0] / 2, 0];
       F.P('B', 0, 0).Q('C', C).Q('A', A, true, 90).Q('M', M, true, 270).Q('G', lerp2(A, M, 2 / 3), true, 0).poly(['A', 'B', 'C']).seg('A', 'M').ticks('B', 'M').ticks('M', 'C');
-      F.len('A', 'M', `${m} cm`, m, { side: 1 }).len('A', 'G', 'x', 2 * m / 3, { ans: true, side: -1 }); return F.done(); })(),
+      F.len('A', 'M', '', m).len('A', 'G', 'x', 2 * m / 3, { ans: true }).text(M[0], -0.2 * m, `AM = ${m} cm`, FC.text, 13); /* AM と AG は同じ直線上なので、AM の長さは図の下に「AM =」をつけて書く */ return F.done(); })(),
       idea: '重心は、中線をそれぞれ 2 : 1 に分ける（頂点の側が 2）。', steps: [`AG : GM = 2 : 1 なので AG = AM × ${fracHTML(2, 3)}`, `${m} × ${fracHTML(2, 3)} = ${2 * m / 3}`], verify: v => v.mul(F_(3)).eq(F_(2 * m)) });
   });
 gen('T2G-2-2',
@@ -2078,11 +2108,18 @@ gen('T2G-2-3',
   });
 gen('T2G-2-4',
   () => {   // メネラウス (AR/RB)(BP/PC)(CQ/QA)=1 （P は BC の延長上）
-    const a = ri(1, 5), b = ri(1, 5), c = ri(1, 5), d = ri(1, 5);
-    const r = F_(b * d, a * c);
-    if (Math.abs(r.toNumber() - 1) < 0.34 || r.toNumber() > 4) return null;   // P が遠くなりすぎない
+    // 図がきれいに描ける組だけから選ぶ：比はいちばん簡単な形、短い線分は長い線分の 1/3 以上、
+    // P が遠すぎない（延長部分は BC の 1.2 倍まで）、延長線の側の短い線分（CQ または RB）は長いほう
+    const ok = [];
+    for (let a = 1; a <= 5; a++) for (let b = 1; b <= 5; b++) for (let c = 1; c <= 5; c++) for (let d = 1; d <= 5; d++) {
+      const r = (b * d) / (a * c);
+      if (gcd(a, b) !== 1 || gcd(c, d) !== 1 || Math.max(a, b) > 3 * Math.min(a, b) || Math.max(c, d) > 3 * Math.min(c, d)) continue;
+      if (r > 4 || r < 0.25 || (r > 0.55 && r < 1.8) || (r > 1 ? c < d : b < a)) continue;
+      ok.push([a, b, c, d]);
+    }
+    const [a, b, c, d] = pick(ok), r = F_(b * d, a * c);
     return qNum(`△ABC で、ある直線が辺 AB，CA とそれぞれ R，Q で交わり、辺 BC の延長と P で交わっています。AR : RB = ${a} : ${b}，CQ : QA = ${c} : ${d} のとき、BP/PC の値を求めなさい。`, r,
-      { fig: (() => { const T = triShape(), F = Fig({ aria: 'メネラウスの定理の図', h: 200 }), A = T.A, B = [0, 0], C = T.C;
+      { fig: (() => { const T = triShape(), F = Fig({ aria: 'メネラウスの定理の図', w: 340, h: 220 }), A = T.A, B = [0, 0], C = T.C;
           const Rr = lerp2(A, B, a / (a + b)), Q = lerp2(C, A, c / (c + d)), Pp = meet(Rr, Q, B, C);
           F.Q('A', A, true, 90).Q('B', B).Q('C', C).Q('R', Rr, true, 180).Q('Q', Q, true, 30).Q('P', Pp, true, 270).poly(['A', 'B', 'C']).seg(Pp[0] > C[0] ? 'C' : 'B', 'P', 'dash').seg('R', 'P');
           F.len('A', 'R', String(a)).len('R', 'B', String(b)).len('C', 'Q', String(c)).len('Q', 'A', String(d));
@@ -2138,10 +2175,10 @@ gen('T2G-3-6',
   () => {   // 方べき（2本の弦）
     for (let k = 0; k < 40; k++) {
       const pa = ri(2, 9), pb = ri(2, 9), pc = ri(2, 9); if ((pa * pb) % pc) continue;
-      const pd = pa * pb / pc;
+      const pd = pa * pb / pc; if (Math.max(pa, pb, pc, pd) > 3 * Math.min(pa, pb, pc, pd)) continue;   // 短すぎる線分には数がきれいに置けない
       return qNum(`円の2つの弦 AB，CD が点 P で交わっています。PA = ${pa} cm，PB = ${pb} cm，PC = ${pc} cm のとき、PD の長さを求めなさい。`, F_(pd), { post: ' cm', fig: (() => { const u = pol(1, 15), w = pol(1, 105), A = mul2(u, pa), B = mul2(u, -pb), C = mul2(w, pc), D = mul2(w, -pd);
         const cc = (() => { const [ax, ay] = A, [bx, by] = B, [qx, qy] = C, dd = 2 * (ax * (by - qy) + bx * (qy - ay) + qx * (ay - by)); const a2 = ax * ax + ay * ay, b2 = bx * bx + by * by, c2 = qx * qx + qy * qy; return [(a2 * (by - qy) + b2 * (qy - ay) + c2 * (ay - by)) / dd, (a2 * (qx - bx) + b2 * (ax - qx) + c2 * (bx - ax)) / dd]; })();
-        const F = Fig({ aria: '方べきの定理の図', h: 210 }); F.Q('O', cc, false).P('P', 0, 0, true, 60).Q('A', A, true, 15).Q('B', B, true, 195).Q('C', C, true, 105).Q('D', D, true, 285).circ('O', Math.hypot(A[0] - cc[0], A[1] - cc[1])).seg('A', 'B').seg('C', 'D');
+        const F = Fig({ aria: '方べきの定理の図', h: 230 }); F.Q('O', cc, false).P('P', 0, 0, true, 60).Q('A', A, true, 15).Q('B', B, true, 195).Q('C', C, true, 105).Q('D', D, true, 285).circ('O', Math.hypot(A[0] - cc[0], A[1] - cc[1])).seg('A', 'B').seg('C', 'D');
         F.len('P', 'A', `${pa}`, pa).len('P', 'B', `${pb}`, pb).len('P', 'C', `${pc}`, pc).len('P', 'D', 'x', pd, { ans: true }).claim({ k: 'circ', c: 'O', p: ['A', 'B', 'C', 'D'] }); return F.done(); })(),
         idea: '方べきの定理：円の2つの弦 AB，CD が点 P で交わるとき、PA × PB ＝ PC × PD。', steps: [`${pa} × ${pb} = ${pc} × <i>x</i>`, `${pc}<i>x</i> = ${pa * pb}`, `<i>x</i> = ${pd}`], verify: v => v.mul(F_(pc)).eq(F_(pa * pb)) });
     }
@@ -2155,7 +2192,7 @@ function hintTwoCircles() {
   cases.forEach(([nm, cond, d], i) => { const cx = (i % 2) * 2.7, cy = -Math.floor(i / 2) * 2.15, x0 = cx - d / 2;
     F.P('O' + i, x0, cy, false).P('Q' + i, x0 + d, cy, false).circ('O' + i, R1).circ('Q' + i, R2, 'thin');
     F.text(cx, cy - 0.78, nm, FC.text, 12).text(cx, cy - 1.08, cond, FC.given, 11); });
-  return { text: '中心間の距離 d を、半径の和 r ＋ r′ と差 r − r′ とくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels } };
+  return { text: '中心間の距離 d を、半径の和 r ＋ r′ と差 r − r′ とくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
 /** 三角形の外心・内心・重心・垂心のヒント図（t は CENTERS の番号） */
 function hintCenter(t) {
@@ -2184,7 +2221,7 @@ function hintCenter(t) {
     F.Q('H', Hh, true, 20);
     text = '点線は、頂点から向かいの辺に直角に交わるようにひいた線。この線を何という？';
   }
-  return { text, html: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels } };
+  return { text, html: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
 gen('T2G-3-7',
   () => {
@@ -2263,6 +2300,7 @@ function genSection(id, idx) {
     const p = g();
     if (!p) continue;
     if (p.kind === 'input' && p.answer && (p.answer.d > 36 || Math.abs(p.answer.n) > 400)) continue;
+    if (k < 60 && ((p.figData && p.figData.ambig) || (p.hint && p.hint.data && p.hint.data.ambig))) continue;   // 文字がどの辺・角のものか紛らわしい図になったら、数を変えて作り直す（めったにない）
     p.sec = id; p.gi = s.gens.indexOf(g);
     const E = p.explain || (p.explain = {});
     E.idea = E.idea || IDEAS[id] || ''; E.steps = E.steps || []; E.rules = E.rules || [];
@@ -2289,7 +2327,7 @@ function judgeAnswer(p, input) {
 
 // ---- 外に出すもの ----
 const MathEngine = {
-  version: '2.1.2',
+  version: '2.1.3',
   Fr, P, gcd, parseAnswer, valHTML, fracHTML, fh,
   genProblem, UNITS, UNIT_GENS,
   SEC, OUT, genSection, checkSet, judgeAnswer,

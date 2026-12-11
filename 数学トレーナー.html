@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<title>数学トレーナー（抜け漏れチェック）</title>
+<!-- 数学トレーナー v2.0.0（2026-12-11）。必要なファイル：math_units.js・math_engine.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;line-height:1.55}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:19px;margin:6px 0 2px}
+h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.btn{appearance:none;border:0;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;color:var(--tx);background:var(--card2);cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--amber);color:#1a1200}
+.btn.blue{background:#0e7490}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#334155;color:#cbd5e1}
+.stars{letter-spacing:2px;color:var(--amber);font-size:16px}
+.stars .off{color:#475569}
+.unit{display:flex;flex-direction:column;gap:8px}
+.unit .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bar{height:8px;border-radius:99px;background:#0b1220;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);width:0}
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.stem{font-size:16px;font-weight:700;margin:6px 0}
+.expr{font-size:26px;font-weight:800;text-align:center;padding:16px 8px;background:#0b1220;border-radius:14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.big{font-size:26px;font-weight:800;text-align:center;padding:10px 0}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.15;font-size:.82em}
+.fr .nu{border-bottom:2px solid currentColor;padding:0 4px}
+.fr .de{padding:0 4px}
+sup{font-size:.6em;vertical-align:super}
+.ansbox{min-height:54px;font-size:26px;font-weight:800;text-align:center;padding:10px;border:2px dashed #f59e0b88;border-radius:14px;background:#0b1220;margin:8px 0;display:flex;align-items:center;justify-content:center;gap:6px}
+.ansbox.ph{color:#64748b;font-size:14px;font-weight:600}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.key{padding:15px 0;font-size:20px;font-weight:800;border-radius:12px;border:0;background:#334155;color:var(--tx);font-family:inherit}
+.key:active{background:#475569}
+.key.act{background:#0e7490}
+.key.go{background:var(--amber);color:#1a1200}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.choice{padding:16px 10px;font-size:20px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--card2);color:var(--tx);font-family:inherit;min-height:60px}
+.choice.ok{border-color:var(--ok);background:#064e3b88}
+.choice.ng{border-color:var(--ng);background:#4c051988}
+.fb{border-radius:14px;padding:12px 14px;margin-top:10px;border:1px solid}
+.fb.ok{background:#064e3b55;border-color:#10b98188}
+.fb.ng{background:#4c051955;border-color:#fb718588}
+.fb .st{margin:4px 0;font-size:15px}
+.rule{font-size:13px;color:#fde68a;background:#78350f44;border-radius:10px;padding:6px 10px;margin-top:6px}
+.use h3{margin:10px 0 4px;font-size:14px;color:var(--amber)}
+.use li{margin:3px 0}
+.widget{background:#0b1220;border-radius:14px;padding:12px;margin-top:10px}
+.pill{display:inline-flex;gap:6px;flex-wrap:wrap}
+.sel{border:2px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit}
+.sel.on{border-color:var(--amber);background:#78350f55}
+input[type=range]{width:100%}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e11d48;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:20;max-width:90%}
+.hidden{display:none!important}
+.res{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border:0}
+.combo{color:#fb923c;font-weight:900;font-size:13px}
+.mono{font-variant-numeric:tabular-nums}
+svg text{font-family:inherit}
+
+/* v2.0 数学トレーナー */
+.home-link{color:#cbd5e1;text-decoration:none;font-weight:800;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;white-space:nowrap}
+.btn.wide{width:100%;margin-top:8px;font-size:15px;padding:13px 14px;text-align:left}
+.actions{margin-top:6px}
+.counts{gap:12px;margin-bottom:8px;font-weight:800}
+.chip{display:inline-block;min-width:44px;text-align:center;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px}
+.chip.ok{background:#065f46;color:#a7f3d0}.chip.rv{background:#92400e;color:#fde68a}.chip.td{background:#334155;color:#cbd5e1}.chip.out{background:transparent;color:#64748b;border:1px dashed #475569}
+.seg{margin:14px 0 6px}.seg .sel{flex:1;font-size:13px}
+.tabs{gap:6px;margin:8px 0}
+.tab{border:0;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;background:var(--card2);color:var(--sub);font-family:inherit;cursor:pointer}
+.tab.on{background:var(--blue);color:#06202b}
+.chhead{margin:14px 2px 6px;font-size:13px;font-weight:800;color:var(--amber)}
+.srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;color:var(--tx);font-family:inherit;cursor:pointer}
+.srow:active{transform:scale(.99)}
+.srow.out{opacity:.55}
+.srow .stitle{display:block;font-weight:700;font-size:14px}
+.srow .go{color:var(--sub);font-size:20px}
+.due{color:#fbbf24}
+.foot{margin-top:18px}
+.dots{display:flex;gap:5px;margin-top:4px}.dots i{width:22px;height:6px;border-radius:9px;background:#334155}.dots i.now{background:var(--blue)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}
+.qcard .stem{font-size:16px;line-height:1.7}
+.expr{white-space:normal}
+.expr div{margin:2px 0}
+.ansline{display:flex;align-items:center;gap:8px;justify-content:center}
+.ansline .ansbox{flex:1;max-width:320px}
+.pre,.post,.mlabel,.eq{font-size:20px;font-weight:800}
+.ansbox .ph{color:#64748b;font-size:14px;font-weight:600}
+.multi .mrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.multi .mlabel{min-width:3.5em;text-align:right;font-size:16px}
+.ansbox.small{flex:1;min-height:48px;font-size:22px;color:var(--tx);font-family:inherit;cursor:pointer}
+.ansbox.act{border-style:solid;border-color:var(--amber)}
+.keypad{margin-top:10px}.keypad.done{opacity:.35}
+.fbh{font-size:18px;font-weight:900;margin-bottom:4px}
+.choice{font-size:16px;line-height:1.5}
+.center{text-align:center}.msg{font-weight:700;margin-top:4px}
+@media (max-width:420px){.choices{grid-template-columns:1fr}.expr{font-size:22px}}
+</style>
+</head>
+<body data-view="home">
+<noscript><div style="padding:14px;background:#fee2e2;color:#7f1d1d">このファイルはパソコンやスマホのブラウザ（Chrome・Edge・Safari）で開いてください。</div></noscript>
+<div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、math_units.js・math_engine.js・math_app.js が同じフォルダにあるか確かめてください）</div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="sync.js" data-app="math"></script>
+<script>
+// =========================================================================
+// 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
+//  ・保存キーの先頭は「tsubasa-common:v1:」。3本と index.html（ホーム）で共有する
+//    （file:// で開くと同じフォルダのページは同じ保存場所あつかいになるため）。
+//  ・recent      … 最近開いたもの [{href, title, at}]（新しい順・10件まで）
+//  ・subjects    … 教科リスト {v:1, at, from, list:[{big, subs[]}]}（いまは穴埋めが書く）
+//  ・studytime:<アプリ> … ホームに見せる学習時間 {v:1, at, days:{'YYYY-MM-DD':[秒, 答えた数]}}
+//  アプリ自身の保存データ（キー・形式）は変えない。ここに書けなくてもアプリは今までどおり動く。
+// =========================================================================
+const TsubasaCommon = (() => {
+  const P = 'tsubasa-common:v1:';
+  function file() { try { return decodeURIComponent((location.pathname || '').split('/').pop() || ''); } catch (e) { return ''; } }
+  function get(k) { try { return JSON.parse(localStorage.getItem(P + k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function markOpened(title) {
+    const f = file(); if (!f) return;
+    let r = get('recent'); if (!Array.isArray(r)) r = [];
+    r = r.filter(x => x && typeof x.href === 'string' && x.href !== f);
+    r.unshift({ href: f, title: String(title || f).slice(0, 80), at: Date.now() });
+    set('recent', r.slice(0, 10));
+  }
+  return { P, get, set, file, markOpened };
+})();
+</script>
+<script src="math_units.js"></script>
+<script src="math_engine.js"></script>
+<script src="math_app.js"></script>
+</body>
+</html>

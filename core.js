@@ -26,6 +26,8 @@
 //                        追加機能は端末ごとのスイッチで初期はオフ。各アプリの記録は読むだけで、
 //                        新しく書くのは共有キー tsubasa-common:v1:hub（設定・ひとことメモ・最後に書き出した日）だけ。
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。
+//   v1.5.1 (2026-12-11) 「きょうの勉強」に数学（数学トレーナー.html の tsubasa-math:v1:history の日ごとの t・a）を足す。
+//                        読むだけ。ほかの記録・キーの形式は変更なし（📊 Log の月次レポートにはまだ入れていない）。
 //   v1.5.0 (2026-12-10) ホームの ⚙ に「🔊 英語の読み上げ」（tts.js を読みこむ。自動読み上げ ON/OFF・速さ・声。
 //                        この端末だけの設定 tsubasa-common:v1:tts。tts.js が無くてもホームは今までどおり）。
 //   v1.4.0 (2026-12-09) 端末どうしの同期（sync.js、Googleドライブ）。ホームが sync.js を読みこみ、
@@ -34,7 +36,7 @@
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。sync.js が無くてもホームは今までどおり。
 // =========================================================================
 
-const CORE_VERSION = "1.5.0";
+const CORE_VERSION = "1.5.1";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -966,7 +968,8 @@ const HomeData = (() => {
         return m;
       } },
     { id: "eigo", label: "英語の土台", read: () => readHistory("dokugaku-eigo:v1:history") },
-    { id: "chobun", label: "英語の長文", read: () => readHistory("dokugaku-chobun:v1:history") }
+    { id: "chobun", label: "英語の長文", read: () => readHistory("dokugaku-chobun:v1:history") },
+    { id: "math", label: "数学", read: () => readHistory("tsubasa-math:v1:history") }   // v1.5.1
   ];
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
   function num(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(Math.floor(v), 86400) : 0; }

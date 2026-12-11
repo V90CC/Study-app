@@ -14,6 +14,8 @@
 // ※ 2026-12-09 表示名を「Study Hub」に（title だけ。記録・キーは変わらない）。
 // ※ 2026-12-09 ロゴを画像に（logoImage。ファイルは index.html と同じ場所の studyhub-logo.svg）。
 // ※ 2026-12-07 初期の単体アプリ6本を hidden: true でしまった（一番下）。
+// ※ 2026-12-11 数学を「数学トレーナー（1・2巻の抜け漏れチェック）」に。第1章の試作はしまった（ファイルも記録も残る。
+//    試作の記録は数学トレーナーを最初に開いたときに引き継がれる）。
 // =========================================================================
 window.CATALOG = {
   title: "Study Hub",
@@ -34,10 +36,11 @@ window.CATALOG = {
     { kind: "英語", badge: "英語の土台", title: "英語の土台トレーナー（単語・文法）", href: "英語の土台トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
     { kind: "英語", badge: "英語の長文", title: "英語の長文トレーナー（本文・スラッシュ・精読）", href: "英語の長文トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
     { kind: "英語", badge: "New Treasure 文法", title: "NEW TREASURE 文法総点検クエスト", href: "nt-grammar.html", note: "STAGE 1〜4 / 文法 303問" },
-    { kind: "数学", badge: "体系数学1 代数", title: "第1章 正の数と負の数", href: "taikei_math_1_dai1sho_prototype.html", note: "4節 × レベル1〜3 / 自動出題" },
+    { kind: "数学", badge: "数学 1・2巻", title: "数学トレーナー（抜け漏れチェック）", href: "数学トレーナー.html", note: "1節3問の確認テスト・OK／要復習・学習順を切りかえ" },
 
     // ---- しまったアプリ（ホームに出さない。ファイルと記録はそのまま残っている）----
     // また出したいときは、その行の「hidden: true, 」を消すだけ。
+    { hidden: true, kind: "数学", badge: "体系数学1 代数", title: "第1章 正の数と負の数（試作）", href: "taikei_math_1_dai1sho_prototype.html", note: "数学トレーナーに引き継いだ試作（2026-12-11 しまった）" },
     { hidden: true, kind: "暗記（どの教科でも）", badge: "社会 中2歴史", title: "中2歴史 No.13・14 穴埋め＆弱点自動計測", href: "中2歴史_No13_14_完全穴埋め＆弱点自動計測.html", note: "No.13 十字軍・No.14 百年戦争 / 全19問" },
     { hidden: true, kind: "英語", badge: "New Treasure 単語・精読", title: "NT-Master L10：20分英語トレーナー", href: "nt_master_l10_20_fixed.html", note: "98語・36文 / Read：バイオミミクリー" },
     { hidden: true, kind: "英語", badge: "New Treasure 単語・精読", title: "NT-Master L11：20分英語トレーナー", href: "nt_master_l11_20_fixed.html", note: "67語・22文 / Read：黄金比の不思議" },

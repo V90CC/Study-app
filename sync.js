@@ -1,5 +1,7 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.3.1  2026-12-10
+// Study Hub 同期（sync.js）v1.4.0  2026-12-11
+//  v1.4.0：数学トレーナー（数学トレーナー.html）の記録も同期する（節ごとの OK／要復習・練習のレベル・学習時間・設定）。
+//          保存キーは「tsubasa-math:v1:*」。ほかのアプリの合わせ方・保存キーは変えていない
 //  v1.3.1：取り込み待ちをホームに大きなボタンで出す（アプリごと）。押すとそのアプリが開き、すぐ取り込みの確認画面へ
 //  v1.3.0：取り込み用フォルダ。ドライブの「取り込み（Aki用／息子用）」に教材パックの JSON を置くと、
 //          アプリを開いたときに「📥 取り込む」が出て、いつもの取り込み画面（重複の確認つき）で入れられる
@@ -23,13 +25,13 @@
 //    「tsubasa-common:v1:studytime:anaume-others」（v1.2.0 からは空にするだけ）、IndexedDB「tsubasa-sync」だけ。
 //  ・書きもどし（ほかの端末の分を端末に入れる）はホームでだけ行う。アプリの画面では送るだけ。
 //    そのアプリがほかのタブで開いているあいだは、そのアプリには書きもどさない。
-// 読みこみ方：ホームは core.js が読みこむ。土台・長文・穴埋めは <script src="sync.js" data-app="eigo|chobun|anaume">
+// 読みこみ方：ホームは core.js が読みこむ。土台・長文・穴埋め・数学は <script src="sync.js" data-app="eigo|chobun|anaume|math">
 // =========================================================================
 (function () {
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.3.1';
+  const VERSION = '1.4.0';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -38,6 +40,7 @@
   const ANAUME_OTHERS = CP + 'studytime:anaume-others';
   const ANAUME_COPY = CP + 'studytime:anaume';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', A = 'dokugaku-anaume:v1:';
+  const MA = 'tsubasa-math:v1:';   // v1.4.0 数学
   const ANA_DB = 'dokugaku-anaume-data';
   const ANA_KEYS = ['questions', 'stats', 'settings', 'sources', 'studylog'];                 // 同期で読む穴埋めのキー
   const ANA_ALL = ['questions', 'stats', 'settings', 'undo', 'sources', 'photobatch', 'studylog'];   // 穴埋めの全キー（初回の引っこし用）
@@ -49,9 +52,9 @@
   const BACKUP_LS = CP + 'sync:backup';
   const PUSH_DELAY = 30e3, PUSH_MIN_GAP = 90e3, ALIVE_MS = 60e3, HOME_RESYNC = 60e3;
   const TOMB_MS = 180 * 864e5;        // 消した印を残す日数
-  const APPS = ['eigo', 'chobun', 'anaume'];
+  const APPS = ['eigo', 'chobun', 'anaume', 'math'];
   // 端末ごとに残す設定（同期しない）
-  const DEVICE_LOCAL = { eigo: ['dayOffset', 'ttsRate', 'autoSpeak', 'startView'], chobun: ['dayOffset', 'lastBackup'], anaume: ['subjects', 'subjectsAt'], hub: ['extras'] };
+  const DEVICE_LOCAL = { eigo: ['dayOffset', 'ttsRate', 'autoSpeak', 'startView'], chobun: ['dayOffset', 'lastBackup'], anaume: ['subjects', 'subjectsAt'], math: ['tab'], hub: ['extras'] };
   const PHOTO = { all: '全部自動で受け取る', view: '見るときだけ受け取る', none: '受け取らない' };
 
   const me = document.currentScript;
@@ -236,6 +239,7 @@
   const LS_KEYS = {
     eigo: ['words', 'stats', 'sort', 'deck', 'grammar', 'history', 'settings', 'plan', 'passages'].map(k => E + k),
     chobun: ['passages', 'rec', 'unknown', 'wrong', 'history', 'settings', 'vocab', 'extra'].map(k => C + k),
+    math: ['sec', 'practice', 'history', 'settings'].map(k => MA + k),
     common: [CP + 'subjects', CP + 'hub']
   };
   async function readLocal(apps) {
@@ -480,6 +484,13 @@
         for (const [k, v] of Object.entries(win)) { if (k in pos) list[pos[k]] = clone(v); else list.push(clone(v)); }
         w[C + 'unknown'] = list; return new Set(Object.keys(win));
       } },
+    // 数学：節ごとの確認テストの結果（新しく解いた方）と、第1章の練習のレベル（解いた数が多い方）
+    { id: 'math.sec', shelf: 'me', app: 'math', key: MA + 'sec', score: r => [num(r && r.last), num(r && r.n)],
+      read(x) { const v = x.val[MA + 'sec']; if (v !== null && !obj(v)) return null; const out = {}; for (const [k, e] of Object.entries(v || {})) if (obj(e)) out[k] = e; return out; },
+      write(x, w, win) { return plainWrite(x, w, MA + 'sec', null, win); } },
+    { id: 'math.practice', shelf: 'me', app: 'math', key: MA + 'practice', score: r => [num(r && r.attempts), num(r && r.at)],
+      read(x) { const v = obj(x.val[MA + 'practice']); const out = {}; for (const [k, e] of Object.entries(obj(v && v.units) || {})) if (obj(e)) out[k] = e; return out; },
+      write(x, w, win) { return plainWrite(x, w, MA + 'practice', 'units', win, () => ({ v: 1, units: {} })); } },
     { id: 'an.stats', shelf: 'me', app: 'anaume', key: 'an:stats', score: r => [num(r && r.lastAt), num(r && r.attempts)],
       read(x) { const v = x.val['an:stats']; if (v !== null && !obj(v)) return null; return Object.assign({}, v || {}); },
       write(x, w, win) { return plainWrite(x, w, 'an:stats', null, win); } },
@@ -488,6 +499,7 @@
     settingsColl('eigo.settings', 'eigo', E + 'settings', DEVICE_LOCAL.eigo),
     settingsColl('chobun.settings', 'chobun', C + 'settings', DEVICE_LOCAL.chobun),
     settingsColl('an.settings', 'anaume', 'an:settings', DEVICE_LOCAL.anaume),
+    settingsColl('math.settings', 'math', MA + 'settings', DEVICE_LOCAL.math),
     settingsColl('hub.person', 'common', CP + 'hub', DEVICE_LOCAL.hub),
     single({ id: 'eigo.sortcfg', app: 'eigo', key: E + 'sort',
       get: x => { const d = obj(x.val[E + 'sort']); return d && (d.cfg || d.sel) ? tidy({ cfg: d.cfg, sel: d.sel }) : null; },
@@ -519,6 +531,7 @@
     { id: 'eigo.sortdays', app: 'eigo', key: E + 'sort', sub: 'days', nums: ['n', 'k', 'l', 'sec', 'extra'] },
     { id: 'eigo.deckdays', app: 'eigo', key: E + 'deck', sub: 'days', nums: ['sec', 'extra', 'n', 'ok', 'skim'] },
     { id: 'chobun.history', app: 'chobun', key: C + 'history', nums: ['t', 'r', 'q', 'qc'] },
+    { id: 'math.history', app: 'math', key: MA + 'history', nums: ['t', 'a', 'c'] },
     // 穴埋めの学習時間（本体の studylog に足す。v1.1 までの「anaume.time」は使わない）
     { id: 'an.log', app: 'anaume', key: 'an:studylog', sub: 'days', nums: ['t', 'n'], dyn: true }
   ];
@@ -863,8 +876,8 @@
   // 取り込みそのものは各アプリのいつもの取り込み画面（重複の確認つき）で行う。渡したら印をつけ、
   // 取り込む先のアプリ全部に渡したら、ドライブの「取り込み済み」フォルダへ移す（ほかの端末で二重に取り込まない）。
   // ---------------------------------------------------------------------
-  const APP_NAME = { eigo: '英語の土台', chobun: '英語の長文', anaume: '穴埋め' };
-  const APP_FILE = { eigo: '英語の土台トレーナー.html', chobun: '英語の長文トレーナー.html', anaume: 'じぶん穴埋めトレーナー.html' };
+  const APP_NAME = { eigo: '英語の土台', chobun: '英語の長文', anaume: '穴埋め', math: '数学' };
+  const APP_FILE = { eigo: '英語の土台トレーナー.html', chobun: '英語の長文トレーナー.html', anaume: 'じぶん穴埋めトレーナー.html', math: '数学トレーナー.html' };
   const inboxKey = c => 'inbox:' + fnv(c.url || '') + ':' + c.prof;
   /** ファイルの中身から、取り込む先のアプリを見分ける。{ apps:[...], what } か { error } */
   function classify(text) {
@@ -1246,7 +1259,7 @@
   // アプリの画面（土台・長文・穴埋め）：変わったら少し待って送る。書きもどしはしない
   // ---------------------------------------------------------------------
   let dirty = false, timer = null, lastPush = 0, changeSeq = 0;
-  const WATCH = { eigo: E, chobun: C }[APP];
+  const WATCH = { eigo: E, chobun: C, math: MA }[APP];
   const IGNORE = /:(undo|autobackup|__test|storage|photobatch)$/;
   function schedule(ms) { clearTimeout(timer); timer = setTimeout(pushNow, ms); }
   function touch(key) {      // 穴埋めは IndexedDB に保存するので、穴埋めの保存から直接呼んでもらう

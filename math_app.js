@@ -1,4 +1,4 @@
-/* math_app.js  v2.1.0  (2026-12-11)
+/* math_app.js  v2.2.0  (2026-12-12)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
@@ -11,16 +11,21 @@
  *      testrange … テストモードで選んだ試験範囲 { v:1, ids:[節ID…], at }（v2.1 で追加。この端末だけ：同期・書き出しには入れない）
  *  ・v2.1：図（問題の数から作る）・💡ヒント（答える前に見られる。使っても判定は同じ）・📖解説（考え方と途中式。まちがえたら自動で開く）
  *          ・📝テストモード（試験範囲の節をまとめて選んで混ぜて出題。まちがえたら数字を変えた同じ型を2回まで。判定は1回目の答えだけ）
+ *  ・v2.2：体系数学3巻（数式・関数編・論理・確率編）を追加。学習指導要領の順のタブは 数Ⅰ・A／数Ⅱ・B に分けた。
+ *          ・要復習になった3巻の節は、結果の画面に「前にもどって確かめる」節（math_units.js の prereq）を出す。
+ *          ・✍️ 証明を書く（math_proof.js）：答案を書いて AI 採点の文をコピー → 返事を貼ると点数を読む。自分で採点もできる。
+ *            点は sec[節ID].pf = { 問題ID: [点, 満点, 時刻, 'ai'|'self', 最高点] } に入れる（同期される）。OK／要復習の判定には使わない。
+ *            書きかけの答案は proofdraft（この端末だけ：同期・書き出しには入れない）。
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
-  const ME = window.MathEngine, MU = window.MATH_UNITS;
-  const APP_VERSION = '2.1.0';
+  const ME = window.MathEngine, MU = window.MATH_UNITS, PF = window.MathProof || null;
+  const APP_VERSION = '2.2.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
-  const BOOKS_NOW = ['1A', '1G', '2A', '2G'];
+  const BOOKS_NOW = ['1A', '1G', '2A', '2G', '3F', '3L'];
   const INTERVALS = [1, 4, 14];     // 復習の間隔（日）：まちがえた次の日 → 4日後 → 14日後 → 合格したら終わり
   const CHECK_N = 3, MORE_N = 5;
   const RETRY_MAX = 2;              // テストモード：まちがえたとき、数字を変えた同じ型を出す回数
@@ -98,8 +103,8 @@
   // ---------------------------------------------------------------- 単元
   const UNITS = MU.units.filter(u => BOOKS_NOW.includes(u.book));
   const BYID = Object.fromEntries(UNITS.map(u => [u.id, u]));
-  const BOOK_SHORT = { '1A': '1巻 代数', '1G': '1巻 幾何', '2A': '2巻 代数', '2G': '2巻 幾何' };
-  const GRADE_TABS = [['中1', ['中1']], ['中2', ['中2']], ['中3', ['中3']], ['高校', ['数Ⅰ', '数A']]];
+  const BOOK_SHORT = { '1A': '1巻 代数', '1G': '1巻 幾何', '2A': '2巻 代数', '2G': '2巻 幾何', '3F': '3巻 数式・関数', '3L': '3巻 論理・確率' };
+  const GRADE_TABS = [['中1', ['中1']], ['中2', ['中2']], ['中3', ['中3']], ['数Ⅰ・A', ['数Ⅰ', '数A']], ['数Ⅱ・B', ['数Ⅱ', '数B', '範囲外']]];   // 範囲外：指導要領にない節（3巻の「いろいろな方程式」）
   const chNo = u => String(u.chapter).replace(/[^0-9]/g, '');
   const label = u => `${chNo(u)}-${u.no} ${u.title}`;
   function ordered(order) { return UNITS.slice().sort((a, b) => order === 'shido' ? (a.shido_order - b.shido_order) || (a.taikei_order - b.taikei_order) : a.taikei_order - b.taikei_order); }
@@ -141,11 +146,12 @@
       const s = statusOf(u.id, sec), r = obj(sec[u.id]);
       const sub = s === 'out' ? esc(ME.OUT[u.id]) : r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, todayKey()) ? '・<b class="due">きょう復習</b>' : r.due ? `・つぎは ${r.due.slice(5).replace('-', '/')}` : ''}` : '';
       rows += `<button class="srow ${s}" data-sec="${u.id}">${chip(s)}<span class="grow"><span class="stitle">${esc(label(u))}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span><span class="go">${s === 'out' ? '' : '›'}</span></button>`;
+      if (PF && PF.has(u.id)) rows += `<button class="prow" data-proof="${u.id}">✍️ 証明を書く（AI採点）<span class="sub">　${esc(proofSummary(u.id, r))}</span></button>`;
     }
     const pct = target ? Math.round(counts.ok / target * 100) : 0;
     $app.innerHTML = `
     <div class="topbar"><a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
-      <div class="grow"><h1>📐 数学トレーナー</h1><div class="sub">1・2巻の抜け漏れチェック　1節3問・すぐ終わる</div></div>
+      <div class="grow"><h1>📐 数学トレーナー</h1><div class="sub">1〜3巻の抜け漏れチェック　1節3問・すぐ終わる</div></div>
       <button class="btn ghost" id="toData" title="記録の書き出し・読み込み">💾</button></div>
     <div class="card">
       <div class="row counts"><span>${chip('ok')} ${counts.ok}</span><span>${chip('review')} ${counts.review}</span><span>${chip('todo')} ${counts.todo}</span><span class="sub">対象外 ${counts.out}</span><span class="grow"></span><b class="mono">${pct}%</b></div>
@@ -162,10 +168,11 @@
     </div>
     <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' ? t : BOOK_SHORT[t])}</button>`).join('')}</div>
     <div class="list">${rows || '<div class="sub">この中に節はありません</div>'}</div>
-    <p class="sub foot">3巻はこれから（証明・記述は AI 採点で追加する予定）。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
+    <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
     $app.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { updateSettings(s => Object.assign(s, { order: b.dataset.order })); viewHome(); });
     $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { updateSettings(s => { const tb = obj(s.tab) || {}; tb[order] = b.dataset.tab; s.tab = tb; return s; }); viewHome(); });
     $app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; if (ME.isOut(id)) { toast('この節は対象外：' + ME.OUT[id]); return; } startCheck([id], 'check'); });
+    $app.querySelectorAll('[data-proof]').forEach(b => b.onclick = () => viewProofList(b.dataset.proof));
     const g1 = document.getElementById('goReview'); if (g1) g1.onclick = () => startCheck(due.slice(0, 5).map(u => u.id), 'review');
     const g2 = document.getElementById('goNext'); if (g2) g2.onclick = () => startCheck([nxt.id], 'check');
     document.getElementById('toData').onclick = viewData;
@@ -380,6 +387,8 @@
       <div class="card">${rows}
         ${S.hints ? `<div class="sub" style="margin-top:6px">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
         ${S.results.some(r => r.due) ? `<div class="sub" style="margin-top:6px">つぎの確認：${[...new Set(S.results.filter(r => r.due).map(r => r.due.slice(5).replace('-', '/')))].join('・')}</div>` : ''}</div>
+      ${prereqCard(S.results.filter(r => r.okN < r.total).map(r => r.id), sec)}
+      ${PF && PF.has(lastId) && mode !== 'review' ? `<div class="card"><button class="btn blue wide" id="rProof">✍️ この節の証明を書いて AI 採点（${PF.ITEMS[lastId].length}題）</button></div>` : ''}
       <div class="actions">
         ${mode !== 'review' && nxt ? `<button class="btn pri wide" id="rNext">▶ つぎの節：${esc(label(nxt))}</button>` : ''}
         ${mode !== 'review' ? `<button class="btn blue wide" id="rMore">✏️ この節をもっと練習（${MORE_N}問）</button>` : ''}
@@ -387,7 +396,131 @@
       </div>`;
     const a = document.getElementById('rNext'); if (a) a.onclick = () => startCheck([nxt.id], 'check');
     const b = document.getElementById('rMore'); if (b) b.onclick = () => startCheck([lastId], 'more');
+    const c = document.getElementById('rProof'); if (c) c.onclick = () => viewProofList(lastId);
+    bindPrereq();
     document.getElementById('rHome').onclick = viewHome;
+  }
+
+  // ---------------------------------------------------------------- 🧭 前にもどって確かめる（prereq）
+  // まちがえた節の「前に分かっていたい節」を出す。prereq があるのは3巻の節だけ。
+  function prereqList(ids) {
+    const wrong = new Set(ids), out = [];
+    for (const id of ids) for (const p of ((BYID[id] && BYID[id].prereq) || [])) {
+      if (!BYID[p] || ME.isOut(p) || wrong.has(p) || out.some(x => x.id === p)) continue;
+      out.push({ id: p, from: id });
+    }
+    return out.slice(0, 6);
+  }
+  function prereqCard(ids, sec) {
+    const list = prereqList(ids);
+    if (!list.length) return '';
+    const rows = list.map(x => { const u = BYID[x.id], s = statusOf(x.id, sec); return `<button class="srow ${s}" data-pre="${x.id}">${chip(s)}<span class="grow"><span class="stitle">${esc(label(u))}</span><span class="sub">${esc(BOOK_SHORT[u.book])}　「${esc(BYID[x.from].title)}」の土台</span></span><span class="go">›</span></button>`; }).join('');
+    return `<div class="card"><h2>🧭 前にもどって確かめる</h2><div class="sub">まちがえた節の土台になる節です。あやふやなら、先にこっちを3問だけ。</div>${rows}
+      ${list.length > 1 ? `<button class="btn ghost wide" id="preAll" data-ids="${list.map(x => x.id).join(',')}" style="margin-top:6px">まとめて確かめる（${list.length}節）</button>` : ''}</div>`;
+  }
+  function bindPrereq() {
+    $app.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => startCheck([b.dataset.pre], 'check'));
+    const a = document.getElementById('preAll'); if (a) a.onclick = () => startCheck(a.dataset.ids.split(','), 'check');
+  }
+
+  // ---------------------------------------------------------------- ✍️ 証明を書く（AI 採点）
+  // 点数は sec[節ID].pf に記録するだけ。OK／要復習は確認テスト（数で答える問題）だけで決める。
+  function readDraft() { const d = obj(LS.get('proofdraft')) || {}; return { v: 1, items: obj(d.items) || {} }; }
+  function saveDraft(itemId, text) { const d = readDraft(); d.items[itemId] = { t: String(text).slice(0, 4000), at: Date.now() }; LS.set('proofdraft', d); }
+  function proofRec(r, itemId) { const pf = r && obj(r.pf); const a = pf && Array.isArray(pf[itemId]) ? pf[itemId] : null; return a ? { score: Number(a[0]) || 0, max: Number(a[1]) || 0, at: Number(a[2]) || 0, via: a[3] === 'ai' ? 'ai' : 'self', best: Math.max(Number(a[4]) || 0, Number(a[0]) || 0) } : null; }
+  function proofSummary(id, r) {
+    const items = PF.ITEMS[id] || [];
+    const done = items.map(it => proofRec(r, it.id)).filter(Boolean);
+    if (!done.length) return `${items.length}題`;
+    const best = done.reduce((a, x) => a + x.best, 0), max = done.reduce((a, x) => a + x.max, 0);
+    return `${items.length}題中 ${done.length}題に記録・最高 ${best}/${max}点`;
+  }
+  function viewProofList(id) {
+    S = null; document.body.dataset.view = 'proof';
+    const u = BYID[id], r = obj(readSec()[id]);
+    const rows = (PF.ITEMS[id] || []).map(it => {
+      const pr = proofRec(r, it.id);
+      return `<button class="srow ${pr ? (pr.best >= pr.max ? 'ok' : 'review') : 'todo'}" data-pitem="${it.id}"><span class="grow"><span class="stitle">✍️ ${esc(it.title)}</span><span class="sub">${pr ? `前回 ${pr.score}/${pr.max}点（${pr.via === 'ai' ? 'AI採点' : '自分で採点'}・${new Date(pr.at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）・最高 ${pr.best}点` : 'まだ'}</span></span><span class="go">›</span></button>`;
+    }).join('');
+    $app.innerHTML = `
+      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><h1>✍️ 証明を書く</h1><div class="sub">${esc(BOOK_SHORT[u.book])}　${esc(label(u))}</div></div></div>
+      <div class="card"><div class="sub">ここに打っても、ノートに書いて写してもOK。書いたら「AI採点の文をコピー」して Claude に貼って送ると、採点基準どおりに採点してくれます。返事を貼りもどすと点数を記録します。AI を使わずに、模範解答を見て自分で採点することもできます。<br>この点数は記録だけで、OK／要復習の判定は確認テストで決まります。</div></div>
+      <div class="list">${rows}</div>`;
+    document.getElementById('back').onclick = viewHome;
+    $app.querySelectorAll('[data-pitem]').forEach(b => b.onclick = () => viewProof(id, b.dataset.pitem));
+  }
+  const INS = ['²', '³', '√', '≧', '≦', '≠', '−', '×', '÷', '（', '）', '/'];
+  function viewProof(id, itemId) {
+    const it = PF.BYITEM[itemId]; if (!it) { viewProofList(id); return; }
+    S = null; document.body.dataset.view = 'proof';
+    const openedAt = Date.now(), max = PF.maxScore(it), pts = PF.parsePoints(it.points);
+    const draft = (readDraft().items[itemId] || {}).t || '';
+    $app.innerHTML = `
+      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><div class="sub">✍️ 証明（${max}点満点）</div><h1>${esc(it.title)}</h1></div></div>
+      <div class="card qcard"><div class="stem">${esc(it.q)}</div></div>
+      <div class="card"><h2>1. 証明を書く</h2>
+        <textarea id="pAns" class="ptext" rows="9" placeholder="例）この命題の対偶「…」を証明する。&#10;n = 2k + 1（k は整数）とおくと…">${esc(draft)}</textarea>
+        <div class="row ins">${INS.map(c => `<button class="key small" data-ins="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+        <div class="sub">書いたものはこの端末に自動で残ります（ほかのアプリに切りかえても消えません）。</div></div>
+      <div class="card"><h2>2. AI で採点</h2>
+        <button class="btn pri wide" id="pCopy">📋 AI採点の文をコピー</button>
+        <div class="sub" style="margin:6px 0">Claude のアプリに貼りつけて送ってね。問題・採点基準・あなたの答案が入っています。</div>
+        <details id="pDet"><summary class="sub">コピーできないときは、ここの文を長押ししてコピー</summary><textarea id="pPrompt" class="ptext" rows="6" readonly></textarea></details>
+        <textarea id="pReply" class="ptext" rows="5" placeholder="AI の返事をここに貼りつける（「合計：○点／${max}点」の行があれば読みとれます）"></textarea>
+        <button class="btn blue wide" id="pRead">点数を読みとって記録</button></div>
+      <div class="card"><h2>AI を使わないとき</h2>
+        <button class="btn ghost wide" id="pSelf">📖 模範解答を見て自分で採点</button>
+        <div id="pSelfBox" class="hidden">
+          <div class="expl"><div class="sth">模範解答</div>${it.model.map(t => `<div class="st">${esc(t)}</div>`).join('')}</div>
+          <div class="sth" style="margin-top:8px">採点基準（できたものにチェック）</div>
+          ${pts.map((p, i) => `<label class="pchk"><input type="checkbox" data-pt="${i}"> <span class="grow">${esc(p.text)}</span><b class="mono">${p.pt}点</b></label>`).join('')}
+          <button class="btn blue wide" id="pSelfRec">この点で記録（<span id="pSelfSum">0</span>/${max}点）</button>
+        </div></div>
+      <div id="pRes"></div>`;
+    const ans = document.getElementById('pAns');
+    ans.oninput = () => saveDraft(itemId, ans.value);
+    $app.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => {
+      const c = b.dataset.ins, a = ans.selectionStart != null ? ans.selectionStart : ans.value.length, z = ans.selectionEnd != null ? ans.selectionEnd : a;
+      ans.value = ans.value.slice(0, a) + c + ans.value.slice(z); ans.focus(); try { ans.setSelectionRange(a + c.length, a + c.length); } catch (e) { /* */ } saveDraft(itemId, ans.value);
+    });
+    document.getElementById('back').onclick = () => viewProofList(id);
+    document.getElementById('pCopy').onclick = async () => {
+      if (!ans.value.trim()) { toast('先に証明を書いてね'); ans.focus(); return; }
+      saveDraft(itemId, ans.value);
+      const text = PF.buildPrompt(it, ans.value), box = document.getElementById('pPrompt');
+      box.value = text;
+      let ok = false;
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); ok = true; } } catch (e) { ok = false; }
+      if (!ok) { document.getElementById('pDet').open = true; box.focus(); box.select(); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } }
+      toast(ok ? 'コピーしました。Claude に貼りつけて送ってね' : 'コピーできませんでした。下の文を長押ししてコピーしてね');
+    };
+    document.getElementById('pRead').onclick = () => {
+      const res = PF.parseScore(document.getElementById('pReply').value, it);
+      if (!res) { toast('「合計：○点／' + max + '点」の行が見つかりませんでした'); return; }
+      recordProof(id, it, res.score, res.max, 'ai', openedAt);
+    };
+    document.getElementById('pSelf').onclick = () => { document.getElementById('pSelfBox').classList.remove('hidden'); document.getElementById('pSelf').classList.add('hidden'); };
+    const sum = () => pts.reduce((a, p, i) => a + ($app.querySelector(`[data-pt="${i}"]`).checked ? p.pt : 0), 0);
+    $app.querySelectorAll('[data-pt]').forEach(c => c.onchange = () => { document.getElementById('pSelfSum').textContent = sum(); });
+    document.getElementById('pSelfRec').onclick = () => recordProof(id, it, sum(), max, 'self', openedAt);
+  }
+  function recordProof(id, it, score, max, via, openedAt) {
+    const before = proofRec(obj(readSec()[id]), it.id);
+    updateSec(id, r => {
+      const pf = Object.assign({}, obj(r.pf) || {}); const prev = proofRec(r, it.id);
+      pf[it.id] = [score, max, Date.now(), via, Math.max(prev ? prev.best : 0, score)];
+      r.pf = pf; r.last = Date.now(); return r;
+    });
+    addHistory(Math.min(1800, (Date.now() - openedAt) / 1000), 0, 0);
+    const list = PF.ITEMS[id] || [], i = list.findIndex(x => x.id === it.id), nx = list[i + 1];
+    const msg = score >= max ? pick(['満点！ 証明マスター！', 'パーフェクト！ かいしんの いちげき！']) : score * 2 >= max ? 'いい線いってる！ 直すところを見て、もう一度書くともっと上がるよ' : 'だいじょうぶ。模範解答の流れをまねして、もう一度書いてみよう';
+    const best = Math.max(before ? before.best : 0, score);
+    document.getElementById('pRes').innerHTML = `<div class="card center"><div class="big">${score >= max ? '🎉' : '✍️'} ${score} / ${max}点</div><div class="msg">${msg}</div>
+      <div class="sub">${via === 'ai' ? 'AI採点' : '自分で採点'}で記録しました（この問題の最高 ${best}点）</div>
+      <div class="actions">${nx ? `<button class="btn pri wide" id="pNext">▶ つぎの証明：${esc(nx.title)}</button>` : ''}<button class="btn ghost wide" id="pList">証明の一覧へ</button></div></div>`;
+    const a = document.getElementById('pNext'); if (a) a.onclick = () => viewProof(id, nx.id);
+    document.getElementById('pList').onclick = () => viewProofList(id);
+    document.getElementById('pRes').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   // ---------------------------------------------------------------- 📝 テストモード（試験範囲をまとめて）
@@ -472,6 +605,7 @@
         ${S.hints ? `<div class="sub">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
       </div>
       ${wrong.length ? `<div class="card"><h2>要復習になった節（${wrong.length}）</h2><div class="sub">あしたの「きょうの復習」にも出ます。</div>${wrong.map(r => `<div class="res"><span>${chip('review')} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('')}</div>` : ''}
+      ${prereqCard(wrong.map(r => r.id), readSec())}
       <div class="card"><h2>節ごとの結果</h2>${rows}</div>
       <div class="actions">
         ${wrong.length ? `<button class="btn pri wide" id="tWrong">🔁 まちがえた節だけもう一度（${wrong.length}節）</button>` : ''}
@@ -483,6 +617,7 @@
     const a = document.getElementById('tWrong'); if (a) a.onclick = () => startTest(wids);
     document.getElementById('tAgain').onclick = () => startTest(ids);
     document.getElementById('tRange').onclick = () => viewTestSetup();
+    bindPrereq();
     document.getElementById('tHome').onclick = viewHome;
   }
 
@@ -571,7 +706,7 @@
   // ---------------------------------------------------------------- はじめ
   window.MathApp = { version: APP_VERSION, migrate, judge, mergeData, todayKey, addDays, readSec, statusOf, dueList, nextTodo, ordered, viewHome,
     readTestRange, writeTestRange,
-    _t: { startCheck, answer, next, press, submitInput, viewResult, viewData, showHint, retry, viewTestSetup, toggleRange, startTest, hintHTML, explainHTML, get S() { return S; } } };   // _t は検算テスト用
+    _t: { startCheck, answer, next, press, submitInput, viewResult, viewData, showHint, retry, viewTestSetup, toggleRange, startTest, hintHTML, explainHTML, prereqList, viewProofList, viewProof, recordProof, proofRec, readDraft, get S() { return S; } } };   // _t は検算テスト用
   if (!ME || !MU) { $app.innerHTML = '<div class="card">math_engine.js と math_units.js が同じフォルダに必要です。</div>'; return; }
   try { migrate(); } catch (e) { console.error(e); }
   try { if (window.TsubasaCommon) window.TsubasaCommon.markOpened('数学トレーナー'); } catch (e) { /* 記録できなくても動く */ }

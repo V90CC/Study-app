@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>数学トレーナー（抜け漏れチェック）</title>
-<!-- 数学トレーナー v2.1.0（2026-12-11）。必要なファイル：math_units.js・math_engine.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<!-- 数学トレーナー v2.2.0（2026-12-12）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -126,11 +126,18 @@ svg text{font-family:inherit}
 .trow.out{opacity:.5;cursor:default}
 .tch input,.trow input{width:20px;height:20px;accent-color:#f59e0b;flex:none}
 @media (max-width:420px){.choices{grid-template-columns:1fr}.expr{font-size:22px}}
+.prow{display:block;width:calc(100% - 18px);margin:-2px 0 8px 18px;text-align:left;background:transparent;border:1px dashed var(--line);border-radius:10px;padding:7px 10px;color:var(--blue);font-weight:800;font-size:13px;font-family:inherit;cursor:pointer}
+.ptext{width:100%;box-sizing:border-box;background:#0b1222;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;margin:6px 0;resize:vertical}
+.ptext:focus{outline:none;border-color:var(--amber)}
+.ins{gap:5px;margin:2px 0 6px}.key.small{padding:7px 0;min-width:40px;font-size:16px;border-radius:9px;cursor:pointer}
+.pchk{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.pchk input{margin-top:4px}
+details summary{cursor:pointer;margin:4px 0}
 </style>
 </head>
 <body data-view="home">
 <noscript><div style="padding:14px;background:#fee2e2;color:#7f1d1d">このファイルはパソコンやスマホのブラウザ（Chrome・Edge・Safari）で開いてください。</div></noscript>
-<div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、math_units.js・math_engine.js・math_app.js が同じフォルダにあるか確かめてください）</div></div>
+<div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、math_units.js・math_engine.js・math_proof.js・math_app.js が同じフォルダにあるか確かめてください）</div></div>
 <div id="toast" class="toast hidden"></div>
 <script src="sync.js" data-app="math"></script>
 <script>
@@ -160,6 +167,7 @@ const TsubasaCommon = (() => {
 </script>
 <script src="math_units.js"></script>
 <script src="math_engine.js"></script>
+<script src="math_proof.js"></script>
 <script src="math_app.js"></script>
 </body>
 </html>

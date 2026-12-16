@@ -37,7 +37,7 @@ window.CATALOG = {
     { kind: "英語", badge: "英語の土台", title: "英語の土台トレーナー（単語・文法）", href: "英語の土台トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
     { kind: "英語", badge: "英語の長文", title: "英語の長文トレーナー（本文・スラッシュ・精読）", href: "英語の長文トレーナー.html", note: "Stage 3 は stage3 フォルダのパックを取り込む" },
     { kind: "英語", badge: "New Treasure 文法", title: "NEW TREASURE 文法総点検クエスト", href: "nt-grammar.html", note: "STAGE 1〜4 / 文法 303問" },
-    { kind: "数学", badge: "数学 1〜3巻", title: "数学トレーナー（抜け漏れチェック）", href: "数学トレーナー.html", note: "1節3問の確認テスト・OK／要復習・学習順を切りかえ・証明のAI採点" },
+    { kind: "数学", badge: "数学 1〜5巻", title: "数学トレーナー（抜け漏れチェック）", href: "数学トレーナー.html", note: "1節3問の確認テスト・OK／要復習・学習順を切りかえ・証明のAI採点" },
 
     // ---- しまったアプリ（ホームに出さない。ファイルと記録はそのまま残っている）----
     // また出したいときは、その行の「hidden: true, 」を消すだけ。

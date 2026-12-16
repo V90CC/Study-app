@@ -763,7 +763,7 @@ const TsubasaCommon = (() => {
 // じぶん穴埋めトレーナー  Created by dokugaku_labo
 // 単一HTML・外部通信なし。保存はこのブラウザの中だけ（v1.18.0 から IndexedDB。使えないときは localStorage）。
 // =========================================================================
-const APP_VERSION = '1.25.0'; // v1.25.0：英語の問題を読み上げる（tts.js。答え合わせのあと答えの入った英文・赤シートで全部めくったとき・英語の用語カード。保存キー・形式は変更なし） ／ v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.26.0'; // v1.26.0：日をあけた復習（📅 きょうの復習・📝 小テスト。ホームの ⚙「新しい機能」でオンにしたときだけ見える。記録に due・iv を足すだけで、ほかの保存キー・形式は変更なし） ／ v1.25.0： v1.25.0：英語の問題を読み上げる（tts.js。答え合わせのあと答えの入った英文・赤シートで全部めくったとき・英語の用語カード。保存キー・形式は変更なし） ／ v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const DATA_FORMAT = 'dokugaku-anaume';
 const BACKUP_FORMAT = 'dokugaku-anaume-backup';
 const STORE_PREFIX = 'dokugaku-anaume:v1:';
@@ -1364,7 +1364,10 @@ function sanitizeStat(s) {
     // v1.18.0：見て理解で答えた回数（looks）・暗記でプリントを見て答えた回数（peeks）・直近が「見て答えた」（lastPeek）。0 のときは保存しない
     ...(num(o.looks, 1e6) >= 1 ? { looks: Math.floor(num(o.looks, 1e6)) } : {}),
     ...(num(o.peeks, 1e6) >= 1 ? { peeks: Math.floor(num(o.peeks, 1e6)) } : {}),
-    ...(o.lastPeek === true ? { lastPeek: true } : {})
+    ...(o.lastPeek === true ? { lastPeek: true } : {}),
+    // v1.26.0：日をあけた復習（つぎに復習する日・間隔の段）。iv が無いのは v1.25.0 までの記録
+    ...(typeof o.due === 'string' && (o.due === '' || /^\d{4}-\d{2}-\d{2}$/.test(o.due)) ? { due: o.due } : {}),
+    ...(typeof o.iv === 'number' && isFinite(o.iv) && o.iv >= 0 ? { iv: Math.min(Math.floor(o.iv), 20) } : {})
   };
 }
 
@@ -1443,7 +1446,7 @@ function loadAll() {
     if (['en', 'term', 'free', 'card'].includes(s.promptType)) state.settings.promptType = s.promptType; // v1.8.0 で追加（旧データに無くても 'en' のまま）
     if (Array.isArray(s.sets)) state.settings.sets = s.sets.filter(x => typeof x === 'string').slice(0, 5000); // v1.9.0 で上限を500→5000（単元が増えても選択が切れないように）
     else if (typeof s.set === 'string' && s.set !== 'ALL') state.settings.sets = [s.set]; // 旧版（1つだけ選ぶ形式）からの引き継ぎ
-    if (['ALL', 'WEAK_SORT', 'WRONG_LAST', 'UNMASTERED', 'UNTRIED', 'RANDOM'].includes(s.status)) state.settings.status = s.status;
+    if (['ALL', 'WEAK_SORT', 'WRONG_LAST', 'UNMASTERED', 'UNTRIED', 'RANDOM', 'DUE'].includes(s.status)) state.settings.status = s.status;
     if (['look', 'recall'].includes(s.figMode)) state.settings.figMode = s.figMode; // v1.18.0（旧データに無ければ look）
     if (['photo', 'add'].includes(s.makeView)) state.settings.makeView = s.makeView; // v1.18.1（旧データに無ければ photo）
     if (Array.isArray(s.subjects)) state.settings.subjects = s.subjects; // v1.20.0（無ければ boot で時間割の教科リスト）
@@ -1461,7 +1464,7 @@ function reportCorrupt(what, raw) {
 }
 
 function saveQuestions() { return Store.setJSON(KEYS.questions, state.questions); }
-function saveStats() { return Store.setJSON(KEYS.stats, state.stats); }
+function saveStats() { const r = Store.setJSON(KEYS.stats, state.stats); Review.writeSummary(); return r; } // v1.26.0：ホームに出す復習の数も書く
 function saveSettings() { try { CommonShare.beforeSaveSettings(); } catch (e) { /* 共有に書けなくても保存は続ける */ } Store.setJSON(KEYS.settings, state.settings); }
 
 /** 大きな変更の前に「直前の状態」を控える */
@@ -1572,10 +1575,19 @@ function buildList(keepCurrent) {
   state.settings.sets = state.settings.sets.filter(n => names.includes(n)); // 消えた単元は外す
   if (state.settings.sets.length === names.length) state.settings.sets = [];
   renderRangeButton();
+  Review.syncOption(); // v1.26.0
+  if (state.settings.status === 'DUE' && !Review.on()) state.settings.status = 'ALL';
   $('filterStatus').value = state.settings.status;
+  if (Review.active()) { // v1.26.0：小テストのあいだは問題の並びを変えない
+    state.list = Review.testList().slice();
+    const f = currentId ? state.list.findIndex(q => q.id === currentId) : -1;
+    state.index = f >= 0 ? f : Math.min(state.index, Math.max(state.list.length - 1, 0));
+    return;
+  }
   const chosen = new Set(state.settings.sets);
   let list = state.questions.filter(q => !chosen.size || chosen.has(q.set));
   switch (state.settings.status) {
+    case 'DUE': list = Review.dueList(list); break; // v1.26.0
     case 'UNMASTERED': list = list.filter(q => peekStat(q.id).streak < MASTER_STREAK); break;
     case 'UNTRIED': list = list.filter(q => peekStat(q.id).attempts === 0); break;
     case 'WRONG_LAST': list = list.filter(q => peekStat(q.id).lastResult === false); break;
@@ -1698,6 +1710,7 @@ function applyRange() {
   panel.hidden = true;
   $('btnRange').setAttribute('aria-expanded', 'false');
   state.settings.sets = picked;
+  Review.cancelTest(); // v1.26.0
   saveSettings();
   buildList();
   renderQuestion();
@@ -1707,6 +1720,7 @@ function currentQuestion() { return state.list[state.index] || null; }
 
 function go(delta) {
   if (!state.list.length) return;
+  if (delta === 1 && Review.interceptNext()) return; // v1.26.0：小テストの結果
   if (delta === 1 && Cards.interceptNext()) return; // v1.22.0：用語カードの「まとめ」（× だけもう一度）
   state.index = (state.index + delta + state.list.length) % state.list.length;
   renderQuestion();
@@ -1748,6 +1762,7 @@ function record(q, ok, timed) {
   StudyLog.answered(q); // v1.19.0：学習時間の「答えた数」
   const kind = PhotoQ.recordKind(q); // v1.18.0：normal / look（見て理解＝練習）/ peek（暗記でプリントを見た＝△）
   state.lastRecord = { id: q.id, before: Object.assign({}, s), kind };
+  Review.onRecord(q, kind === 'normal' && ok); // v1.26.0：小テストは最初の答えだけ
   state.recordNote = PhotoQ.noteFor(kind);
   if (state.recordNote && state.settings.mode === 'sheet') toast(state.recordNote);
   const el = elapsedMs();
@@ -1763,6 +1778,7 @@ function record(q, ok, timed) {
   s.lastResult = ok;
   s.lastAt = Date.now();
   if (ok) { s.correct += 1; s.streak += 1; } else { s.streak = 0; }
+  Review.schedule(s, ok); // v1.26.0：つぎに復習する日
   state.answered = true;
   saveStats();
   updateDashboard();
@@ -1782,8 +1798,10 @@ function overrideCorrect() {
   }
   const s = getStat(q.id);
   const before = state.lastRecord.before;
+  delete s.due; delete s.iv; // v1.26.0：答える前の予定にもどしてから、正解として決め直す
   Object.assign(s, before);
   s.attempts += 1; s.correct += 1; s.streak += 1; s.lastResult = true; s.lastAt = Date.now();
+  Review.schedule(s, true); Review.onOverride(q);
   s.totalTimeMs = before.totalTimeMs; s.timedAttempts = before.timedAttempts;
   state.lastRecord = null;
   saveStats(); updateDashboard();
@@ -1832,7 +1850,8 @@ function renderQuestion() {
     panel.appendChild(h('div', { class: 'empty-state' },
       h('div', { class: 'big' }, allMastered ? '🎉 この範囲はすべて定着済みです！' :
         state.settings.status === 'WRONG_LAST' ? '🎉 前回まちがえた問題はありません！' :
-        state.settings.status === 'UNTRIED' ? '🎉 未着手の問題はありません！' : '該当する問題がありません'),
+        state.settings.status === 'UNTRIED' ? '🎉 未着手の問題はありません！' :
+        state.settings.status === 'DUE' ? '🎉 きょうの復習はおわり！' : '該当する問題がありません'),
       h('div', null, '出題の条件を変えてみてください。'),
       h('div', { class: 'control-group' },
         h('button', { type: 'button', class: 'btn primary', onclick: () => { state.settings.status = 'ALL'; saveSettings(); buildList(); renderQuestion(); } }, 'すべての問題を表示'))));
@@ -1848,10 +1867,12 @@ function renderQuestion() {
 
   const avg = s.timedAttempts > 0 ? (s.totalTimeMs / s.timedAttempts / 1000).toFixed(1) + '秒' : '-';
   const acc = s.attempts > 0 ? Math.round(s.correct / s.attempts * 100) + '%' : '-';
+  { const bn = Review.banner(); if (bn) panel.appendChild(bn); } // v1.26.0：小テスト
   panel.appendChild(h('div', { class: 'q-header' },
     h('div', { class: 'control-group' },
       h('span', { class: 'tag set' }, q.set),
-      h('span', { class: 'tag ' + st.cls }, st.label)),
+      h('span', { class: 'tag ' + st.cls }, st.label),
+      Review.tagFor(s)),
     h('div', { class: 'q-stats' }, `挑戦 ${s.attempts}回 ／ 正答率 ${acc} ／ 平均 ${avg}`)));
   if (q.title && !Cards.isCard(q)) panel.appendChild(h('div', { class: 'q-title' }, q.title)); // v1.22.0：用語カードの見出しは Cards.render が出す（答えと重なれば出さない）
 
@@ -2908,7 +2929,7 @@ function bindEvents() {
   $('rangeClose').addEventListener('click', () => applyRange());
   document.addEventListener('click', () => { if (!$('rangePanel').hidden) applyRange(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('rangePanel').hidden) applyRange(); });
-  $('filterStatus').addEventListener('change', (e) => { state.settings.status = e.target.value; saveSettings(); buildList(); renderQuestion(); });
+  $('filterStatus').addEventListener('change', (e) => { state.settings.status = e.target.value; Review.cancelTest(); saveSettings(); buildList(); renderQuestion(); });
   $('btnToggleMemo').addEventListener('click', () => { state.settings.memoVisible = !state.settings.memoVisible; saveSettings(); applyMemoVisibility(); });
   $('memoArea').addEventListener('input', (e) => {
     if (!memoTargetId) return;
@@ -3001,7 +3022,9 @@ async function boot() {
   renderPrompt();
   $('welcomeCard').hidden = state.settings.welcomeDone;
   if (Store.migrated && Store.migrated.keys) toast('💾 保存場所を、大きな保存場所（IndexedDB）に移しました。データはそのままです');
-  setView('home'); // v1.19.0：はじめは一覧
+  Review.writeSummary(); // v1.26.0
+  if (location.hash === '#review' && Review.on()) { state.settings.status = 'DUE'; state.settings.sets = []; buildList(); setView('practice'); } // v1.26.0：ホームの「きょうの復習」から
+  else setView('home'); // v1.19.0：はじめは一覧
   OldPrintCleanup.check().catch(() => { /* 片づけの確認が出せなくても学習は続けられる */ });
 }
 
@@ -4230,11 +4253,173 @@ const StudyLog = (() => {
 //  上に大分類のボタン（全部／英語／数学…）。最後に開いた大分類を覚える（settings.homeBig）。
 //  「その他」は「全部」のときは折りたたみ。サンプルは一番下に折りたたんで出す（消すボタンは付けない）。
 // =========================================================================
+// =========================================================================
+// 17. 日をあけた復習・小テスト — v1.26.0
+//  ホームの ⚙「新しい機能」で「社会・理科の日をあけた復習」をオンにした端末だけに見える
+//  （共通キー tsubasa-common:v1:features の on.review。はじめはオフ＝今までどおり）。
+//  ・問題ごとの記録（stats）に due（つぎに復習する日 'YYYY-MM-DD'。'' は予定なし）と iv（間隔の段）を足す。
+//    オフのあいだも予定はつけておく（オンにした日から、その日の分が「きょうの復習」に出る）。
+//  ・まちがえた・プリントを見て答えた → 次の日（間隔の1つ目）。正しく答えた → 間隔の次の段へ。
+//    予定日より前に正しく答えても予定は変えない（同じ日に何回やっても、間がつまらない）。最後の段を越えたら卒業（予定なし）。
+//    📖 見て理解 は練習なので変えない。間隔は ⚙ で えらぶ（ふつう 1→4→14日 など）。数学トレーナーの間隔は変えない。
+//  ・v1.25.0 までの記録（iv が無い）は、前回まちがえた・見て答えた問題を「きょうの復習」にする。
+//  ・ホームに出す数の写し：tsubasa-common:v1:review:anaume {v:1, at, by:{'YYYY-MM-DD':数}, now:数, total:数}
+//  ・小テスト：いまの出題範囲から 10・20・30問をくじびきで出し、最初の答えだけで点を出す（記録はふだんどおり残る）。
+// =========================================================================
+const Review = (() => {
+  const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const feat = () => { const f = TsubasaCommon.get('features'); return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; };
+  function on() { const f = feat(); return !!(f.on && f.on.review === true); }
+  function intervals() { const f = feat(); return PRESETS[f.iv] || PRESETS.std; }
+  const pad = n => String(n).padStart(2, '0');
+  const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = () => keyOf(new Date(Date.now() - 3 * 3600e3)); // 1日の区切りは朝3時（ほかのアプリと同じ）
+  function addDays(k, n) { const [y, m, d] = k.split('-').map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + n); return keyOf(x); }
+  const legacy = s => typeof s.iv !== 'number';
+  /** この記録の「つぎに復習する日」。'' は予定なし。v1.25.0 までの記録は、前回 × か見て答えたなら きょう */
+  function dueOf(s) {
+    if (!s || !s.attempts) return '';
+    if (s.due) return s.due;
+    if (legacy(s) && (s.lastResult === false || s.lastPeek === true)) return today();
+    return '';
+  }
+  const isDue = (s, t) => { const d = dueOf(s); return !!d && d <= (t || today()); };
+  /** 答えたあとに予定を決める（record・正解に直す から呼ぶ） */
+  function schedule(s, ok) {
+    const L = intervals(), t = today();
+    if (!ok) { s.iv = 0; s.due = addDays(t, L[0]); return; }
+    const iv = legacy(s) ? 0 : s.iv;
+    if (s.due && s.due > t) return;                 // 予定日より前の練習：予定は変えない
+    if (!legacy(s) && !s.due && iv >= L.length) return; // 卒業ずみ
+    const n = Math.min(iv + 1, L.length);
+    s.iv = n; s.due = n < L.length ? addDays(t, L[n]) : '';
+  }
+  function dueList(list) {
+    const t = today();
+    return list.map((q, i) => ({ q, i, d: dueOf(peekStat(q.id)) })).filter(x => x.d && x.d <= t).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.i - b.i)).map(x => x.q);
+  }
+  function countDue(list) { const t = today(); let n = 0; for (const q of list) if (isDue(peekStat(q.id), t)) n++; return n; }
+  /** ホームに出す数の写し（この端末で穴埋めを開いたときの記録から） */
+  function writeSummary() {
+    try {
+      const by = {}; let now = 0;
+      for (const q of state.questions) {
+        const s = peekStat(q.id);
+        if (s.due && DAY_RE.test(s.due)) by[s.due] = (by[s.due] || 0) + 1;
+        else if (dueOf(s)) now++;
+      }
+      TsubasaCommon.set('review:anaume', { v: 1, at: Date.now(), by, now, total: state.questions.length });
+    } catch (e) { /* 書けなくても学習は続ける */ }
+  }
+  function tagFor(s) {
+    if (!on()) return null;
+    const d = dueOf(s);
+    if (d && d <= today()) return h('span', { class: 'tag weak' }, '📅 きょうの復習');
+    if (d) return h('span', { class: 'tag' }, `📅 つぎは ${d.slice(5).replace('-', '/')}`);
+    if (s.attempts && typeof s.iv === 'number' && s.iv >= intervals().length) return h('span', { class: 'tag mastered' }, '📅 復習おわり');
+    return null;
+  }
+  // 出題順のえらびに「きょうの復習」を出す・しまう
+  function syncOption() {
+    const sel = $('filterStatus'); if (!sel) return;
+    let op = sel.querySelector('option[value="DUE"]');
+    if (on() && !op) { op = h('option', { value: 'DUE' }, '📅 きょうの復習（日をあけた復習）'); sel.insertBefore(op, sel.firstChild); }
+    if (!on() && op) op.remove();
+    let tb = $('btnTest');
+    if (on() && !tb) {
+      tb = h('button', { type: 'button', class: 'btn', id: 'btnTest', onclick: askTest }, '📝 小テスト');
+      sel.insertAdjacentElement('afterend', tb);
+    }
+    if (!on() && tb) tb.remove();
+  }
+
+  // ---------------- 小テスト ----------------
+  let test = null; // { list:[q], res: Map(id → ok), n }
+  function active() { return !!test; }
+  function testList() { return test ? test.list : null; }
+  function askTest() {
+    const chosen = new Set(state.settings.sets);
+    const pool = state.questions.filter(q => !chosen.size || chosen.has(q.set));
+    if (!pool.length) { toast('出題範囲に問題がありません'); return; }
+    const panel = $('practicePanel'); clear(panel);
+    PhotoQ.figure(null);
+    const go = n => { startTest(pool, n); };
+    const sizes = [10, 20, 30].filter(n => n < pool.length);
+    panel.appendChild(h('div', { class: 'tc-sum' },
+      h('div', { class: 'tc-sum-big' }, '📝 小テスト'),
+      h('div', { class: 'small-muted' }, `いまの出題範囲（${state.settings.sets.length === 1 ? state.settings.sets[0] : state.settings.sets.length ? state.settings.sets.length + '単元' : 'すべて'}・${pool.length}問）から、くじびきで出します。点は最初の答えだけで数えます。`),
+      h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
+        sizes.map(n => h('button', { type: 'button', class: 'btn primary', onclick: () => go(n) }, `${n}問`)),
+        h('button', { type: 'button', class: 'btn' + (sizes.length ? '' : ' primary'), onclick: () => go(pool.length) }, `ぜんぶ（${pool.length}問）`),
+        h('button', { type: 'button', class: 'btn small', onclick: () => renderQuestion() }, 'やめる'))));
+  }
+  function startTest(pool, n) {
+    const list = shuffle(pool.slice()).slice(0, n);
+    test = { list, res: new Map(), n: list.length };
+    state.list = list.slice(); state.index = 0;
+    renderQuestion();
+  }
+  function cancelTest() { test = null; }
+  /** record() から。最初の答えだけ数える（見て理解・見て答えたは ×） */
+  function onRecord(q, ok) { if (test && test.list.includes(q) && !test.res.has(q.id)) test.res.set(q.id, !!ok); }
+  function onOverride(q) { if (test && test.res.has(q.id)) test.res.set(q.id, true); }
+  function banner() {
+    if (!test) return null;
+    const done = test.res.size;
+    return h('div', { class: 'control-group', style: 'margin:0 0 8px' },
+      h('span', { class: 'tag set' }, `📝 小テスト ${Math.min(state.index + 1, test.n)} / ${test.n}`),
+      h('span', { class: 'small-muted' }, `答えた ${done}問`),
+      h('button', { type: 'button', class: 'btn small', onclick: () => { cancelTest(); buildList(); renderQuestion(); } }, 'テストをやめる'));
+  }
+  /** go(1) の前。最後の問題のあとなら結果を出して true */
+  function interceptNext() {
+    if (!test) return false;
+    if (state.index < state.list.length - 1) return false;
+    renderResult();
+    return true;
+  }
+  function renderResult() {
+    const t = test; const panel = $('practicePanel'); clear(panel);
+    PhotoQ.figure(null);
+    const okN = [...t.res.values()].filter(Boolean).length;
+    const ng = t.list.filter(q => t.res.get(q.id) !== true);
+    const pct = t.n ? Math.round(okN / t.n * 100) : 0;
+    const face = pct >= 90 ? '🏆 すばらしい！' : pct >= 70 ? '✨ いい調子！' : pct >= 40 ? '💪 もう少し！' : '🌱 ここから伸びる！';
+    const end = (fn) => { test = null; fn(); };
+    panel.appendChild(h('div', { class: 'tc-sum' },
+      h('div', { class: 'tc-sum-big' }, `📝 小テストの結果　${okN} / ${t.n}問（${pct}点）`),
+      h('div', { class: 'small-muted' }, face),
+      ng.length ? h('div', { class: 'tc-sum-list' }, h('div', { class: 'small-muted' }, 'まちがえた・答えなかった問題（あしたの復習に入ります）'),
+        h('div', null, ng.slice(0, 40).map(q => h('span', { class: 'tc-chip' }, (q.title || fullTextOf(q)).slice(0, 24))), ng.length > 40 ? ` …ほか${ng.length - 40}問` : null)) : null,
+      h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
+        ng.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => end(() => { state.list = shuffle(ng.slice()); state.index = 0; renderQuestion(); }) }, `🔁 まちがえた ${ng.length}問を練習`) : null,
+        h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), onclick: () => end(() => { buildList(); renderQuestion(); }) }, 'おわる'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => end(() => setView('home')) }, '一覧へ'))));
+    const first = panel.querySelector('.btn.primary'); if (first) focusSoft(first);
+  }
+  /** 一覧（ホーム）のいちばん上：きょうの復習 */
+  function homePanel(start) {
+    if (!on()) return null;
+    const n = countDue(state.questions);
+    const L = intervals();
+    return h('div', { class: 'panel', style: 'margin-bottom:10px' },
+      h('div', { class: 'control-group', style: 'justify-content:space-between' },
+        h('div', null, h('strong', null, n ? `📅 きょうの復習 ${n}問` : '📅 きょうの復習はありません'),
+          h('div', { class: 'small-muted' }, `まちがえた問題・はじめて正解した問題を、${L.join('→')}日 と日をあけてもう一度出します。`)),
+        n ? h('button', { type: 'button', class: 'btn primary', onclick: () => start([], 'DUE') }, '▶ 復習をはじめる') : null));
+  }
+  return { on, intervals, today, addDays, dueOf, isDue, schedule, dueList, countDue, writeSummary, tagFor, syncOption,
+    active, testList, cancelTest, onRecord, onOverride, banner, interceptNext, homePanel, PRESETS };
+})();
+
 const Home = (() => {
   function unitStats() {
     const m = new Map();
+    const rv = Review.on(), today = Review.today();
     for (const q of state.questions) {
-      const x = m.get(q.set) || { n: 0, mastered: 0, weak: 0, untried: 0, photo: 0, card: 0 };
+      const x = m.get(q.set) || { n: 0, mastered: 0, weak: 0, untried: 0, photo: 0, card: 0, due: 0 };
+      if (rv && Review.isDue(peekStat(q.id), today)) x.due++; // v1.26.0
       if (Cards.isCard(q)) x.card++; // v1.22.0
       const s = peekStat(q.id), st = statusOf(s);
       x.n++;
@@ -4245,13 +4430,15 @@ const Home = (() => {
     }
     return m;
   }
-  function start(sets) {
+  function start(sets, status) {
+    Review.cancelTest(); // v1.26.0
+    if (status) state.settings.status = status; else if (state.settings.status === 'DUE') state.settings.status = 'ALL'; // v1.26.0：単元のカードは、ふつうの出題にもどす
     state.settings.sets = sets.slice();
     saveSettings();
     buildList();
     setView('practice');
   }
-  const sum = (names, st) => names.reduce((a, n) => { const x = st.get(n); a.n += x.n; a.mastered += x.mastered; a.weak += x.weak; a.untried += x.untried; a.photo += x.photo; return a; }, { n: 0, mastered: 0, weak: 0, untried: 0, photo: 0 });
+  const sum = (names, st) => names.reduce((a, n) => { const x = st.get(n); a.n += x.n; a.mastered += x.mastered; a.weak += x.weak; a.untried += x.untried; a.photo += x.photo; a.due += x.due; return a; }, { n: 0, mastered: 0, weak: 0, untried: 0, photo: 0, due: 0 });
   const pctOf = (x) => x.n ? Math.round(x.mastered / x.n * 100) : 0;
   function card(label, x, onclick) {
     const pct = pctOf(x);
@@ -4260,7 +4447,7 @@ const Home = (() => {
       h('div', { class: 'home-card-name' }, (book ? '📇 ' : x.photo ? '📷 ' : '') + label),
       h('div', { class: 'home-bar' }, h('i', { style: `width:${pct}%` })),
       h('div', { class: 'home-card-sub' }, `${x.n}${book ? '枚' : '問'} ・ 定着 ${pct}%`),
-      h('div', { class: 'home-card-sub' }, [x.weak ? h('span', { class: 'home-weak' }, `要復習 ${x.weak}`) : null, x.untried ? h('span', null, `未着手 ${x.untried}`) : null]));
+      h('div', { class: 'home-card-sub' }, [x.due ? h('span', { class: 'home-weak' }, `📅 ${x.due}`) : null, x.weak ? h('span', { class: 'home-weak' }, `要復習 ${x.weak}`) : null, x.untried ? h('span', null, `未着手 ${x.untried}`) : null]));
   }
   /** 小分類ごとのかたまり（見出し＋カード） */
   function subBlock(sub, names, st, labelOf) {
@@ -4277,6 +4464,7 @@ const Home = (() => {
     root.appendChild(h('div', { class: 'panel home-top' },
       h('div', null, h('h2', { class: 'home-h2' }, '📚 なにを勉強する？'), h('div', { class: 'small-muted' }, 'カードをおすと、その単元だけで始まります。')),
       h('div', { class: 'home-today' }, StudyLog.todayLine())));
+    { const rp = state.questions.length ? Review.homePanel(start) : null; if (rp) root.appendChild(rp); } // v1.26.0：きょうの復習
     { const cp = state.questions.length ? Cards.homePanel(start) : null; if (cp) root.appendChild(cp); } // v1.22.0
     if (!state.questions.length) {
       root.appendChild(h('div', { class: 'panel empty-state' }, h('div', { class: 'big' }, '問題がまだありません'),

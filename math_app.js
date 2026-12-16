@@ -1,4 +1,4 @@
-/* math_app.js  v2.2.0  (2026-12-12)
+/* math_app.js  v2.3.0  (2026-12-15)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
@@ -16,16 +16,20 @@
  *          ・✍️ 証明を書く（math_proof.js）：答案を書いて AI 採点の文をコピー → 返事を貼ると点数を読む。自分で採点もできる。
  *            点は sec[節ID].pf = { 問題ID: [点, 満点, 時刻, 'ai'|'self', 最高点] } に入れる（同期される）。OK／要復習の判定には使わない。
  *            書きかけの答案は proofdraft（この端末だけ：同期・書き出しには入れない）。
+ *  ・v2.3：体系数学4巻（47節）を追加。指導要領の順のタブに 数C・数Ⅲ（体積の節だけ）を足した。
+ *          ・4巻の節にも「前にもどって確かめる」節（prereq）がある。✍️ に数学的帰納法の3題。
+ *  ・v2.4：体系数学5巻（61節）を追加。指導要領の順では数Cに複素数平面・2次曲線、数Ⅲに関数〜積分の応用。
+ *          指導要領にない5巻の節（極限・微分の発展、微分方程式）は数Ⅲのタブに入れる。5巻の節にも prereq がある。
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
   const ME = window.MathEngine, MU = window.MATH_UNITS, PF = window.MathProof || null;
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.4.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
-  const BOOKS_NOW = ['1A', '1G', '2A', '2G', '3F', '3L'];
+  const BOOKS_NOW = ['1A', '1G', '2A', '2G', '3F', '3L', '4', '5'];
   const INTERVALS = [1, 4, 14];     // 復習の間隔（日）：まちがえた次の日 → 4日後 → 14日後 → 合格したら終わり
   const CHECK_N = 3, MORE_N = 5;
   const RETRY_MAX = 2;              // テストモード：まちがえたとき、数字を変えた同じ型を出す回数
@@ -103,8 +107,9 @@
   // ---------------------------------------------------------------- 単元
   const UNITS = MU.units.filter(u => BOOKS_NOW.includes(u.book));
   const BYID = Object.fromEntries(UNITS.map(u => [u.id, u]));
-  const BOOK_SHORT = { '1A': '1巻 代数', '1G': '1巻 幾何', '2A': '2巻 代数', '2G': '2巻 幾何', '3F': '3巻 数式・関数', '3L': '3巻 論理・確率' };
-  const GRADE_TABS = [['中1', ['中1']], ['中2', ['中2']], ['中3', ['中3']], ['数Ⅰ・A', ['数Ⅰ', '数A']], ['数Ⅱ・B', ['数Ⅱ', '数B', '範囲外']]];   // 範囲外：指導要領にない節（3巻の「いろいろな方程式」）
+  const BOOK_SHORT = { '1A': '1巻 代数', '1G': '1巻 幾何', '2A': '2巻 代数', '2G': '2巻 幾何', '3F': '3巻 数式・関数', '3L': '3巻 論理・確率', '4': '4巻', '5': '5巻' };
+  const GRADE_TABS = [['中1', ['中1']], ['中2', ['中2']], ['中3', ['中3']], ['数Ⅰ・A', ['数Ⅰ', '数A']], ['数Ⅱ・B', ['数Ⅱ', '数B', '範囲外']], ['数C', ['数C']], ['数Ⅲ', ['数Ⅲ']]];   // 範囲外：指導要領にない節（3巻の「いろいろな方程式」）
+  const tabGrade = u => u.grade === '範囲外' && u.book === '5' ? '数Ⅲ' : u.grade;   // 5巻の範囲外（極限・微分の発展、微分方程式）は数Ⅲのタブ
   const chNo = u => String(u.chapter).replace(/[^0-9]/g, '');
   const label = u => `${chNo(u)}-${u.no} ${u.title}`;
   function ordered(order) { return UNITS.slice().sort((a, b) => order === 'shido' ? (a.shido_order - b.shido_order) || (a.taikei_order - b.taikei_order) : a.taikei_order - b.taikei_order); }
@@ -137,7 +142,7 @@
     const due = dueList(sec, order), nxt = nextTodo(sec, order);
     const tabs = order === 'shido' ? GRADE_TABS.map(g => g[0]) : BOOKS_NOW;
     let tab = st.tab[order]; if (!tabs.includes(tab)) tab = tabs[0];
-    const inTab = u => order === 'shido' ? GRADE_TABS.find(g => g[0] === tab)[1].includes(u.grade) : u.book === tab;
+    const inTab = u => order === 'shido' ? GRADE_TABS.find(g => g[0] === tab)[1].includes(tabGrade(u)) : u.book === tab;
     const list = ordered(order).filter(inTab);
     let rows = '', lastHead = '';
     for (const u of list) {
@@ -151,7 +156,7 @@
     const pct = target ? Math.round(counts.ok / target * 100) : 0;
     $app.innerHTML = `
     <div class="topbar"><a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
-      <div class="grow"><h1>📐 数学トレーナー</h1><div class="sub">1〜3巻の抜け漏れチェック　1節3問・すぐ終わる</div></div>
+      <div class="grow"><h1>📐 数学トレーナー</h1><div class="sub">1〜5巻の抜け漏れチェック　1節3問・すぐ終わる</div></div>
       <button class="btn ghost" id="toData" title="記録の書き出し・読み込み">💾</button></div>
     <div class="card">
       <div class="row counts"><span>${chip('ok')} ${counts.ok}</span><span>${chip('review')} ${counts.review}</span><span>${chip('todo')} ${counts.todo}</span><span class="sub">対象外 ${counts.out}</span><span class="grow"></span><b class="mono">${pct}%</b></div>
@@ -168,7 +173,7 @@
     </div>
     <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' ? t : BOOK_SHORT[t])}</button>`).join('')}</div>
     <div class="list">${rows || '<div class="sub">この中に節はありません</div>'}</div>
-    <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
+    <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明・数学的帰納法）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
     $app.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { updateSettings(s => Object.assign(s, { order: b.dataset.order })); viewHome(); });
     $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { updateSettings(s => { const tb = obj(s.tab) || {}; tb[order] = b.dataset.tab; s.tab = tb; return s; }); viewHome(); });
     $app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; if (ME.isOut(id)) { toast('この節は対象外：' + ME.OUT[id]); return; } startCheck([id], 'check'); });
@@ -402,7 +407,7 @@
   }
 
   // ---------------------------------------------------------------- 🧭 前にもどって確かめる（prereq）
-  // まちがえた節の「前に分かっていたい節」を出す。prereq があるのは3巻の節だけ。
+  // まちがえた節の「前に分かっていたい節」を出す。prereq があるのは3〜5巻の節。
   function prereqList(ids) {
     const wrong = new Set(ids), out = [];
     for (const id of ids) for (const p of ((BYID[id] && BYID[id].prereq) || [])) {

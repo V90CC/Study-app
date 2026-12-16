@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<title>社会トレーナー</title>
+<!-- 社会トレーナー v1.0.0（2026-12-16）。必要なファイル：study_kit.js・shakai_pack.js（同じフォルダ）。sync.js があれば同期する。
+     ホームの ⚙「🧪 新しい機能」でオンにした分だけ出る。 -->
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;line-height:1.55}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:19px;margin:6px 0 2px}
+h2{font-size:16px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.btn{appearance:none;border:0;border-radius:12px;padding:11px 14px;font-weight:800;font-size:14px;color:var(--tx);background:var(--card2);cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--amber);color:#1a1200}
+.btn.blue{background:#0e7490}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#334155;color:#cbd5e1}
+.stars{letter-spacing:2px;color:var(--amber);font-size:16px}
+.stars .off{color:#475569}
+.unit{display:flex;flex-direction:column;gap:8px}
+.unit .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.bar{height:8px;border-radius:99px;background:#0b1220;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fbbf24);width:0}
+.topbar{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.stem{font-size:16px;font-weight:700;margin:6px 0}
+.expr{font-size:26px;font-weight:800;text-align:center;padding:16px 8px;background:#0b1220;border-radius:14px;margin:8px 0;overflow-x:auto;white-space:nowrap}
+.big{font-size:26px;font-weight:800;text-align:center;padding:10px 0}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.15;font-size:.82em}
+.fr .nu{border-bottom:2px solid currentColor;padding:0 4px}
+.fr .de{padding:0 4px}
+sup{font-size:.6em;vertical-align:super}
+.ansbox{min-height:54px;font-size:26px;font-weight:800;text-align:center;padding:10px;border:2px dashed #f59e0b88;border-radius:14px;background:#0b1220;margin:8px 0;display:flex;align-items:center;justify-content:center;gap:6px}
+.ansbox.ph{color:#64748b;font-size:14px;font-weight:600}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.key{padding:15px 0;font-size:20px;font-weight:800;border-radius:12px;border:0;background:#334155;color:var(--tx);font-family:inherit}
+.key:active{background:#475569}
+.key.act{background:#0e7490}
+.key.go{background:var(--amber);color:#1a1200}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.choice{padding:16px 10px;font-size:20px;font-weight:800;border-radius:14px;border:2px solid var(--line);background:var(--card2);color:var(--tx);font-family:inherit;min-height:60px}
+.choice.ok{border-color:var(--ok);background:#064e3b88}
+.choice.ng{border-color:var(--ng);background:#4c051988}
+.fb{border-radius:14px;padding:12px 14px;margin-top:10px;border:1px solid}
+.fb.ok{background:#064e3b55;border-color:#10b98188}
+.fb.ng{background:#4c051955;border-color:#fb718588}
+.fb .st{margin:4px 0;font-size:15px}
+.rule{font-size:13px;color:#fde68a;background:#78350f44;border-radius:10px;padding:6px 10px;margin-top:6px}
+.use h3{margin:10px 0 4px;font-size:14px;color:var(--amber)}
+.use li{margin:3px 0}
+.widget{background:#0b1220;border-radius:14px;padding:12px;margin-top:10px}
+.pill{display:inline-flex;gap:6px;flex-wrap:wrap}
+.sel{border:2px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit}
+.sel.on{border-color:var(--amber);background:#78350f55}
+input[type=range]{width:100%}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e11d48;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:20;max-width:90%}
+.hidden{display:none!important}
+.res{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border:0}
+.combo{color:#fb923c;font-weight:900;font-size:13px}
+.mono{font-variant-numeric:tabular-nums}
+svg text{font-family:inherit}
+
+/* v2.0 数学トレーナー */
+.home-link{color:#cbd5e1;text-decoration:none;font-weight:800;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;white-space:nowrap}
+.btn.wide{width:100%;margin-top:8px;font-size:15px;padding:13px 14px;text-align:left}
+.actions{margin-top:6px}
+.counts{gap:12px;margin-bottom:8px;font-weight:800}
+.chip{display:inline-block;min-width:44px;text-align:center;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px}
+.chip.ok{background:#065f46;color:#a7f3d0}.chip.rv{background:#92400e;color:#fde68a}.chip.td{background:#334155;color:#cbd5e1}.chip.out{background:transparent;color:#64748b;border:1px dashed #475569}
+.seg{margin:14px 0 6px}.seg .sel{flex:1;font-size:13px}
+.tabs{gap:6px;margin:8px 0}
+.tab{border:0;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;background:var(--card2);color:var(--sub);font-family:inherit;cursor:pointer}
+.tab.on{background:var(--blue);color:#06202b}
+.chhead{margin:14px 2px 6px;font-size:13px;font-weight:800;color:var(--amber)}
+.srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;color:var(--tx);font-family:inherit;cursor:pointer}
+.srow:active{transform:scale(.99)}
+.srow.out{opacity:.55}
+.srow .stitle{display:block;font-weight:700;font-size:14px}
+.srow .go{color:var(--sub);font-size:20px}
+.due{color:#fbbf24}
+.foot{margin-top:18px}
+.dots{display:flex;gap:5px;margin-top:4px}.dots i{width:22px;height:6px;border-radius:9px;background:#334155}.dots i.now{background:var(--blue)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}
+.qcard .stem{font-size:16px;line-height:1.7}
+.expr{white-space:normal}
+.expr div{margin:2px 0}
+.ansline{display:flex;align-items:center;gap:8px;justify-content:center}
+.ansline .ansbox{flex:1;max-width:320px}
+.pre,.post,.mlabel,.eq{font-size:20px;font-weight:800}
+.ansbox .ph{color:#64748b;font-size:14px;font-weight:600}
+.multi .mrow{display:flex;align-items:center;gap:8px;margin:6px 0}
+.multi .mlabel{min-width:3.5em;text-align:right;font-size:16px}
+.ansbox.small{flex:1;min-height:48px;font-size:22px;color:var(--tx);font-family:inherit;cursor:pointer}
+.ansbox.act{border-style:solid;border-color:var(--amber)}
+.keypad{margin-top:10px}.keypad.done{opacity:.35}
+.fbh{font-size:18px;font-weight:900;margin-bottom:4px}
+.choice{font-size:16px;line-height:1.5}
+.center{text-align:center}.msg{font-weight:700;margin-top:4px}
+/* v2.1 図・ヒント・解説・テストモード */
+.fig{background:#0b1220;border-radius:14px;padding:8px;margin:8px 0;text-align:center}
+.fig svg,.hfig svg{display:block;margin:0 auto;height:auto}
+/* v2.3：ベクトルの矢印（文字の上）と、積分・Σ の上下の数 */
+.vec{display:inline-block;position:relative;padding-top:.42em;line-height:1}
+.vec::before{content:"";position:absolute;left:.05em;right:.12em;top:.12em;border-top:1.5px solid currentColor}
+.vec::after{content:"";position:absolute;right:.05em;top:-.06em;border-left:.32em solid currentColor;border-top:.18em solid transparent;border-bottom:.18em solid transparent}
+.lim{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.7em;line-height:1.1;margin-right:.15em}
+.lim sup,.lim sub{vertical-align:baseline;font-size:1em}
+.hintrow{margin:6px 0}
+.hintrow .btn{font-size:13px;padding:8px 12px}
+.hintbox{background:#0c2a35;border:1px solid #0e7490;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;line-height:1.7}
+.hintbox .hfig{margin-top:8px;overflow-x:auto}
+.htable{border-collapse:collapse;margin:6px auto;font-size:14px}
+.htable th,.htable td{border:1px solid #475569;padding:5px 9px;text-align:center;white-space:nowrap}
+.htable th{background:#1e293b;color:#fde68a;font-weight:800}
+.expl{background:#0b1220;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.7}
+.expl .idea{color:#e2e8f0;margin-bottom:6px}
+.expl .sth{font-size:12px;font-weight:900;color:var(--blue);margin:8px 0 2px}
+.expl .st{margin:3px 0;padding-left:6px;border-left:3px solid #334155}
+#exBtn{font-size:13px;padding:8px 12px;margin-top:6px}
+.retrytag{font-size:12px;font-weight:800;color:#a5f3fc;background:#0e749044;border-radius:10px;padding:5px 10px;display:inline-block}
+.tch{display:flex;align-items:center;gap:8px;margin:14px 2px 6px;font-size:14px;font-weight:800;color:var(--amber)}
+.trow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px;cursor:pointer}
+.trow.out{opacity:.5;cursor:default}
+.tch input,.trow input{width:20px;height:20px;accent-color:#f59e0b;flex:none}
+@media (max-width:420px){.choices{grid-template-columns:1fr}.expr{font-size:22px}}
+.prow{display:block;width:calc(100% - 18px);margin:-2px 0 8px 18px;text-align:left;background:transparent;border:1px dashed var(--line);border-radius:10px;padding:7px 10px;color:var(--blue);font-weight:800;font-size:13px;font-family:inherit;cursor:pointer}
+.ptext{width:100%;box-sizing:border-box;background:#0b1222;color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:16px;line-height:1.6;font-family:inherit;margin:6px 0;resize:vertical}
+.ptext:focus{outline:none;border-color:var(--amber)}
+.ins{gap:5px;margin:2px 0 6px}.key.small{padding:7px 0;min-width:40px;font-size:16px;border-radius:9px;cursor:pointer}
+.pchk{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.pchk input{margin-top:4px}
+details summary{cursor:pointer;margin:4px 0}
+
+/* ---- study_kit.js 用（理科・社会・国語トレーナー） ---- */
+.numin{width:8.5em;max-width:60vw;font-size:22px;font-weight:800;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#0b1222;color:var(--tx);font-family:inherit;text-align:right}
+.numin:focus{outline:none;border-color:var(--amber)}
+.numin.ok{border-color:var(--ok)}.numin.ng{border-color:var(--ng)}
+.tin{font-size:20px;font-weight:700}.tin:disabled{opacity:.8}
+.stem{font-size:17px;line-height:1.75;margin:6px 0 10px}
+.stem .htable{font-size:13px}
+.ordbox{min-height:56px;border:2px dashed var(--line);border-radius:12px;padding:8px;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ordpool{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ochip{padding:9px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card2);color:var(--tx);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ochip.on{border-color:var(--amber);background:#78350f66}
+.ochip:disabled{opacity:.3}
+.dots i.r{outline:2px dashed var(--blue);outline-offset:1px}
+.hidden{display:none!important}
+.kbun{font-size:20px;letter-spacing:.06em;line-height:2}
+.kbox{text-align:center;margin:12px 0 4px}
+.kline{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;letter-spacing:.08em}
+.kt{display:inline-block;margin:0 .12em;white-space:nowrap}
+.kt sub{font-size:13px;color:var(--amber);font-weight:800;margin-left:1px}
+</style>
+</head>
+<body data-view="home">
+<noscript><div style="padding:14px;background:#fee2e2;color:#7f1d1d">このファイルはパソコンやスマホのブラウザ（Chrome・Edge・Safari）で開いてください。</div></noscript>
+<div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、study_kit.js・shakai_pack.js が同じフォルダにあるか確かめてください）</div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="sync.js" data-app="shakai"></script>
+<script src="study_kit.js"></script>
+<script src="shakai_pack.js"></script>
+<script>
+// 社会トレーナー v1.0.0：教材は shakai_pack.js（組み合わせは毎回ちがう）。画面・記録・復習は study_kit.js
+(function () {
+  if (!window.StudyKit || !window.SHAKAI_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か shakai_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
+  window.__kitApp = StudyKit.start({
+    app: 'shakai', title: '社会トレーナー', icon: '⏳', version: '1.0.0', len: 5, testLen: 10,
+    groups: SHAKAI_PACK.groups,
+    help: '<ul><li>歴史のできごとを古い順にならべる練習です。組み合わせは毎回ちがいます。</li><li>古いものから順におします。まちがえておしたら、下にならんだものをおすと もどせます。</li><li>💡ヒントには、それぞれ何時代のできごとかが出ます。</li><li>年は教科書でよく使う年です（「〜が始まる」は始まった年）。</li></ul>'
+  });
+})();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>数学トレーナー（抜け漏れチェック）</title>
-<!-- 数学トレーナー v2.2.0（2026-12-12）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<!-- 数学トレーナー v2.4.0（2026-12-15）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -108,6 +108,12 @@ svg text{font-family:inherit}
 /* v2.1 図・ヒント・解説・テストモード */
 .fig{background:#0b1220;border-radius:14px;padding:8px;margin:8px 0;text-align:center}
 .fig svg,.hfig svg{display:block;margin:0 auto;height:auto}
+/* v2.3：ベクトルの矢印（文字の上）と、積分・Σ の上下の数 */
+.vec{display:inline-block;position:relative;padding-top:.42em;line-height:1}
+.vec::before{content:"";position:absolute;left:.05em;right:.12em;top:.12em;border-top:1.5px solid currentColor}
+.vec::after{content:"";position:absolute;right:.05em;top:-.06em;border-left:.32em solid currentColor;border-top:.18em solid transparent;border-bottom:.18em solid transparent}
+.lim{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.7em;line-height:1.1;margin-right:.15em}
+.lim sup,.lim sub{vertical-align:baseline;font-size:1em}
 .hintrow{margin:6px 0}
 .hintrow .btn{font-size:13px;padding:8px 12px}
 .hintbox{background:#0c2a35;border:1px solid #0e7490;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:14px;line-height:1.7}

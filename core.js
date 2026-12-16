@@ -34,9 +34,18 @@
 //                        ⚙ の中に「☁ 同期」を出す（初期はオフ）。穴埋めの学習時間は、この端末の分
 //                        （studytime:anaume）とほかの端末の分（studytime:anaume-others）を足して見せる。
 //                        レッスンの記録・ほかの共有キーの形式は変更なし。sync.js が無くてもホームは今までどおり。
+//   v1.6.0 (2026-12-15) ⚙ に「🧪 新しい機能（使うものだけオン）」。社会・理科・国語の新しい機能を1つずつえらべる
+//                        （共通キー tsubasa-common:v1:features。はじめはぜんぶオフ＝今までどおり。同期をオンにしていれば
+//                        ほかの端末にも届く）。目録のレッスンに feature:"〜" があれば、その機能がオンのときだけ一覧に出す。
+//                        「日をあけた復習」がオンなら、ホームに「📅 きょうの復習」（数学の節・穴埋めの問題の数）を出す（読むだけ）。
+//   v1.7.0 (2026-12-15) 理科トレーナー（理科の計算問題。数は毎回コードで作る）を足す。⚙ の新しい機能に「🔬 理科の計算トレーナー」。目録の feature は配列でも書ける（どれか1つオンで出す）。きょうの勉強・きょうの復習に理科も入る。
+//   v1.8.0 (2026-12-16) 国語トレーナー（古文の活用・助動詞、漢文の返り点・句法）を「新しい機能」に追加
+//   v1.9.0 (2026-12-16) 社会トレーナー（時代順ならべかえ）を「新しい機能」に追加
+//   v1.10.0 (2026-12-16) 国語トレーナーに古典単語315と現代文の漢字・口語文法を追加
+//   v1.11.0 (2026-12-16) 段階6：国語「読解・訳（Claude で採点）」（yomitoku）を機能に追加
 // =========================================================================
 
-const CORE_VERSION = "1.5.1";
+const CORE_VERSION = "1.11.0";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -945,6 +954,64 @@ function showFatalError(message) {
 //   ホームが書くのはこの recent だけ。各アプリの記録には触らない。
 const SUBJECT_COLOR_ORDER = ["rose", "sky", "lime", "amber"];
 const COMMON_PREFIX = "tsubasa-common:v1:";
+// v1.6.0 新しい機能のオン・オフ（共通キー tsubasa-common:v1:features。はじめはぜんぶオフ）
+//   { v:1, at:時刻, on:{ 機能ID:true }, iv:'std'|'short'|'long'|'deep', seen:true（ホームのお知らせを閉じた） }
+//   各アプリはこのキーを読むだけ。書くのはホームの ⚙ だけ。
+const Features = (() => {
+  const KEY = COMMON_PREFIX + "features";
+  const LIST = [
+    { id: "review", icon: "📅", name: "社会・理科の日をあけた復習・小テスト", note: "じぶん穴埋めトレーナーに「きょうの復習」と「小テスト」が出ます。まちがえた・はじめて正解した問題を、日をあけてもう一度出します。" },
+    { id: "rika", icon: "🔬", name: "理科の計算トレーナー", note: "理科トレーナーがホームに出ます。密度・濃度・電流・湿度など20の単元を、毎回ちがう数で出します。まちがえたら数を変えてもう1問。" },
+    { id: "kobun", icon: "📜", name: "古文の活用・助動詞", note: "国語トレーナーに、動詞の活用（66語）・助動詞（28）の接続・意味・活用・まぎらわしい語の識別が出ます" },
+    { id: "kanbun", icon: "🏯", name: "漢文の返り点・句法", note: "国語トレーナーに、返り点の読む順（毎回ちがう並び）・再読文字・句法が出ます" },
+    { id: "jidai", icon: "⏳", name: "社会の時代順ならべかえ", note: "社会トレーナーに、時代の名前の順・できごとを古い順にならべる問題（日本107・世界32のできごと、毎回ちがう組み合わせ）・何時代・何世紀が出ます" },
+    { id: "kotan", icon: "📖", name: "古典単語315", note: "国語トレーナーに、単語帳「古典単語315」の見出しと意味の4択が出ます（品詞ごと・番号50語ごと）" },
+    { id: "gendai", icon: "✏️", name: "現代文の漢字・口語文法", note: "国語トレーナーに、漢字の読み・同音同訓の書き分け・品詞・文節・動詞の活用・まぎらわしい語の識別が出ます" },
+    { id: "yomitoku", icon: "✍️", name: "読解・訳（Claude で採点）", note: "国語トレーナーに、現代文の記述と古文の現代語訳が出ます。書いた答えを Claude に貼って採点してもらうか、参考の答えで自分で採点します（1回1問）" }
+  ];
+  const PRESETS = { std: { d: [1, 4, 14], name: "ふつう（1→4→14日）" }, short: { d: [1, 3, 7], name: "短め（1→3→7日）" }, long: { d: [2, 7, 21], name: "長め（2→7→21日）" }, deep: { d: [1, 3, 7, 14, 30], name: "しっかり（1→3→7→14→30日）" } };
+  function get() {
+    let r = null;
+    try { r = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { r = null; }
+    if (!r || typeof r !== "object" || Array.isArray(r)) r = {};
+    const on = {};
+    if (r.on && typeof r.on === "object") for (const [k, v] of Object.entries(r.on)) if (v === true && /^[a-z]{1,20}$/.test(k)) on[k] = true;
+    return { v: 1, at: Number(r.at) || 0, on, iv: PRESETS[r.iv] ? r.iv : "std", seen: r.seen === true };
+  }
+  function set(patch) {
+    const o = Object.assign(get(), patch || {}, { at: Date.now() });
+    try { localStorage.setItem(KEY, JSON.stringify(o)); return true; } catch (e) { return false; }
+  }
+  const isOn = id => !!get().on[id];
+  function toggle(id, v) { const f = get(); if (v) f.on[id] = true; else delete f.on[id]; return set({ on: f.on }); }
+  return { KEY, LIST, PRESETS, get, set, isOn, toggle };
+})();
+// v1.7.0 部品（study_kit.js）を使うトレーナー：記録のキーは tsubasa-<id>:v1:（history・sec）。feats のどれかがオンのときだけ数える
+const KIT_APPS = [{"id": "rika", "label": "理科", "file": "理科トレーナー.html", "feats": ["rika"]}, {"id": "kokugo", "label": "国語", "file": "国語トレーナー.html", "feats": ["kobun", "kanbun", "kotan", "gendai", "yomitoku"]}, {"id": "shakai", "label": "社会", "file": "社会トレーナー.html", "feats": ["jidai"]}];
+// v1.6.0 きょうの復習の数（読むだけ）：数学＝節の記録の due、穴埋め＝穴埋めが書く写し（この端末で開いたときの数）
+function readReviewCounts(today) {
+  const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  const out = [];
+  const sec = rd("tsubasa-math:v1:sec");
+  if (sec && typeof sec === "object") {
+    let n = 0; for (const r of Object.values(sec)) if (r && typeof r.due === "string" && r.due && r.due <= today) n++;
+    out.push({ id: "math", label: "数学", unit: "節", n, href: "数学トレーナー.html" });
+  }
+  const an = rd(COMMON_PREFIX + "review:anaume");
+  if (an && typeof an === "object") {
+    let n = Number(an.now) || 0;
+    if (an.by && typeof an.by === "object") for (const [d, c] of Object.entries(an.by)) if (d <= today) n += Number(c) || 0;
+    out.push({ id: "anaume", label: "穴埋め", unit: "問", n, href: "じぶん穴埋めトレーナー.html#review" });
+  }
+  for (const a of KIT_APPS) {   // v1.7.0
+    if (!a.feats.some(f => Features.isOn(f))) continue;
+    const ks = rd("tsubasa-" + a.id + ":v1:sec");
+    if (!ks || typeof ks !== "object") continue;
+    let n = 0; for (const r of Object.values(ks)) if (r && typeof r.due === "string" && r.due && r.due <= today) n++;
+    out.push({ id: a.id, label: a.label, unit: "単元", n, href: a.file });
+  }
+  return out;
+}
 // v1.4.0 穴埋めの学習時間＝この端末の分（穴埋めが書く写し）＋ほかの端末の分（同期が書く）。どちらも無ければ null
 function readAnaumeStudy() {
   const rd = k => { try { return JSON.parse(localStorage.getItem(COMMON_PREFIX + k) || "null"); } catch (e) { return null; } };
@@ -969,7 +1036,8 @@ const HomeData = (() => {
       } },
     { id: "eigo", label: "英語の土台", read: () => readHistory("dokugaku-eigo:v1:history") },
     { id: "chobun", label: "英語の長文", read: () => readHistory("dokugaku-chobun:v1:history") },
-    { id: "math", label: "数学", read: () => readHistory("tsubasa-math:v1:history") }   // v1.5.1
+    { id: "math", label: "数学", read: () => readHistory("tsubasa-math:v1:history") },   // v1.5.1
+    ...KIT_APPS.map(a => ({ id: a.id, label: a.label, read: () => readHistory("tsubasa-" + a.id + ":v1:history") }))   // v1.7.0
   ];
   function readJSON(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
   function num(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.min(Math.floor(v), 86400) : 0; }
@@ -1024,7 +1092,7 @@ function homeAgo(at) {
 }
 
 function buildHomeHTML(catalog) {
-  const lessons = Array.isArray(catalog.lessons) ? catalog.lessons.filter(l => l && l.href && !l.hidden) : [];
+  const lessons = Array.isArray(catalog.lessons) ? catalog.lessons.filter(l => l && l.href && !l.hidden && (!l.feature || [].concat(l.feature).some(f => Features.isOn(f)))) : [];   // v1.6.0 feature はオンのときだけ
   const groupKey = l => l.kind || l.subject || "その他";
   const groups = (Array.isArray(catalog.kinds) ? catalog.kinds : Array.isArray(catalog.subjects) ? catalog.subjects : []).slice();
   // 目録の kinds に無い種類がレッスンにあれば、末尾に自動で追加
@@ -1077,6 +1145,17 @@ function buildHomeHTML(catalog) {
         </div>
       </section>` : "";
 
+  // v1.6.0 きょうの復習（「日をあけた復習」がオンのときだけ）
+  let reviewHTML = "";
+  if (Features.isOn("review") || KIT_APPS.some(a => a.feats.some(f => Features.isOn(f)))) {   // v1.7.0 理科などがオンでも出す
+    const rc = readReviewCounts(HomeData.todayKey());
+    const total = rc.reduce((a, x) => a + x.n, 0);
+    reviewHTML = `<div id="home-review" class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-700/70">
+          <span class="text-sm font-bold ${total ? "text-amber-300" : "text-slate-300"}">📅 きょうの復習</span>
+          ${rc.length ? rc.map(x => `<a href="${escapeHTML(x.href)}" class="home-open px-2.5 py-1 rounded-full ${x.n ? "bg-amber-500/20 border-amber-400/60 text-amber-100" : "bg-slate-800 border-slate-700 text-slate-400"} border text-xs" data-title="${escapeHTML(x.label)}">${escapeHTML(x.label)} <b>${x.n}${escapeHTML(x.unit)}</b></a>`).join("") : `<span class="text-xs text-slate-400">まだ記録がありません</span>`}
+          ${total === 0 && rc.length ? `<span class="text-xs text-slate-400">きょうはありません 🎉</span>` : ""}
+        </div>`;
+  }
   // きょうの勉強
   const st = HomeData.studySummary();
   const chips = st.today.map(x => `<span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-xs text-slate-300">${escapeHTML(x.label)} <b class="text-white">${HomeData.fmt(x.t)}</b></span>`).join("");
@@ -1089,6 +1168,7 @@ function buildHomeHTML(catalog) {
         </div>
         <div class="flex flex-wrap gap-2 mt-3">${chips}</div>
         ${st.anaumeKnown ? "" : `<p class="text-[11px] text-slate-400 mt-3">※ 穴埋めの時間は、穴埋めトレーナー（v1.21.0 以降）を1回開くと出るようになります。</p>`}
+        ${reviewHTML}
       </section>`;
 
   return `
@@ -1461,11 +1541,35 @@ const HubUI = (() => {
   }
   function toast(msg, warn) { if (typeof showToast === "function" && $("toast-container")) showToast(msg, warn); else { const el = $("hub-toast"); if (el) { el.textContent = msg; el.style.opacity = "1"; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = "0"; }, 2600); } } }
 
+  // v1.6.0 🧪 新しい機能（使うものだけオン）
+  function featuresHTML() {
+    const f = Features.get();
+    const rows = Features.LIST.map(x => `
+          <label style="display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#e2e8f0;cursor:pointer;margin-top:8px">
+            <input type="checkbox" class="feat-cb" data-feat="${x.id}" ${f.on[x.id] ? "checked" : ""} style="width:22px;height:22px;flex:none;margin-top:1px">
+            <span><b>${x.icon} ${escapeHTML(x.name)}</b><br><span class="hub-note">${escapeHTML(x.note)}</span></span>
+          </label>${x.id === "review" && f.on.review ? `
+          <div style="display:flex;align-items:center;gap:8px;margin:6px 0 0 32px;font-size:13px;color:#cbd5e1">復習の間隔
+            <select id="feat-iv" class="hub-date">${Object.entries(Features.PRESETS).map(([k, p]) => `<option value="${k}" ${f.iv === k ? "selected" : ""}>${escapeHTML(p.name)}</option>`).join("")}</select>
+          </div>` : ""}`).join("");
+    return `
+        <div id="feat-box" style="margin-top:14px;padding-top:12px;border-top:1px solid #334155">
+          <p class="hub-h">🧪 新しい機能（使うものだけオン）</p>
+          <p class="hub-note">はじめはぜんぶオフです。オンにしたものだけ、アプリや一覧に出ます。記録は消えません（オフにもどすと見えなくなるだけ）。同期をオンにしていれば、ほかの端末にも同じ設定が届きます。数学トレーナーの復習の間隔は今までどおり（1→4→14日）です。</p>
+          ${rows}
+        </div>`;
+  }
   // ホームの ⚙ パネルと「追加機能」の入口
   function renderSlot() {
     const slot = $("hub-slot"); if (!slot) return;
     const s = HubSettings.get();
+    const fz = Features.get();
     slot.innerHTML = `
+      ${!fz.seen && !Object.keys(fz.on).length ? `<div id="feat-hint" class="hub-banner" style="margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+        <span>🆕 社会・理科・国語の新しい機能が入りました。右上の ⚙ の「🧪 新しい機能」から、使うものだけオンにできます（いまはぜんぶオフ）。</span>
+        <button type="button" id="feat-hint-open" class="hub-btn small">⚙ ひらく</button>
+        <button type="button" id="feat-hint-close" class="hub-btn small">とじる</button>
+      </div>` : ""}
       <div id="sync-status" class="hub-note" style="margin:0 0 10px;display:none"></div>
       <div id="hub-panel" class="hub-card ${st.panel ? "" : "hidden"}" style="margin-bottom:12px">
         <p class="hub-h">⚙ この端末の設定</p>
@@ -1477,6 +1581,7 @@ const HubUI = (() => {
           目標の語数 <input type="number" id="hub-goal" class="hub-date" style="width:110px" min="100" max="100000" step="100" value="${s.goal}"> 語
         </div>
         <p class="hub-note" style="margin-top:8px">この端末だけの設定です（ほかの端末や、息子さんの端末には影響しません）。学習の記録は変わりません。</p>
+        ${featuresHTML()}
         <div id="sync-box"><p class="hub-note" style="margin-top:14px">☁ 同期：sync.js が見つかりません（index.html と同じ場所に置くと使えます）</p></div>
         <div id="tts-box" style="margin-top:14px"></div>
       </div>
@@ -1496,6 +1601,12 @@ const HubUI = (() => {
       </section>` : ""}`;
     const cb = $("hub-extras");
     cb.addEventListener("change", () => { HubSettings.set({ extras: cb.checked }); renderSlot(); });
+    // v1.6.0 新しい機能：変えたらホームを作り直す（一覧・きょうの復習が変わるため）。⚙ は開いたまま
+    const reopen = () => { try { sessionStorage.setItem("hub-panel-open", "1"); } catch (e) { /* なくても動く */ } location.reload(); };
+    slot.querySelectorAll("input.feat-cb").forEach(el => el.addEventListener("change", () => { Features.toggle(el.dataset.feat, el.checked); Features.set({ seen: true }); reopen(); }));
+    const fiv = $("feat-iv"); if (fiv) fiv.addEventListener("change", () => { Features.set({ iv: fiv.value }); toast("復習の間隔を「" + Features.PRESETS[fiv.value].name + "」にしました"); });
+    const ho = $("feat-hint-open"); if (ho) ho.addEventListener("click", () => { Features.set({ seen: true }); st.panel = true; renderSlot(); const p = $("feat-box"); if (p && p.scrollIntoView) p.scrollIntoView({ block: "center" }); });
+    const hc = $("feat-hint-close"); if (hc) hc.addEventListener("click", () => { Features.set({ seen: true }); renderSlot(); });
     const g = $("hub-goal");
     g.addEventListener("change", () => { const v = Math.floor(Number(g.value)); if (v >= 100 && v <= 100000) { HubSettings.set({ goal: v }); toast(`目標を ${v.toLocaleString("ja-JP")}語 にしました`); } else g.value = HubSettings.get().goal; });
     if (window.TsubasaSync) { try { window.TsubasaSync.render(); } catch (e) { console.error(e); } }   // v1.4.0 同期
@@ -1650,6 +1761,7 @@ const HubUI = (() => {
   function route() { if (location.hash === "#log") open(); else show(); }
   function mount() {
     ensureStyle();
+    try { if (sessionStorage.getItem("hub-panel-open") === "1") { sessionStorage.removeItem("hub-panel-open"); st.panel = true; } } catch (e) { /* なくても動く */ }   // v1.6.0
     renderSlot();
     const gear = $("hub-gear");
     if (gear) gear.addEventListener("click", togglePanel);

@@ -1,5 +1,7 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.8.0  2026-12-16
+// Study Hub 同期（sync.js）v1.9.0  2026-12-16
+//  v1.9.0：おうちの人の画面（parent.js）用に、息子用の棚を「読むだけ」で受け取る peek と、この端末の穴埋めの記録を読む anaLocal。
+//          受け取った棚は送らない・端末の記録にもドライブの写しにも入れない。合わせ方・保存キーは変えていない
 //  v1.6.0：理科トレーナー（tsubasa-rika:v1:* の単元・問題のもと・学習時間・設定）も同期する。設定の tab は端末ごと
 //  v1.7.0：国語トレーナー（kokugo）を同期に追加
 //  v1.8.0：社会トレーナー（shakai）を同期に追加
@@ -36,7 +38,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.8.0';
+  const VERSION = '1.9.0';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -787,7 +789,9 @@
     timeout: '時間がかかりすぎたので止めました。電波のよいところで「🔄 今すぐ同期」を押してください',
     'old-server': 'Google 側（Apps Script）が古い版です。「同期のはじめかた.txt」の「v1.2 への更新」をしてください',
     'old-client': 'この画面の同期の部品が古い版です。ページを再読み込みしてください',
-    'no-gzip': 'このブラウザは新しい同期の形が読めません。ブラウザを新しくしてください'
+    'no-gzip': 'このブラウザは新しい同期の形が読めません。ブラウザを新しくしてください',
+    'no-url': 'この端末で ☁ 同期をオンにしてから使ってください（同じ Apps Script の URL を使うため）',
+    'peek-son': '息子さんの合言葉コード（SH1.son. で始まる長い文字）を入れてください'
   };
   const msgOf = e => MSG[e && e.code] || ('同期できませんでした：' + (e && e.message || e));
 
@@ -808,6 +812,52 @@
     const doc = await unwire(r.doc);
     if (r.rev > 0 && doc) await IDB.set(cacheKey(c, f), { rev: r.rev, doc });
     return { rev: num(r.rev), doc };
+  }
+
+  // ---------------------------------------------------------------------
+  // v1.9.0 おうちの人の画面：息子用の棚を「読むだけ」で受け取る（送らない・この端末の記録や写しには入れない）
+  //   返すもの … { prof, savedAt, val:{ 各アプリの保存キーと同じ名前: 値 } }（日ごとの記録は端末ごとの持ち分を足したもの）
+  // ---------------------------------------------------------------------
+  async function peek(code) {
+    const p = parseCode(code);
+    if (!p || p.prof !== 'son') throw err('peek-son');
+    const url = cleanUrl(conf().url);
+    if (!url) throw err('no-url');
+    const c = { url, prof: p.prof, key: p.key };
+    const r = await call(c, { op: 'pull', f: 'me' });
+    if (r.shelf !== p.prof) throw err('old-server');
+    const dm = await unwire(r.doc);
+    let ds = null;
+    try { const r2 = await call(c, { op: 'pull', f: 'shared' }); if (r2.shelf === 'shared') ds = await unwire(r2.doc); } catch (e) { ds = null; }   // 問題の名前（無くても見られる）
+    return Object.assign(peekView(dm, ds), { prof: p.prof });
+  }
+  function peekView(dm, ds) {
+    const mapVals = (doc, mid) => { const m = obj(doc && doc.maps && doc.maps[mid]) || {}; const out = {}; for (const [k, v] of Object.entries(m)) if (Array.isArray(v) && v.length === 2 && obj(v[1])) out[k] = v[1]; return out; };
+    const sumDays = id => {
+      const byDev = obj(dm && dm.days && dm.days[id]) || {}, out = {};
+      for (const days of Object.values(byDev)) if (obj(days)) for (const [day, rec] of Object.entries(days)) {
+        if (!DAY_RE.test(day) || !obj(rec)) continue;
+        const o = out[day] = out[day] || {};
+        for (const [f, v] of Object.entries(rec)) { if (typeof v === 'number' && isFinite(v)) o[f] = (o[f] || 0) + v; else if (Array.isArray(v)) o[f] = [...new Set([].concat(o[f] || [], v))].slice(0, 500); }
+      }
+      return out;
+    };
+    const v = {};
+    v[MA + 'sec'] = mapVals(dm, 'math.sec'); v[MA + 'history'] = sumDays('math.history');
+    for (const id of Object.keys(KIT)) { v[KP(id) + 'sec'] = mapVals(dm, id + '.sec'); v[KP(id) + 'items'] = mapVals(dm, id + '.items'); v[KP(id) + 'history'] = sumDays(id + '.history'); }
+    v[E + 'history'] = sumDays('eigo.history'); v[C + 'history'] = sumDays('chobun.history');
+    v[E + 'words'] = Object.values(mapVals(dm, 'eigo.words@2'));
+    v['an:stats'] = mapVals(dm, 'an.stats'); v['an:studylog'] = { days: sumDays('an.log') };
+    v['an:questions'] = Object.entries(mapVals(ds, 'an.q')).map(([id, q]) => Object.assign({}, q, { id }));
+    return { savedAt: num(dm && dm.savedAt), val: v };
+  }
+  const peekMessage = e => MSG[e && e.code] || ('受け取れませんでした：' + (e && e.message || e));
+  /** この端末の穴埋めの記録（読むだけ）。IndexedDB が読めなければ古い localStorage を見る */
+  async function anaLocal() {
+    const x = { val: {}, broken: {}, raw: {}, skip: new Set(), anaCopy: null };
+    await readAna(x);
+    const get = k => { if (!x.skip.has('an:' + k)) return x.val['an:' + k]; try { return JSON.parse(lsGet(A + k) || 'null'); } catch (e) { return null; } };
+    return { stats: get('stats'), questions: get('questions'), studylog: get('studylog') };
   }
 
   // ---------------------------------------------------------------------
@@ -1526,7 +1576,7 @@
   }
 
   window.TsubasaSync = {
-    VERSION, home, render, syncOnce, exportDoc, importDoc, statusLine, fetchImage, touch,
-    _t: { homeCard, classify, inboxRefresh, inboxFor, banner, mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
+    VERSION, home, render, syncOnce, exportDoc, importDoc, statusLine, fetchImage, touch, peek, peekMessage, anaLocal,
+    _t: { peekView, homeCard, classify, inboxRefresh, inboxFor, banner, mergeAll, readLocal, pick, canon, fnv, wordKey, conf, setConf, parseCode, snapshot, restoreSnapshot, pushNow, IDB, AnaDB, isDirty: () => dirty, gzip, gunzip, idsToKeys, keysToIds, textKey }
   };
 })();

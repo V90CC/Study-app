@@ -1,5 +1,5 @@
 // =========================================================================
-// study_kit.js v1.1.0（2026-12-16）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
+// study_kit.js v1.2.0（2026-12-16）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
 // -------------------------------------------------------------------------
 //  各アプリ（理科トレーナー.html など）は「教材パック」（単元のならびと、問題を作る関数）を渡すだけ。
 //    StudyKit.start({ app:'rika', title, icon, groups:[{ id, name, icon, feature, note, topics:[{ id, name, note, gen(ctx) }] }] })
@@ -15,12 +15,14 @@
 //    問題のもと（items）は穴埋めの「日をあけた復習」と同じ：× → あした、○ → 次の段（予定日前の○は変えない）。
 //  ・まちがえたら、数・語を変えた問題をもう1問（点には数えない）。
 //  ・v1.1：単元に len（1回の問題数の上限。書いて採点する単元は1問）と noTest（テストの範囲に出さない）を足せるようにした。
+//  ・v1.2：ホームの「⏱ きょうの10分」から #t10=review（期限の来た単元を1つ）／#t10=pick（復習・まだの単元を1つ）で開くとすぐ始まる。
+//          終わったら「⏱ きょうの10分にもどる」。記録の形式は変えない。
 //  ・問題の形 kind：num（数を入れる）／choice（えらぶ）／order（ならべる）／text（ことばを入れる）／self（自分で○×）／ai（Claude で採点）
 // =========================================================================
 (function () {
   'use strict';
   if (window.StudyKit) return;
-  const KIT_VERSION = '1.1.0';
+  const KIT_VERSION = '1.2.0';
   const CP = 'tsubasa-common:v1:';
   const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
   const pad = n => String(n).padStart(2, '0');
@@ -414,15 +416,35 @@
             <div class="sub" style="margin:-4px 0 6px">${r.rec.s === 'ok' ? (r.rec.due ? `合格！ ${r.rec.due.slice(5).replace('-', '/')} にもう一度だけ確かめます` : '合格！') : `あした（${r.rec.due.slice(5).replace('-', '/')}）にもう一度`}</div>`).join('') || '<div class="sub">記録はありません</div>'}</div>`;
       }
       const again = S.mode === 'practice' && S.topics[0] ? S.topics[0].id : null;
-      app.innerHTML = `${header()}${html}<div class="row"><button class="btn pri grow" id="home">一覧へ</button>${again ? '<button class="btn grow" id="again">もう一度</button>' : ''}</div>`;
+      app.innerHTML = `${header()}${html}${S.t10 ? '<a class="btn pri wide" href="index.html#t10" id="t10back" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">⏱ きょうの10分にもどる</a>' : ''}<div class="row"><button class="btn ${S.t10 ? '' : 'pri '}grow" id="home">一覧へ</button>${again ? '<button class="btn grow" id="again">もう一度</button>' : ''}</div>`;
       document.getElementById('home').onclick = viewHome;
       const ag = document.getElementById('again'); if (ag) ag.onclick = () => startRun([again], 'practice');
     }
     const stripTags = s => String(s || '').replace(/<[^>]*>/g, '');
 
     try { const k = 'tsubasa-common:v1:recent'; let r = JSON.parse(localStorage.getItem(k) || '[]'); if (!Array.isArray(r)) r = []; const f = decodeURIComponent((location.pathname || '').split('/').pop() || ''); if (f) { r = r.filter(x => x && x.href !== f); r.unshift({ href: f, title: cfg.title, at: Date.now() }); localStorage.setItem(k, JSON.stringify(r.slice(0, 10))); } } catch (e) { /* 記録できなくても動く */ }
+    // v1.2 ⏱ きょうの10分から（#t10=review／#t10=pick）。期限の来た単元がなければ、復習→まだの単元の順に1つ
+    function t10Start() {
+      const m = /^#t10=(review|pick)$/.exec(location.hash || '');
+      if (!m) return false;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ }
+      if (!groups().length) return false;
+      const quick = x => !(x.len === 1);   // 書いて採点する単元（1問）はきょうの10分には入れない
+      let ids = m[1] === 'review' ? dueTopics().filter(quick).slice(0, 1).map(x => x.id) : [];
+      let mode = 'review';
+      if (!ids.length) {
+        const sec = readSec(), all = allTopics().filter(quick);
+        const pickT = all.find(x => statusOf(x.id, sec) === 'review') || all.find(x => statusOf(x.id, sec) === 'todo') || all.slice().sort((a, b) => ((obj(sec[a.id]) || {}).last || 0) - ((obj(sec[b.id]) || {}).last || 0))[0];
+        if (pickT) { ids = [pickT.id]; mode = 'practice'; }
+      }
+      if (!ids.length) return false;
+      startRun(ids, mode);
+      if (S) S.t10 = true;
+      return true;
+    }
     viewHome();
-    return { viewHome, startRun, _state: () => S, readSec, readItems, dueTopics, groups, topicById, LS };
+    try { t10Start(); } catch (e) { console.error(e); }
+    return { viewHome, startRun, t10Start, _state: () => S, readSec, readItems, dueTopics, groups, topicById, LS };
   }
   window.StudyKit = { VERSION: KIT_VERSION, start, judge, judgeNum, parseNum, normText, answerText, judgeTopic, judgeItem, todayKey, addDays, intervals, featOn, round, fmtNum, esc, shuffle, PRESETS };
 })();

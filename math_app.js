@@ -1,4 +1,4 @@
-/* math_app.js  v2.3.0  (2026-12-15)
+/* math_app.js  v2.5.0  (2026-12-16)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
@@ -20,12 +20,14 @@
  *          ・4巻の節にも「前にもどって確かめる」節（prereq）がある。✍️ に数学的帰納法の3題。
  *  ・v2.4：体系数学5巻（61節）を追加。指導要領の順では数Cに複素数平面・2次曲線、数Ⅲに関数〜積分の応用。
  *          指導要領にない5巻の節（極限・微分の発展、微分方程式）は数Ⅲのタブに入れる。5巻の節にも prereq がある。
+ *  ・v2.5：ホームの「⏱ きょうの10分」から #t10=review（復習の節を2つまで）／#t10=next（つぎの節）で開くとすぐ始まる。
+ *          終わったら「⏱ きょうの10分にもどる」（index.html#t10）。記録の形式は変えない。
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
   const ME = window.MathEngine, MU = window.MATH_UNITS, PF = window.MathProof || null;
-  const APP_VERSION = '2.4.0';
+  const APP_VERSION = '2.5.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
@@ -395,7 +397,8 @@
       ${prereqCard(S.results.filter(r => r.okN < r.total).map(r => r.id), sec)}
       ${PF && PF.has(lastId) && mode !== 'review' ? `<div class="card"><button class="btn blue wide" id="rProof">✍️ この節の証明を書いて AI 採点（${PF.ITEMS[lastId].length}題）</button></div>` : ''}
       <div class="actions">
-        ${mode !== 'review' && nxt ? `<button class="btn pri wide" id="rNext">▶ つぎの節：${esc(label(nxt))}</button>` : ''}
+        ${S.t10 ? `<a class="btn pri wide" id="rT10" href="index.html#t10" style="display:block;text-align:center;text-decoration:none">⏱ きょうの10分にもどる</a>` : ''}
+        ${mode !== 'review' && nxt ? `<button class="btn ${S.t10 ? 'blue' : 'pri'} wide" id="rNext">▶ つぎの節：${esc(label(nxt))}</button>` : ''}
         ${mode !== 'review' ? `<button class="btn blue wide" id="rMore">✏️ この節をもっと練習（${MORE_N}問）</button>` : ''}
         <button class="btn ghost wide" id="rHome">一覧にもどる</button>
       </div>`;
@@ -708,12 +711,25 @@
   window.addEventListener('storage', e => { if (e.key && e.key.startsWith(MA) && document.body.dataset.view === 'home') viewHome(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.body.dataset.view === 'home') viewHome(); });
 
+  // ---------------------------------------------------------------- v2.5 ⏱ きょうの10分から（#t10=review／#t10=next）
+  function t10Start() {
+    const m = /^#t10=(review|next)$/.exec(location.hash || '');
+    if (!m) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ }
+    const st = readSettings(), sec = readSec();
+    if (m[1] === 'review') { const due = dueList(sec, st.order); if (due.length) { startCheck(due.slice(0, 2).map(u => u.id), 'review'); if (S) S.t10 = true; return true; } }
+    const nxt = nextTodo(sec, st.order);
+    if (nxt) { startCheck([nxt.id], 'check'); if (S) S.t10 = true; return true; }
+    return false;
+  }
+
   // ---------------------------------------------------------------- はじめ
   window.MathApp = { version: APP_VERSION, migrate, judge, mergeData, todayKey, addDays, readSec, statusOf, dueList, nextTodo, ordered, viewHome,
     readTestRange, writeTestRange,
-    _t: { startCheck, answer, next, press, submitInput, viewResult, viewData, showHint, retry, viewTestSetup, toggleRange, startTest, hintHTML, explainHTML, prereqList, viewProofList, viewProof, recordProof, proofRec, readDraft, get S() { return S; } } };   // _t は検算テスト用
+    _t: { t10Start, startCheck, answer, next, press, submitInput, viewResult, viewData, showHint, retry, viewTestSetup, toggleRange, startTest, hintHTML, explainHTML, prereqList, viewProofList, viewProof, recordProof, proofRec, readDraft, get S() { return S; } } };   // _t は検算テスト用
   if (!ME || !MU) { $app.innerHTML = '<div class="card">math_engine.js と math_units.js が同じフォルダに必要です。</div>'; return; }
   try { migrate(); } catch (e) { console.error(e); }
   try { if (window.TsubasaCommon) window.TsubasaCommon.markOpened('数学トレーナー'); } catch (e) { /* 記録できなくても動く */ }
   viewHome();
+  try { t10Start(); } catch (e) { console.error(e); }   // v2.5 きょうの10分
 })();

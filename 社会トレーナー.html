@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>社会トレーナー</title>
-<!-- 社会トレーナー v1.0.0（2026-12-16）。必要なファイル：study_kit.js・shakai_pack.js（同じフォルダ）。sync.js があれば同期する。
+<!-- 社会トレーナー v1.1.0（2026-12-16）。必要なファイル：study_kit.js・shakai_pack.js・shakai_more.js（同じフォルダ）。v1.1.0 で地理・公民（shakai_more.js）を追加。sync.js があれば同期する。
      ホームの ⚙「🧪 新しい機能」でオンにした分だけ出る。 -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
@@ -169,14 +169,15 @@ details summary{cursor:pointer;margin:4px 0}
 <script src="sync.js" data-app="shakai"></script>
 <script src="study_kit.js"></script>
 <script src="shakai_pack.js"></script>
+<script src="shakai_more.js"></script>
 <script>
-// 社会トレーナー v1.0.0：教材は shakai_pack.js（組み合わせは毎回ちがう）。画面・記録・復習は study_kit.js
+// 社会トレーナー v1.1.0：教材は shakai_pack.js（歴史）と shakai_more.js（地理・公民。なくても歴史は動く）。画面・記録・復習は study_kit.js
 (function () {
   if (!window.StudyKit || !window.SHAKAI_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か shakai_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
   window.__kitApp = StudyKit.start({
-    app: 'shakai', title: '社会トレーナー', icon: '⏳', version: '1.0.0', len: 5, testLen: 10,
+    app: 'shakai', title: '社会トレーナー', icon: '🌏', version: '1.1.0', len: 5, testLen: 10,
     groups: SHAKAI_PACK.groups,
-    help: '<ul><li>歴史のできごとを古い順にならべる練習です。組み合わせは毎回ちがいます。</li><li>古いものから順におします。まちがえておしたら、下にならんだものをおすと もどせます。</li><li>💡ヒントには、それぞれ何時代のできごとかが出ます。</li><li>年は教科書でよく使う年です（「〜が始まる」は始まった年）。</li></ul>'
+    help: '<ul><li>上のタブで ⏳歴史・🗺地理・🏛公民 を切りかえます（⚙「新しい機能」でオンにしたものだけ出ます）。</li><li>歴史：できごとを古い順にならべる練習です。組み合わせは毎回ちがいます。</li><li>古いものから順におします。まちがえておしたら、下にならんだものをおすと もどせます。</li><li>💡ヒントには、それぞれ何時代のできごとかが出ます。</li><li>年は教科書でよく使う年です（「〜が始まる」は始まった年）。</li><li>地理：時差は数を入れて答えます（日本は東経135度）。雨温図は棒が降水量、線が気温です。雨温図の数は、気候の特ちょうがわかるように作った形です。</li><li>公民：議員の数や年齢は2026年12月の制度です。ドント式は表の数をわり算して考えます。</li></ul>'
   });
 })();
 </script>

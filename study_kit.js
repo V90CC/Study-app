@@ -1,5 +1,5 @@
 // =========================================================================
-// study_kit.js v1.2.0（2026-12-16）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
+// study_kit.js v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
 // -------------------------------------------------------------------------
 //  各アプリ（理科トレーナー.html など）は「教材パック」（単元のならびと、問題を作る関数）を渡すだけ。
 //    StudyKit.start({ app:'rika', title, icon, groups:[{ id, name, icon, feature, note, topics:[{ id, name, note, gen(ctx) }] }] })
@@ -17,12 +17,14 @@
 //  ・v1.1：単元に len（1回の問題数の上限。書いて採点する単元は1問）と noTest（テストの範囲に出さない）を足せるようにした。
 //  ・v1.2：ホームの「⏱ きょうの10分」から #t10=review（期限の来た単元を1つ）／#t10=pick（復習・まだの単元を1つ）で開くとすぐ始まる。
 //          終わったら「⏱ きょうの10分にもどる」。記録の形式は変えない。
+//  ・v1.3：グループに when()（見せる条件）・head()／bindHead(el, 描き直し)（タブの上に出す部品）、単元に prepare()（教材を読みこむ Promise。
+//          isReady() が true なら待たない）を足せるようにした。#topic=<単元ID> で開くと、その単元の練習がすぐ始まる。記録の形式は変えない。
 //  ・問題の形 kind：num（数を入れる）／choice（えらぶ）／order（ならべる）／text（ことばを入れる）／self（自分で○×）／ai（Claude で採点）
 // =========================================================================
 (function () {
   'use strict';
   if (window.StudyKit) return;
-  const KIT_VERSION = '1.2.0';
+  const KIT_VERSION = '1.3.0';
   const CP = 'tsubasa-common:v1:';
   const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
   const pad = n => String(n).padStart(2, '0');
@@ -143,7 +145,7 @@
     function saveTopic(id, okN, total) { const sec = readSec(); sec[id] = judgeTopic(sec[id], okN, total); LS.set('sec', sec); return sec[id]; }
 
     // 見せるグループ・単元
-    const groups = () => cfg.groups.filter(g => !g.feature || featOn(g.feature));
+    const groups = () => cfg.groups.filter(g => (!g.feature || featOn(g.feature)) && (!g.when || g.when()));
     const allTopics = () => groups().flatMap(g => g.topics.map(t => Object.assign({ group: g }, t)));
     const topicById = id => allTopics().find(t => t.id === id) || null;
     const statusOf = (id, sec) => { const r = obj((sec || readSec())[id]); return r && (r.s === 'ok' || r.s === 'review') ? r.s : 'todo'; };
@@ -218,6 +220,7 @@
           <button class="btn blue wide" id="goTest">📝 テスト（範囲をえらんで ${cfg.testLen || 10}問）</button>
         </div>
         ${gs.length > 1 ? `<div class="row tabs">${gs.map(x => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</button>`).join('')}</div>` : ''}
+        ${g.head ? g.head() : ''}
         ${g.note ? `<p class="sub">${esc(g.note)}</p>` : ''}
         ${rows}
         <div class="card foot">
@@ -231,6 +234,7 @@
           <div class="sub" style="margin-top:6px">${esc(cfg.title)} v${esc(cfg.version || '')} ／ 部品 v${KIT_VERSION}</div>
         </div>`;
       bindHome();
+      if (g.bindHead) { try { g.bindHead(app, viewHome); } catch (e) { console.error(e); } }
     }
     function header() {
       return `<div class="topbar"><a class="home-link" href="index.html">🏠 ホーム</a><h1 class="grow">${esc(cfg.icon || '')} ${esc(cfg.title)}</h1></div>`;
@@ -264,12 +268,21 @@
     }
 
     // ---------------------------------------------------------------- 出題
-    function startRun(ids, mode, testN) {
+    function startRun(ids, mode, testN, opt) {
       const topics = ids.map(topicById).filter(Boolean);
       if (!topics.length) return viewHome();
+      // v1.3 教材を先に読みこむ単元（読みこみ中は「読みこみ中…」）
+      const wait = topics.filter(t => t.prepare && !(t.isReady && t.isReady()));
+      if (wait.length && !(opt && opt.ready)) {
+        S = null; document.body.dataset.view = 'loading';
+        app.innerHTML = `${header()}<div class="card center">読みこみ中…</div>`;
+        Promise.all(wait.map(t => t.prepare())).then(() => startRun(ids, mode, testN, Object.assign({}, opt, { ready: true })),
+          e => { console.error(e); viewHome(); toast('教材を読みこめませんでした（ファイルが足りないかもしれません）'); });
+        return;
+      }
       const lenOf = tp => tp.len ? Math.min(tp.len, readSettings().len) : readSettings().len;
       const len = lenOf(topics[0]);
-      S = { mode, topics, ti: 0, qs: [], i: 0, log: [], results: [], combo: 0, used: new Set(), t0: Date.now() };
+      S = { mode, topics, ti: 0, qs: [], i: 0, log: [], results: [], combo: 0, used: new Set(), t0: Date.now(), t10: !!(opt && opt.t10) };
       if (mode === 'test') {
         const tt = topics.filter(t => !t.noTest); if (!tt.length) return viewHome(); topics.splice(0, topics.length, ...tt);
         const order = []; const n = testN || 10;
@@ -425,6 +438,14 @@
     try { const k = 'tsubasa-common:v1:recent'; let r = JSON.parse(localStorage.getItem(k) || '[]'); if (!Array.isArray(r)) r = []; const f = decodeURIComponent((location.pathname || '').split('/').pop() || ''); if (f) { r = r.filter(x => x && x.href !== f); r.unshift({ href: f, title: cfg.title, at: Date.now() }); localStorage.setItem(k, JSON.stringify(r.slice(0, 10))); } } catch (e) { /* 記録できなくても動く */ }
     // v1.2 ⏱ きょうの10分から（#t10=review／#t10=pick）。期限の来た単元がなければ、復習→まだの単元の順に1つ
     function t10Start() {
+      const tm = /^#topic=(.+)$/.exec(location.hash || '');   // v1.3 ほかの画面から単元を指定して開く
+      if (tm) {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ }
+        let id = ''; try { id = decodeURIComponent(tm[1]); } catch (e) { id = tm[1]; }
+        if (!topicById(id)) return false;
+        startRun([id], 'practice');
+        return true;
+      }
       const m = /^#t10=(review|pick)$/.exec(location.hash || '');
       if (!m) return false;
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ }
@@ -438,8 +459,7 @@
         if (pickT) { ids = [pickT.id]; mode = 'practice'; }
       }
       if (!ids.length) return false;
-      startRun(ids, mode);
-      if (S) S.t10 = true;
+      startRun(ids, mode, undefined, { t10: true });
       return true;
     }
     viewHome();

@@ -2,6 +2,7 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.2.0 (2026-12-20) 流れで覚える（nagare.js・nagare/index.js）の単元名も出す。
  *
  * ・ホームの ⚙ で「追加機能」をオンにした端末だけに出る（📊 Log のとなり。index.html#parent）。
  * ・全部の教科の「何をどれだけやったか」「どこでつまずいたか」を、期間を選んで1枚で見る。
@@ -17,7 +18,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -80,11 +81,18 @@
       const t = m.kit[id] = {};
       if (P && Array.isArray(P.groups)) for (const g of P.groups) for (const tp of (g && g.topics) || []) if (tp && tp.id) t[tp.id] = `${g.name ? g.name + '：' : ''}${tp.name || tp.id}`;
     }
+    const NI = window.Nagare && window.Nagare.index && window.Nagare.index();   // 流れで覚える（nc: 中学の画面、nk: 高校・難関の画面）
+    if (NI && Array.isArray(NI.units)) for (const u of NI.units) {
+      const t = m.kit[u.s === 'R' ? 'rika' : 'shakai'];
+      const sj = (NI.subj && NI.subj[u.s]) || '';
+      t['nc:' + u.id] = `流れで覚える（中学）：${sj} ${u.t}`; t['nk:' + u.id] = `流れで覚える（高校）：${sj} ${u.t}`;
+    }
     return m;
   }
   // [読みこんだかを見る名前, ファイル, このファイルの前に読んだばかりのはずのパック]（追加ぶんは、もとのパックをここで読んだときだけ）
   const SCRIPTS = [['MATH_UNITS', 'math_units.js'], ['RIKA_PACK', 'rika_pack.js'], ['KOKUGO_PACK', 'kokugo_pack.js'], [null, 'kokugo_more.js', 'KOKUGO_PACK'], [null, 'kokugo_ai.js', 'KOKUGO_PACK'],
-    ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK']];
+    ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
+    ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
   let loading = null;
   function loadNames() {
     if (loading) return loading;

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ）。外のページへのリンクは押したときだけ別のタブで開く -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<title>流れで読む 社会・理科</title>
+<!-- 流れで読む v1.0.0（2026-12-20）。社会（日本史・世界史・地理・歴史総合）と理科の、流れの文 → 段つきの用語 → カード。
+     必要なファイル：nagare.js・nagare_reader.js・nagare/ フォルダ（同じフォルダ）。sync.js があれば同期する（この画面が書くのは「画面の段」の設定だけ）。
+     練習と記録は社会トレーナー・理科トレーナー（⚙「新しい機能」の「📖 流れで覚える」）。 -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#15161a);--ink:light-dark(#1b1d22,#ebe8e1);--sub:light-dark(#5b5f68,#a7a49c);--line:light-dark(#dedad0,#32343b);--pan:light-dark(#ffffff,#1e2026);--ai:light-dark(#1f3a6b,#8fb0ec);--shu:light-dark(#b3261e,#ff8a7f);--gr:light-dark(#1d6b3a,#7fd39b);--a:light-dark(#e6edf8,#22304a);--b:light-dark(#fbeee0,#3d2f1f);--c:light-dark(#f3e6ef,#3a2436);--sea:light-dark(#d6e6f2,#1a2633);--land:light-dark(#efe7d4,#3a3832);--coast:light-dark(#b9ad93,#5c584d);--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow-x:clip}
+header{background:var(--ai);color:#fff;padding:14px 16px 16px}
+header .w,main{max-width:1000px;margin:0 auto}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.home{color:#fff;text-decoration:none;font-weight:700;font-size:14px;border:1px solid #ffffff88;border-radius:10px;padding:6px 10px;white-space:nowrap}
+h1{font:700 clamp(24px,4.6vw,38px)/1.15 var(--serif);margin:0 0 6px}
+header p{margin:0;opacity:.92;font-size:14px}
+main{padding:12px 14px 120px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px;align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ai);color:#fff;border-color:var(--ai)}
+button:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.lbl{font-size:14px;color:var(--sub);margin-right:4px}
+.go{display:block;text-align:center;text-decoration:none;font-weight:800;border-radius:12px;padding:12px;margin:10px 0;background:linear-gradient(135deg,#e11d48,#f59e0b);color:#fff}
+.go.off{background:var(--pan);color:var(--sub);border:1px dashed var(--line);font-weight:600}
+.scene{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.scene h2{font:700 20px/1.3 var(--serif);margin:0 0 2px}
+.scene .yr{color:var(--sub);font-size:14px;margin-bottom:8px}
+.plc{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;margin-right:8px;border:1px solid var(--line)}
+.s{margin:0 0 6px;padding:2px 8px;border-radius:6px}
+.s.B{background:var(--b)}.s.C{background:var(--c)}
+.s.hl{outline:3px solid var(--shu)}
+.s small{color:var(--sub);font-size:12px;margin-left:6px}
+.t{all:unset;cursor:pointer;color:var(--ai);font-weight:600;border-bottom:2px solid currentColor}
+.t:focus-visible{outline:2px solid var(--shu)}
+.t.r{border-bottom-style:dotted}.t.j{color:var(--shu)}.t.g{color:var(--gr)}
+.up{font-size:10px;padding:0 4px;margin-left:2px;border-radius:4px;background:var(--b);color:var(--sub);vertical-align:2px}.up.C{background:var(--c)}.up.J{background:transparent;border:1px solid var(--shu);color:var(--shu)}
+.yk{margin:2px 0}.yk small{color:var(--sub);font-size:13px}
+.cf .sep{color:var(--sub);margin:0 6px}.ot small{color:var(--sub);font-size:13px;margin-left:2px}
+.legend{font-size:13px;color:var(--sub);display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px;background:var(--k)}
+#card{position:fixed;inset:auto 0 0 0;max-width:640px;margin:0 auto;background:var(--pan);border:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0003;padding:16px;display:none;max-height:72vh;overflow:auto;z-index:10}
+#card.on{display:block}
+#card h3{font:700 24px/1.2 var(--serif);margin:0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--a);margin:4px 4px 0 0}
+.tag.B{background:var(--b)}.tag.C{background:var(--c)}
+dl{margin:10px 0 0;font-size:15px}dt{color:var(--sub);font-size:13px;margin-top:8px}dd{margin:0}
+.big{font:700 26px/1.3 var(--serif);text-align:center;margin:12px 0}
+.prac,.qs{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q{border-top:1px solid var(--line);padding:14px 0}.q:first-child{border:0}
+.ans{display:none;background:var(--a);border-radius:8px;padding:10px;margin-top:8px}.ans.on{display:block}
+.note{font-size:13px;color:var(--sub);margin-top:24px}
+.mapw{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+.map{display:block;width:100%;height:auto;border-radius:8px;background:var(--sea)}
+.map .ld{fill:var(--land);stroke:var(--coast);stroke-width:.6;fill-rule:evenodd}
+.map .rt{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.map .ai{stroke:var(--ai)}.map .shu{stroke:var(--shu)}.map .dash{stroke-dasharray:7 5}
+.map .wall{fill:none;stroke:var(--shu);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.map .dim{opacity:.25}.map .pt circle{fill:var(--ai);stroke:var(--pan);stroke-width:1.5}
+.map .pt text{font:600 10px sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.map .pt.on circle{fill:var(--shu)}.map .pt.on text{font-size:12px}
+.map .nm{font:700 14px sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:4;stroke-linejoin:round}
+.map .mk circle{fill:var(--shu);stroke:var(--pan);stroke-width:2}.map .mk text{font:700 13px sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central}
+.map .ll{font:700 15px sans-serif;fill:var(--shu);paint-order:stroke;stroke:var(--sea);stroke-width:4}
+.map .sm{fill:var(--ai);stroke:var(--pan);stroke-width:1}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.pl button{text-align:left;font-size:14px;min-height:40px;padding:4px 10px}
+.pl b{display:inline-block;min-width:1.6em;color:var(--ai)}
+.pl button[aria-pressed=true] b{color:#fff}
+.sw{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:4px;margin-right:6px}
+.info{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:15px}
+.info h3{font:700 20px/1.3 var(--serif);margin:0}
+.info .src{font-size:13px;color:var(--sub);margin-top:6px}
+.qmap{max-width:520px;margin:8px 0}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;margin:6px 0 4px}
+.units button{text-align:left;font-size:14px;min-height:48px;line-height:1.35;padding:6px 10px}
+.units button small{display:block;color:var(--sub);font-size:12px}.units button[aria-pressed=true] small{color:#fff;opacity:.85}
+.grp{font-weight:800;color:var(--sub);font-size:13px;margin:10px 0 0}
+details.pick{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0}
+details.pick summary{cursor:pointer;font-weight:600;min-height:32px}
+.chip{display:inline-block;font-size:11px;font-weight:800;padding:0 7px;border-radius:99px;margin-right:4px;vertical-align:1px}
+.chip.ok{background:#065f46;color:#a7f3d0}.chip.rv{background:#92400e;color:#fde68a}
+.sn{font-size:13px;color:var(--sub);margin:8px 0 0;border-top:1px dashed var(--line);padding-top:6px}
+.deep{margin:12px 0 0;border:1px solid var(--line);border-left:4px solid var(--shu);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.deep summary{cursor:pointer;font-weight:600;min-height:36px;padding:4px 0}
+.deep summary .why{color:var(--shu);margin-right:6px}
+.di{margin:6px 0;line-height:1.8}
+.dk{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;margin-right:6px;background:var(--a);vertical-align:1px}
+.es .eq{border-top:1px solid var(--line);padding:12px 0}.es .eq:first-of-type{border:0}
+.es .use{font-size:14px;color:var(--sub);margin:4px 0}
+.es ul{margin:6px 0 0;padding-left:1.3em;font-size:15px}
+.st{font-size:11px;padding:0 5px;margin:0 2px;min-height:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--sub);cursor:pointer;vertical-align:super}
+.lg{font-size:10px;padding:0 4px;border-radius:4px;border:1px solid var(--gr);color:var(--gr);margin:0 2px;vertical-align:2px}
+.fig{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+.fig h4{margin:0 0 6px;font-size:14px}.fig svg{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--ink)}.fig .fn{font-size:14px;color:var(--sub);margin-top:6px}
+.pair{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.pair:first-of-type{border:0}.pair b{color:var(--sub);font-size:13px;margin-right:6px}
+.search{display:flex;gap:8px;margin:8px 0}
+.search input{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink)}
+.hits{display:flex;flex-wrap:wrap;gap:6px}.hits button{font-size:14px;min-height:38px}
+.hits small{color:var(--sub);margin-left:4px}
+.lnk a{color:var(--ai);word-break:break-all}
+.load{padding:20px;text-align:center;color:var(--sub)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<noscript><div style="padding:14px;background:#fee2e2;color:#7f1d1d">このファイルはパソコンやスマホのブラウザ（Chrome・Edge・Safari）で開いてください。</div></noscript>
+<header><div class="w"><div class="top"><a class="home" href="index.html">🏠 ホーム</a><span style="opacity:.85;font-size:13px">📖 流れで読む 社会・理科</span></div><h1 id="ttl">流れで読む</h1><p id="sub">読みこみ中…（動かないときは、nagare.js・nagare_reader.js・nagare フォルダが同じ所にあるか確かめてください）</p></div></header>
+<main id="main"></main>
+<div id="card" role="dialog" aria-modal="false"></div>
+<script src="sync.js" data-app="shakai"></script>
+<script src="nagare.js?v=1.0.0"></script>
+<script src="nagare/index.js?v=2026.12.20"></script>
+<script src="nagare_reader.js?v=1.0.0"></script>
+</body>
+</html>

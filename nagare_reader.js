@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -286,7 +286,7 @@
       ${u && hasDeep(u) && st.tab === 'flow' ? `<div class="bar"><span class="lbl">深掘り</span><button data-deep="0" aria-pressed="${!st.deep}">流れだけ</button><button data-deep="1" aria-pressed="${st.deep}">なぜ？と問いも</button></div>` : ''}
       ${st.tab === 'flow' ? `<div class="legend"><span style="--k:var(--pan);outline:1px solid var(--line)">中学</span>${v !== 'chu' ? '<span style="--k:var(--b)">共テで足す文</span>' : ''}${v === 'nan' ? '<span style="--k:var(--c)">難関で足す文</span>' : ''}<span>下線の語を押すとカード</span><span>点線はほかの単元の語・赤は別の科目の語</span></div>` : ''}
       <div id="view">${u ? (st.tab === 'prac' ? prac(u) : st.tab === 'map' && u.map ? mapv(u) : st.tab === 'qs' ? qs(u) : flow(u)) : '<div class="load">読みこみ中…</div>'}</div>
-      <p class="note">${u ? esc(`この単元：${uid} 版${u.ver || ''}（${u.made || ''}）。データの版 ${IDX.ver}。`) : ''}説明・流れの文・なぜ？の箱は通説によるもので、出典で一つずつは確かめていません（数値と統計は「出典」のボタンのものだけ確かめたもの）。地図の点はおおよその位置です。外のページは押したときだけ別のタブで開きます。</p>`;
+      <p class="note">${u ? esc(`この単元：${uid} 版${u.ver || ''}（${u.made || ''}）。データの版 ${IDX.ver}。`) : ''}説明・流れの文・なぜ？の箱は通説によるものです。年号・数字・人名は2026年12月に全体を見直し、主なものを公的な資料や百科事典で確かめました（すべての文を出典と照らしたわけではありません。統計と理科の数値は「出典」のボタンのものが確かめた値です）。地図の点はおおよその位置です。外のページは押したときだけ別のタブで開きます。</p>`;
     const qi = document.getElementById('q');
     if (qi) { qi.addEventListener('input', () => { st.q = qi.value; if (st.q.trim() && !N.allTerms()) N.loadTerms().then(() => { const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }).catch(() => {}); const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }); }
     if (st.q) document.getElementById('pick').open = true;

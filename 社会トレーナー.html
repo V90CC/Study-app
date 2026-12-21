@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>社会トレーナー</title>
-<!-- 社会トレーナー v1.3.0（2026-12-20）。v1.3.0 で「流れで覚える」の日本史・世界史・地理・歴史総合（nagare.js・nagare/ フォルダ、機能 nagare。なくても動く）を追加。
+<!-- 社会トレーナー v1.3.2（2026-12-21 並べる問題・選択肢を画面の段に合わせる：shakai_pack.js 1.1.0・nagare.js 1.2.0）／v1.3.1（2026-12-21 用語データの版を上げただけ）／v1.3.0（2026-12-20）。v1.3.0 で「流れで覚える」の日本史・世界史・地理・歴史総合（nagare.js・nagare/ フォルダ、機能 nagare。なくても動く）を追加。
      v1.2.0（2026-12-16）。必要なファイル：study_kit.js（v1.3.0 以上）・shakai_pack.js・shakai_more.js・yougo_pack.js（同じフォルダ）。v1.2.0 で中学歴史の用語（yougo_pack.js、なくても動く）を追加。v1.1.0 で地理・公民（shakai_more.js）を追加。sync.js があれば同期する。
      ホームの ⚙「🧪 新しい機能」でオンにした分だけ出る。 -->
 <style>
@@ -173,11 +173,11 @@ details summary{cursor:pointer;margin:4px 0}
 <div id="toast" class="toast hidden"></div>
 <script src="sync.js" data-app="shakai"></script>
 <script src="study_kit.js?v=1.3.0"></script>
-<script src="shakai_pack.js"></script>
+<script src="shakai_pack.js?v=1.1.0"></script>
 <script src="shakai_more.js"></script>
 <script src="yougo_pack.js"></script>
-<script src="nagare.js?v=1.0.0"></script>
-<script src="nagare/index.js?v=2026.12.20"></script>
+<script src="nagare.js?v=1.2.0"></script>
+<script src="nagare/index.js?v=2026.12.21"></script>
 <script>
 // 社会トレーナー v1.1.0：教材は shakai_pack.js（歴史）と shakai_more.js（地理・公民。なくても歴史は動く）。画面・記録・復習は study_kit.js
 (function () {

@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -20,7 +20,7 @@
   const unitOf = id => String(id || '').split('-')[0];
 
   // ---------------------------------------------------------------- 状態
-  let st = { subj: '', unit: {}, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '' };
+  let st = { subj: '', unit: {}, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '', mo: false };
   try { const s = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (s && typeof s === 'object') { if (typeof s.subj === 'string') st.subj = s.subj; if (s.unit && typeof s.unit === 'object') st.unit = s.unit; if (['flow', 'prac', 'map', 'qs'].includes(s.tab)) st.tab = s.tab; st.deep = s.deep === true; } } catch (e) { /* はじめて */ }
   const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({ subj: st.subj, unit: st.unit, tab: st.tab, deep: st.deep })); } catch (e) { /* 保存できなくても読める */ } };
   const view = () => N.getView('shakai');
@@ -112,7 +112,7 @@
       <span class="tag ${t.lv}">${LVF[t.lv] || ''}</span>${t.k ? `<span class="tag">${esc(t.k)}</span>` : ''}${t.sure ? `<span class="tag">${esc(t.sure)}</span>` : ''}${(t.km || []).map(k => `<span class="tag">${esc(k)}</span>`).join('')}
       <dl><dt>説明</dt><dd>${rich(t.ex, u)}</dd>
       ${t.fm ? `<dt>式・単位・例</dt><dd>${esc(t.fm)}</dd>` : ''}
-      ${t.cf && t.cf.length ? `<dt>まぎらわしい語</dt><dd class="cf">${t.cf.map(([w, id, info]) => id && (lightTerm(id)) ? `<span class="ot">${tbtn(id, w)}${info ? `<small>（${esc(info)}）</small>` : ''}</span>` : `<span class="ot">${esc(w)}${info ? `<small>（${esc(info)}）</small>` : ''}</span>`).join('<span class="sep">／</span>')}</dd>` : ''}
+      ${t.cf && t.cf.length ? `<dt>まぎらわしい語</dt><dd class="cf">${t.cf.map(([w, id, info]) => `<span class="ot">${id && META[unitOf(id)] ? tbtn(id, w) : esc(w)}${info ? `<small>（${esc(info)}）</small>` : ''}</span>`).join('<span class="sep">／</span>')}</dd>` : ''}
       ${t.yk && t.yk.length ? `<dt>横のつながり</dt><dd>${t.yk.map(([w, id, note, s]) => `<div class="yk">${s === '←' ? '← ' : ''}${tbtn(id, w)}${s && s !== '←' ? `<small>（${esc(s)}）</small>` : ''}<small>　${esc(note)}</small></div>`).join('')}</dd>` : ''}
       ${view() !== 'chu' && u.s === 'J' ? `<dt>共通テストで字面通り出た回</dt><dd>${u.kc === false ? 'まだ調べていない' : t.kh && t.kh.length ? esc(t.kh.map(exName).join('、')) : 'なし（言い換えや因果で問われることがある）'}</dd>` : ''}
       ${lnk ? `<dt>外のページ（押すと別のタブで開く）</dt><dd class="lnk">${lnk.map(([ty, url, ti]) => `<div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(ti || url)}</a> <small style="color:var(--sub)">${esc(ty === 'wikipedia' ? 'Wikipedia' : ty === 'emuseum' ? 'e国宝' : ty)}</small></div>`).join('')}</dd>` : ''}
@@ -203,7 +203,7 @@
   }
   function mapv(u) {
     if (!u.map || !u.map.views.length) return '<div class="mapw">この単元には地図がありません。</div>';
-    if (!BASEM) { N.loadMap(MAPKEY[u.s]).then(() => { if (curUnitId() === u.id && st.tab === 'map') { setMap(u); if (BASEM) draw(); } }).catch(() => { main.querySelector('#view').innerHTML = '<div class="mapw">地図のファイル（nagare/map_' + MAPKEY[u.s] + '.js）が読みこめませんでした。</div>'; }); return '<div class="mapw load">地図を読みこみ中…</div>'; }
+    if (!BASEM) { N.loadMap(MAPKEY[u.s]).then(() => { if (curUnitId() === u.id && (st.tab === 'map' || st.mo)) { setMap(u); if (BASEM) redrawMap(); } }).catch(() => { const h = mapHost(); if (h) h.innerHTML = '<div class="mapw">地図のファイル（nagare/map_' + MAPKEY[u.s] + '.js）が読みこめませんでした。</div>'; }); return '<div class="mapw load">地図を読みこみ中…</div>'; }
     const v = VW[st.view] || VW[M.views[0].id]; if (!v) return '<div class="mapw">地図の範囲が見つかりません。</div>';
     st.view = v.id; const num = nums(v);
     const pl = M.places.filter(p => num[p.id] && p.views.includes(v.id)).map(p => `<button data-pl="${esc(p.id)}" aria-pressed="${st.hl === p.id}"><b>${num[p.id]}</b>${esc(p.name)}${p.year ? `<span style="color:var(--sub);font-size:12px"> ${esc(p.year)}</span>` : ''}</button>`).join('');
@@ -229,6 +229,42 @@
       h += `<button data-unit="${esc(id)}" aria-pressed="${id === curUnitId()}">${chipOf(id)}${m.s === 'W' && s.id === 'rekishi' ? '🌐 ' : ''}${esc(m.t)}<small>${esc(id)}・${esc(m.s === 'R' ? m.e + '・' + m.y : m.y)}・${n}語</small></button>`; });
     return h + (h ? '</div>' : '');
   }
+  // ---------------------------------------------------------------- どこからでも開ける地図（v1.2）
+  //  右下の「🗺 地図」で、読んでいる所の上に地図を重ねて開く。閉じると読んでいた所のまま。
+  //  横に広い画面（1100px 以上）では本文の右に地図を並べ、地図を開いたまま本文を読み進められる
+  const fab = document.createElement('button'); fab.id = 'mapfab'; fab.type = 'button'; fab.setAttribute('data-mapopen', ''); fab.textContent = '🗺 地図'; fab.hidden = true;
+  const ov = document.createElement('div'); ov.id = 'mapov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '地図');
+  document.body.appendChild(ov); document.body.appendChild(fab);
+  const hasMap = u => !!(u && u.map && u.map.views.length && MAPKEY[u.s]);
+  function updFab() { fab.hidden = !(hasMap(N.unit(curUnitId())) && st.tab !== 'map' && !st.mo); }
+  function mapHost() { return st.mo ? ov.querySelector('.ovb') : st.tab === 'map' ? document.getElementById('view') : null; }
+  function redrawMap() { const u = N.unit(curUnitId()), h = mapHost(); if (u && h) h.innerHTML = mapv(u); }
+  // 本文の幅が変わっても、読んでいた文が画面の同じ高さに来るようにする
+  function keepPos(fn) {
+    const els = main.querySelectorAll('#view .s, #view .scene h2, #view .q, #view .prac');
+    let a = null, top = 0;
+    for (const el of els) { const r = el.getBoundingClientRect(); if (r.bottom > 0) { a = el; top = r.top; break; } }
+    fn();
+    if (a && a.isConnected) { const d = a.getBoundingClientRect().top - top; if (d) window.scrollBy(0, d); }
+  }
+  function openMap(pid) {
+    const u = N.unit(curUnitId()); if (!hasMap(u)) return;
+    keepPos(() => {
+      if (pid) { const x = PL[pid] || RT[pid]; if (x) { st.view = x.views[0]; st.hl = x.id; } }
+      st.mo = true;
+      ov.innerHTML = `<div class="ovh"><b>🗺 地図</b><span>${esc(u.id)} ${esc(u.t)}</span><button data-mapclose>閉じる</button></div><div class="ovb"></div>`;
+      ov.classList.add('on'); document.body.classList.add('mapside');
+      redrawMap(); updFab();
+    });
+    const c = ov.querySelector('[data-mapclose]'); if (c && c.focus) c.focus({ preventScroll: true });
+  }
+  function closeMap(keep) {
+    if (!st.mo) return;
+    const f = () => { st.mo = false; ov.classList.remove('on'); ov.innerHTML = ''; document.body.classList.remove('mapside'); updFab(); };
+    if (keep === false) f(); else keepPos(f);
+    if (!fab.hidden && fab.focus) fab.focus({ preventScroll: true });
+  }
+
   function draw(scrollTo) {
     const ss = subjects(), s = curSubj(), uid = curUnitId(), m = META[uid], u = N.unit(uid), v = view();
     st.subj = s.id;
@@ -255,6 +291,7 @@
     if (qi) { qi.addEventListener('input', () => { st.q = qi.value; if (st.q.trim() && !N.allTerms()) N.loadTerms().then(() => { const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }).catch(() => {}); const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }); }
     if (st.q) document.getElementById('pick').open = true;
     if (!u) { N.loadUnit(uid).then(() => { if (curUnitId() === uid) { setMap(N.unit(uid)); draw(scrollTo); } }).catch(() => { document.getElementById('view').innerHTML = `<div class="scene">単元のファイル nagare/${esc(uid)}.js が読みこめませんでした。nagare フォルダを全部入れたか確かめてください。</div>`; }); return; }
+    updFab();
     if (scrollTo) { const el = document.getElementById(scrollTo); if (el && el.scrollIntoView) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); } }
   }
   function openUnit(uid, then) {
@@ -262,40 +299,42 @@
     const sj = subjForUnit(uid);
     if (sj) st.subj = sj; else { const m = META[uid]; if (view() === 'chu' && m.s === 'S') { N.setView('ko'); st.subj = 'S'; } }
     st.unit[st.subj] = uid; st.hl = ''; st.view = '';
-    saveLocal(); closeCard();
+    saveLocal(); closeCard(); closeMap(false);
     const go = () => { setMap(N.unit(uid)); draw(then && then.s ? 's-' + then.s : ''); if (then && then.t) openCard(then.t, ''); if (!(then && then.s)) window.scrollTo(0, 0); };
     if (N.unit(uid)) go(); else { draw(); N.loadUnit(uid).then(() => { if (curUnitId() === uid) go(); }).catch(() => draw()); }
   }
 
   // ---------------------------------------------------------------- 押したとき
   document.addEventListener('click', e => {
-    const g = e.target.closest('g[data-pl]'); if (g) { st.hl = st.hl === g.dataset.pl ? '' : g.dataset.pl; draw(); return; }
+    const g = e.target.closest('g[data-pl]'); if (g) { st.hl = st.hl === g.dataset.pl ? '' : g.dataset.pl; redrawMap(); return; }
     const b = e.target.closest('button'); if (!b) return;
     const u = N.unit(curUnitId());
-    if (b.dataset.nview) { N.setView(b.dataset.nview); const uid = curUnitId(); const sj = subjForUnit(uid); st.subj = sj || ''; if (sj) st.unit[sj] = uid; saveLocal(); closeCard(); draw(); }
-    else if (b.dataset.subj) { st.subj = b.dataset.subj; st.hl = ''; st.view = ''; saveLocal(); closeCard(); const uid = curUnitId(); if (N.unit(uid)) setMap(N.unit(uid)); draw(); }
+    if (b.hasAttribute('data-mapopen')) openMap();
+    else if (b.hasAttribute('data-mapclose')) closeMap();
+    else if (b.dataset.nview) { closeMap(false); N.setView(b.dataset.nview); const uid = curUnitId(); const sj = subjForUnit(uid); st.subj = sj || ''; if (sj) st.unit[sj] = uid; saveLocal(); closeCard(); draw(); }
+    else if (b.dataset.subj) { closeMap(false); st.subj = b.dataset.subj; st.hl = ''; st.view = ''; saveLocal(); closeCard(); const uid = curUnitId(); if (N.unit(uid)) setMap(N.unit(uid)); draw(); }
     else if (b.dataset.unit) { openUnit(b.dataset.unit, b.dataset.then ? { t: b.dataset.then } : null); }
-    else if (b.dataset.tab) { st.tab = b.dataset.tab; saveLocal(); draw(); }
+    else if (b.dataset.tab) { if (b.dataset.tab === 'map') closeMap(false); st.tab = b.dataset.tab; saveLocal(); draw(); }
     else if (b.dataset.deep) { st.deep = b.dataset.deep === '1'; saveLocal(); draw(); }
     else if (b.dataset.ess) { const a = document.getElementById('e' + b.dataset.ess); a.classList.toggle('on'); b.setAttribute('aria-expanded', a.classList.contains('on')); }
-    else if (b.dataset.sent) { st.tab = 'flow'; saveLocal(); draw('s-' + b.dataset.sent); }
+    else if (b.dataset.sent) { closeMap(false); st.tab = 'flow'; saveLocal(); draw('s-' + b.dataset.sent); }
     else if (b.dataset.stat && u && u.stats) { hist = []; cur = ''; showCard(statHtml(u, b.dataset.stat)); }
     else if (b.dataset.const && u && u.consts) { hist = []; cur = ''; showCard(constHtml(u, b.dataset.const)); }
     else if (b.dataset.tid) openCard(b.dataset.tid, b.closest('#card') ? 'card' : '');
     else if (b.hasAttribute('data-back') && hist.length) openCard(hist.pop(), 'back');
-    else if (b.dataset.view) { st.view = b.dataset.view; st.hl = ''; draw(); }
-    else if (b.dataset.pl) { st.hl = st.hl === b.dataset.pl ? '' : b.dataset.pl; draw(); }
-    else if (b.dataset.go) { const x = PL[b.dataset.go] || RT[b.dataset.go]; if (x) { st.tab = 'map'; st.view = x.views[0]; st.hl = x.id; saveLocal(); closeCard(); draw(); } }
+    else if (b.dataset.view) { st.view = b.dataset.view; st.hl = ''; redrawMap(); }
+    else if (b.dataset.pl) { st.hl = st.hl === b.dataset.pl ? '' : b.dataset.pl; redrawMap(); }
+    else if (b.dataset.go) { const x = PL[b.dataset.go] || RT[b.dataset.go]; if (x) { closeCard(); if (st.tab === 'map') { st.view = x.views[0]; st.hl = x.id; redrawMap(); } else openMap(x.id); } }
     else if (b.hasAttribute('data-close')) closeCard();
     else if (b.hasAttribute('data-reveal')) { st.show = true; draw(); }
     else if (b.hasAttribute('data-next')) { st.pi++; st.show = false; draw(); }
     else if (b.dataset.ans) document.getElementById('a' + b.dataset.ans).classList.toggle('on');
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (card.classList.contains('on')) closeCard(); else closeMap(); });
 
   // ---------------------------------------------------------------- はじめ（#u=単元&t=語&s=文）
   const hp = {}; String(location.hash || '').replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k && v) { try { hp[k] = decodeURIComponent(v); } catch (e) { hp[k] = v; } } });
   if (hp.u && META[hp.u]) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ } openUnit(hp.u, { t: hp.t, s: hp.s }); }
   else openUnit(curUnitId());
-  window.__nagareReader = { draw, openUnit, openCard, state: () => st };
+  window.__nagareReader = { draw, openUnit, openCard, openMap, closeMap, state: () => st };
 })();

@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare.js v1.0.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
+// nagare.js v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
 // -------------------------------------------------------------------------
 //  ・データ：nagare/index.js（単元の表・中学の順・旧用語の引き継ぎ表）は <script> で先に読む。
 //    単元の中身 nagare/<単元>.js は、開くときに1つずつ読む（全部で約11MB。1単元は 30〜180KB）。
@@ -9,12 +9,13 @@
 //  ・練習（社会トレーナー・理科トレーナー。study_kit.js v1.3.0 以上）：機能 'nagare' がオンのとき、単元ごとの練習が出る。
 //      単元の記録 tsubasa-<app>:v1:sec の 'nc:J01'（中学の画面）／'nk:J01'（高校・難関の画面）
 //      語の記録   tsubasa-<app>:v1:items の 'n:<語id>'（画面に関係なく同じ語は同じ記録）、用意した問題は 'nq:<単元>-<問題id>'
+//  ・v1.1.0：まちがいの選択肢を同じ仲間（同じ種類・同じ場面）の語だけにした。足りなければ3択
 //  ・旧「社会の歴史用語」（yougo_pack.js、items の 'yg:用語'）の記録は、新しい語に記録がないときだけ写す（旧は消さない）
 // =========================================================================
 (function () {
   'use strict';
   if (window.Nagare) return;
-  const VERSION = '1.0.0';
+  const VERSION = '1.2.0';
   const me = document.currentScript;
   const BASE = ((me && me.src) ? me.src.replace(/[^/]*$/, '') : '') + 'nagare/';
   const S = { units: {}, idx: null, terms: null, maps: {}, waits: {} };
@@ -86,16 +87,19 @@
     for (const sc of u.sc) for (const s of sc.ss) if (findTok(s.h, t.id)) return s;
     return null;
   }
-  // まちがいの選択肢：まぎらわしい語 → 同じ単元の同じ種類 → 同じ単元のほかの語
+  // まちがいの選択肢は「同じ仲間」の語だけ（v1.1.0）：まぎらわしい語 → 同じ場面（見出し）で同じ種類 → 足りなければ同じ単元の同じ種類（理科はしない）。
+  //   違う種類（植物の問題に動物、人物の問題に地名など）は混ぜない。2つしか集まらなければ3択、1つ以下ならこの形の問題は作らない
+  const sceneOf = x => ((x.sn || [])[0] || '').split('-')[0];
   function others(u, t, n, needEx, L, avoidText) {
     const out = [], seen = new Set([normW(t.w), normW(baseW(t.w))]), seenEx = new Set([normW(plain(t.ex))]);
     const add = x => { if (out.length >= n || !x) return; const w = x.w || x; const k = normW(w); if (!k || seen.has(k)) return; if (avoidText && w.length >= 2 && avoidText.includes(w)) return; if (needEx && (!x.ex || seenEx.has(normW(plain(x.ex))))) return; seen.add(k); if (needEx) seenEx.add(normW(plain(x.ex))); out.push(x); };
     const byId = {}; u.terms.forEach(x => { byId[x.id] = x; });
-    for (const c of shuffle((t.cf || []).slice())) { const x = c[1] && byId[c[1]]; if (x) add(x); else if (!needEx && c[0] && !/[（(]/.test(c[0]) && S.terms && c[1] && S.terms[c[1]]) add(S.terms[c[1]].w); else if (!needEx && c[0] && c[0].length <= 14 && !/[（(]/.test(c[0])) add(c[0]); }
-    const pool = u.terms.filter(x => x.id !== t.id && (!L || L.includes(x.lv)));   // まず同じ段の語から（中学の画面で知らない語ばかりにしない）
-    shuffle(pool.filter(x => x.k === t.k)).forEach(add);
-    shuffle(pool).forEach(add);
-    shuffle(u.terms.filter(x => x.id !== t.id)).forEach(add);
+    const inL = x => !L || L.includes(x.lv);   // v1.3.0：この段の語だけ（中学の画面に共テ・難関の語、高校の画面に難関の語を混ぜない）
+    for (const c of shuffle((t.cf || []).slice())) { const x = c[1] && byId[c[1]], y = !x && c[1] && S.terms && S.terms[c[1]]; if (x) { if (inL(x)) add(x); } else if (y) { if (!needEx && inL(y) && c[0] && !/[（(]/.test(c[0])) add(y.w); } else if (!needEx && !c[1] && c[0] && c[0].length <= 14 && !/[（(]/.test(c[0])) add(c[0]); }
+    const kin = u.terms.filter(x => x.id !== t.id && x.k === t.k);
+    const sc = sceneOf(t);
+    shuffle(kin.filter(x => inL(x) && sceneOf(x) === sc)).forEach(add);
+    if (out.length < 2 && u.s !== 'R') shuffle(kin.filter(inL)).forEach(add);   // 理科は場面をまたぐと仲間が変わりやすい（植物と動物など）ので、ほかの場面からは取らない
     return out;
   }
   function readHref(u, extra) { return `流れで読む.html#u=${encodeURIComponent(u.id)}${extra || ''}`; }
@@ -111,31 +115,34 @@
     const s = sentenceOf(u, t);
     const r = Math.random();
     const head = (txt) => `<div class="sub">${txt}</div>`;
-    // 文の空らん
-    if (s && r < 0.42) {
-      const tok = findTok(s.h, t.id);
-      const label = tok.label || t.w;
-      const before = plain(s.h.slice(0, tok.index)), after = plain(s.h.slice(tok.index + tok.len));
-      const sent = esc(mask(before, t)) + '<b class="nblank">［　？　］</b>' + esc(mask(after, t));
-      const typed = label.length <= 8 && r < 0.12;
-      if (typed) {
-        const ans = [label, t.w, t.w0, baseW(t.w), t.y].filter(Boolean);
-        return { kind: 'text', stem: head('［　？　］に入る語を書こう（ひらがなでもOK）') + sent, ans, kana: true, placeholder: 'ここに入れる', hint: `はじめの字：「${esc(label[0])}」（${label.length}字）`, key, note, short };
-      }
-      const ws = others(u, t, 3, false, L, before + after).map(x => esc(x.w || x));
-      if (ws.length >= 2) return choiceQ(head('［　？　］に入る語は？') + sent, esc(label), ws, { key, note, short });
-    }
-    // 語 → 説明
-    if (r > 0.8) {
-      const os = others(u, t, 3, true, L);
-      if (os.length >= 2) {
+    const forms = {
+      blank() {   // 文の空らん
+        if (!s) return null;
+        const tok = findTok(s.h, t.id);
+        const label = tok.label || t.w;
+        const before = plain(s.h.slice(0, tok.index)), after = plain(s.h.slice(tok.index + tok.len));
+        const sent = esc(mask(before, t)) + '<b class="nblank">［　？　］</b>' + esc(mask(after, t));
+        if (label.length <= 8 && r < 0.12) {
+          const ans = [label, t.w, t.w0, baseW(t.w), t.y].filter(Boolean);
+          return { kind: 'text', stem: head('［　？　］に入る語を書こう（ひらがなでもOK）') + sent, ans, kana: true, placeholder: 'ここに入れる', hint: `はじめの字：「${esc(label[0])}」（${label.length}字）`, key, note, short };
+        }
+        const ws = others(u, t, 3, false, L, before + after).map(x => esc(x.w || x));
+        return ws.length >= 2 ? choiceQ(head('［　？　］に入る語は？') + sent, esc(label), ws, { key, note, short }) : null;
+      },
+      w2ex() {   // 語 → 説明
+        const os = others(u, t, 3, true, L);
+        if (os.length < 2) return null;
         const cut = x => { const p = mask(plain(x.ex), x); return esc(p.length > 90 ? p.slice(0, 88) + '…' : p); };
         return choiceQ(head('説明として正しいものは？') + `<div class="big" style="font-size:22px">${esc(t.w)}</div>`, cut(t), os.map(cut), { key, note, short });
+      },
+      ex2w() {   // 説明 → 語
+        const ws = others(u, t, 3, false, L, plain(t.ex)).map(x => esc(x.w || x));
+        return ws.length >= 2 ? choiceQ(head('この説明にあてはまる語は？') + esc(mask(plain(t.ex), t)), esc(t.w), ws, { key, note, short }) : null;
       }
-    }
-    // 説明 → 語
-    const ws = others(u, t, 3, false, L, plain(t.ex)).map(x => esc(x.w || x));
-    return choiceQ(head('この説明にあてはまる語は？') + esc(mask(plain(t.ex), t)), esc(t.w), ws, { key, note, short });
+    };
+    const order = r < 0.42 ? ['blank', 'ex2w', 'w2ex'] : r > 0.8 ? ['w2ex', 'ex2w', 'blank'] : ['ex2w', 'blank', 'w2ex'];
+    for (const f of order) { const q = forms[f](); if (q) return q; }
+    return null;
   }
   function genPrepQ(u, q) {
     const fig = q.fig && (u.figs || []).find(f => f.id === q.fig);
@@ -151,8 +158,8 @@
     const qs = (u.qs || []).filter(q => L.includes(q.lv) && q.ch && q.ch.length >= 2 && !q.map && q.a >= 1 && q.a <= q.ch.length);
     const pk = (list, kf) => ctx && ctx.pickItem ? ctx.pickItem(list, kf, avoid) : pick(list);
     if (qs.length && (!terms.length || Math.random() < 0.25)) return genPrepQ(u, pk(qs, x => 'nq:' + u.id + '-' + x.id));
-    if (!terms.length) return null;
-    return genTermQ(u, pk(terms, x => 'n:' + x.id), L);
+    for (let i = 0; i < 6 && terms.length; i++) { const q = genTermQ(u, pk(terms, x => 'n:' + x.id), L); if (q) return q; }   // 仲間の語が足りない語は、ほかの語で作る
+    return qs.length ? genPrepQ(u, pk(qs, x => 'nq:' + u.id + '-' + x.id)) : null;
   }
 
   // ---------------------------------------------------------------- 練習のグループ（社会トレーナー・理科トレーナーに足す）
@@ -233,5 +240,5 @@
   }
 
   window.Nagare = { VERSION, VIEWS, LVNAME, SUB, getView, setView, appOf, loadUnit, loadTerms, loadMap, unitMeta, index: () => S.idx, unit: id => S.units[id] || null,
-    term: id => S.terms && S.terms[id], allTerms: () => S.terms, map: k => S.maps[k], plain, findTok, genQ, groupsFor, attach, migrate, esc, readHref, _S: S };
+    term: id => S.terms && S.terms[id], allTerms: () => S.terms, map: k => S.maps[k], plain, findTok, genQ, groupsFor, attach, migrate, esc, readHref, headHtml, bindHead, _S: S };
 })();

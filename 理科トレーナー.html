@@ -160,6 +160,13 @@ details summary{cursor:pointer;margin:4px 0}
 .nread{display:inline-block;margin-top:6px;color:var(--blue);font-weight:800;text-decoration:none}
 .nview .sel{padding:6px 10px;font-size:13px}
 .fig svg{max-width:100%;color:var(--tx)}
+/* 理科の図（流れで覚える）：色は class だけで決める（流れで読むと同じ役、この画面は暗い色）。文字は図の背景色でふちどり */
+.fig svg{width:100%;max-width:520px;height:auto}
+.fig svg text{fill:currentColor;stroke:#0b1220;stroke-width:4px;stroke-linejoin:round;paint-order:stroke fill}
+.fig svg .a{stroke:#8fb0ec;color:#8fb0ec}.fig svg .b{stroke:#ff8a7f;color:#ff8a7f}.fig svg .g{stroke:#81c995;color:#81c995}.fig svg .m{stroke:#94a3b8;color:#94a3b8}
+.fig svg text.a,.fig svg text.b,.fig svg text.g,.fig svg text.m{stroke:#0b1220;fill:currentColor}
+.fig svg .fa{fill:#22304a}.fig svg .fb{fill:#3d2f1f}.fig svg .fg{fill:#1f3324}.fig svg .fm{fill:#334155}
+.fig svg marker path{stroke:none}
 </style>
 </head>
 <body data-view="home">
@@ -169,15 +176,15 @@ details summary{cursor:pointer;margin:4px 0}
 <script src="sync.js" data-app="rika"></script>
 <script src="study_kit.js?v=1.3.0"></script>
 <script src="rika_pack.js"></script>
-<script src="nagare.js?v=1.0.0"></script>
-<script src="nagare/index.js?v=2026.12.20"></script>
+<script src="nagare.js?v=1.2.0"></script>
+<script src="nagare/index.js?v=2026.12.21"></script>
 <script>
-// 理科トレーナー v1.1.0（2026-12-20 流れで覚える 理科の用語を追加）／v1.0.0：教材は rika_pack.js（数は毎回コードで作る）。画面・記録・復習は study_kit.js
+// 理科トレーナー v1.1.3（2026-12-21 nagare.js 1.2.0：まちがいの選択肢はその段の語だけ）／v1.1.2（2026-12-21 用語データの版を上げただけ）／v1.1.1（2026-12-20 図の色・文字のふちどり）／v1.1.0（2026-12-20 流れで覚える 理科の用語を追加）／v1.0.0：教材は rika_pack.js（数は毎回コードで作る）。画面・記録・復習は study_kit.js
 (function () {
   if (!window.StudyKit || !window.RIKA_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か rika_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
   if (window.Nagare) Nagare.attach(RIKA_PACK, 'rika');   // 流れで覚える（nagare.js・nagare/、機能 'nagare'）
   window.__kitApp = StudyKit.start({
-    app: 'rika', title: '理科トレーナー', icon: '🔬', version: '1.1.0', len: 5, testLen: 10,
+    app: 'rika', title: '理科トレーナー', icon: '🔬', version: '1.1.1', len: 5, testLen: 10,
     groups: RIKA_PACK.groups,
     help: '<ul><li>「🔬 理科の用語」のタブは、⚙「新しい機能」の「📖 流れで覚える」をオンにすると出ます。上の「画面の段」で 中学／高校／難関まで を切りかえます。</li><li>理科の計算問題です。数は毎回ちがいます。</li><li>小数の答えは、問題に書いてある位まで（四捨五入）。それより細かく入れても、四捨五入して合っていれば ⭕ です。</li><li>単位は書かなくてOK（入れる欄の右に出ています）。</li><li>💡ヒントを見てから正解しても ⭕ です。</li></ul>'
   });

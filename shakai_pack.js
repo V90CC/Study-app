@@ -1,5 +1,8 @@
 // =========================================================================
-// shakai_pack.js v1.0.0（2026-12-16）— 社会トレーナーの教材パック（feature 'jidai'）
+// shakai_pack.js v1.1.0（2026-12-21 並べる問題を画面の段に合わせる）／v1.0.0（2026-12-16）— 社会トレーナーの教材パック（feature 'jidai'）
+//   v1.1.0：「流れで覚える」がオンのときは、画面の段（中学／高校／難関まで）で並べるできごとの近さを変える。
+//     中学＝同じか隣の時代、高校＝100年以内、難関まで＝50年以内（「時代をまたいで」は 中学 3つの時代・高校 150年・難関 80年、時代を1つはまたぐ）。
+//     高校・難関の画面では「時代の名前の順」を出さない（中学で身につける順番なので）。「何時代？」の選択肢は、高校・難関では前後の近い時代だけ。
 //   歴史：時代の名前の順、できごとを年代順にならべる（毎回ちがう組み合わせ）、できごと→何時代、何世紀
 //   年は中学校の教科書でよく使う年（「〜が始まる」は始まった年）。
 // =========================================================================
@@ -26,6 +29,16 @@
     if (y >= 1990 && y <= 2018) return '平成時代';
     return null;
   }
+  /** 年 → 時代の番号（境めの年も近いほうに入れる。並べる問題の「近さ」を測るだけに使う） */
+  const ERA_START = [[-1e9, 2], [251, 3], [593, 4], [710, 5], [794, 6], [1186, 7], [1334, 8], [1574, 9], [1603, 10], [1868, 11], [1912, 12], [1926, 13], [1989, 14], [2019, 15]];
+  function eraIx(y) { let k = 2; for (const [a, i] of ERA_START) if (y >= a) k = i; return k; }
+  /** 画面の段（「流れで覚える」がオフ・読みこめないときは中学） */
+  function view() { try { return window.StudyKit && StudyKit.featOn('nagare') && window.Nagare && Nagare.getView ? Nagare.getView('shakai') : 'chu'; } catch (e) { return 'chu'; } }
+  // 並べるできごとの近さ：era＝時代の番号の幅、yr＝年の幅、cross＝時代を1つはまたぐ
+  const SPAN = { chu: { era: 1 }, ko: { yr: 100 }, nan: { yr: 50 } };
+  const SPAN_MIX = { chu: { era: 2, cross: true }, ko: { yr: 150, cross: true }, nan: { yr: 80, cross: true } };
+  const spanOk = (evs, sp) => { const ys = evs.map(e => e.y), ix = evs.map(e => eraIx(e.y)); const de = Math.max(...ix) - Math.min(...ix);
+    return (sp.era == null || de <= sp.era) && (sp.yr == null || Math.max(...ys) - Math.min(...ys) <= sp.yr) && (!sp.cross || de >= 1); };
   // [年, できごと]
   const JP = [
     [57, '奴国の王が漢に使いを送り、金印を受ける'], [239, '卑弥呼が魏に使いを送る'], [538, '百済から仏教が伝わる'],
@@ -59,17 +72,19 @@
   const yearText = y => y < 0 ? `紀元前${-y}年` : `${y}年`;
   const evKey = e => 'ev:' + e.y + ':' + e.t;
 
-  /** 年がぜんぶちがう n 個をえらぶ（minGap 年以上はなす） */
-  function pickDistinct(list, n, minGap) {
-    for (let tries = 0; tries < 200; tries++) {
-      const s = shuffle(list).slice(0, n);
-      const ys = s.map(e => e.y).sort((a, b) => a - b);
-      if (ys.every((y, i) => i === 0 || y - ys[i - 1] >= (minGap || 1))) return s.sort((a, b) => a.y - b.y);
+  /** 年がぜんぶちがう n 個をえらぶ（minGap 年以上はなす）。sp があれば、その近さの中から（ひとつ選んで、その近くから残りを選ぶ） */
+  function pickDistinct(list, n, minGap, sp) {
+    const gapOk = s => { const ys = s.map(e => e.y).sort((a, b) => a - b); return ys.every((y, i) => i === 0 || y - ys[i - 1] >= (minGap || 1)); };
+    for (let tries = 0; tries < 300; tries++) {
+      let pool = list;
+      if (sp) { const a = pick(list); pool = list.filter(e => e === a || (sp.yr != null ? Math.abs(e.y - a.y) <= sp.yr : Math.abs(eraIx(e.y) - eraIx(a.y)) <= sp.era)); if (pool.length < n) continue; }
+      const s = shuffle(pool).slice(0, n);
+      if (gapOk(s) && (!sp || spanOk(s, sp))) return s.sort((a, b) => a.y - b.y);
     }
     return null;
   }
-  function orderQ(list, n, minGap, keyPart, label) {
-    const evs = pickDistinct(list, n, minGap);
+  function orderQ(list, n, minGap, keyPart, label, mix) {
+    const evs = pickDistinct(list, n, minGap, (mix ? SPAN_MIX : SPAN)[view()]);
     if (!evs) return null;
     const eraHint = evs.map(e => `・${e.t}${e.w ? '（世界）' : ''}${eraOf(e.y) && !e.w ? '：' + eraOf(e.y) : ''}`).join('<br>');
     return { kind: 'order', stem: `${label}を、<b>古い順</b>にならべよう。`, items: evs.map(e => e.t), joiner: ' → ', orderNote: '古いものから順におす（ならんだものをおすと もどせる）',
@@ -78,8 +93,9 @@
   }
   const inRange = (a, b) => JP.filter(e => e.y >= a && e.y <= b);
   function qEraOrder() {
-    const n = int(4, 5);
-    const idx = shuffle(ERAS.map((_, i) => i)).slice(0, n).sort((a, b) => a - b);
+    // 続いた6つの時代の中から4〜5つ（縄文と令和のように離れたものは並べない。離れていると順番を考えなくても分かるので）
+    const n = int(4, 5), w0 = int(0, ERAS.length - 6);
+    const idx = shuffle([0, 1, 2, 3, 4, 5].map(i => w0 + i)).slice(0, n).sort((a, b) => a - b);
     return { kind: 'order', stem: '日本の時代の名前を、<b>古い順</b>にならべよう。', items: idx.map(i => ERAS[i]), joiner: ' → ', key: 'era:' + idx.join(','),
       hint: '縄文→弥生→古墳→飛鳥→奈良→平安…の「…」の先を思い出そう。', steps: ['時代の順：' + ERAS.join(' → ')], short: '時代の名前の順', chk: { t: 'era', idx } };
   }
@@ -87,8 +103,10 @@
     const list = JP.filter(e => eraOf(e.y));
     const e = ctx.pickItem(list, evKey);
     const right = eraOf(e.y), i = ERAS.indexOf(right);
+    const v = view();
     const near = ERAS.filter((x, k) => x !== right && Math.abs(k - i) <= 3 && k >= 2);
-    const ws = shuffle(near).slice(0, 3);
+    // 高校・難関の画面では、前後のいちばん近い時代だけ（遠い時代はすぐ消せてしまうので）
+    const ws = v === 'chu' ? shuffle(near).slice(0, 3) : shuffle(near).sort((a, b) => Math.abs(ERAS.indexOf(a) - i) - Math.abs(ERAS.indexOf(b) - i)).slice(0, 3);
     const cs = shuffle([right, ...ws]);
     return { kind: 'choice', stem: `「<b>${e.t}</b>」は何時代のできごと？`, choices: cs, ans: cs.indexOf(right), key: evKey(e),
       hint: '時代の区切り：奈良710・平安794・鎌倉1185ごろ・室町1338・安土桃山1573・江戸1603・明治1868・大正1912・昭和1926・平成1989', steps: [`${yearText(e.y)}　${e.t} → ${right}`], short: e.t, chk: { t: 'which', y: e.y } };
@@ -116,10 +134,17 @@
         T('kinsei', '近世（江戸）', () => orderQ(inRange(1603, 1867), 4, 1, 'kinsei', '江戸時代のできごと'), '家康〜大政奉還'),
         T('kindai', '近代（明治〜終戦）', () => orderQ(inRange(1868, 1945), 4, 1, 'kindai', '明治〜昭和（戦前）のできごと'), '御誓文〜ポツダム宣言'),
         T('gendai', '現代（戦後）', () => orderQ(inRange(1946, 2030), 4, 1, 'gendai', '戦後のできごと'), '日本国憲法〜'),
-        T('mix', '時代をまたいで', () => orderQ(JP, 5, 30, 'mix', '日本のできごと'), '5つをならべる'),
+        T('mix', '時代をまたいで', () => orderQ(JP, 5, { chu: 30, ko: 10, nan: 3 }[view()], 'mix', '日本のできごと', true), '5つをならべる'),
         T('world', '世界のできごと', () => orderQ(WORLD, 4, 1, 'world', '世界のできごと'), '十字軍・革命・大戦…'),
-        T('jpworld', '日本と世界をまぜて', () => { const s = pickDistinct(JP.filter(e => e.y > 1000), 2, 1), w = pickDistinct(WORLD.filter(e => e.y > 1000), 2, 1); if (!s || !w) return null; return orderQ([...s, ...w], 4, 1, 'jpw', '日本と世界のできごと'); }, '同じころに何があった？')
+        T('jpworld', '日本と世界をまぜて', () => { const sp = SPAN[view()]; for (let k = 0; k < 60; k++) { const w = pickDistinct(WORLD.filter(e => e.y > 1000), 2, 1, sp); if (!w) continue; const near = JP.filter(e => e.y > 1000 && spanOk([...w, e], sp)); const s = pickDistinct(near, 2, 1); if (s && spanOk([...w, ...s], sp)) return orderQ([...s, ...w], 4, 1, 'jpw', '日本と世界のできごと'); } return null; }, '同じころに何があった？')
       ] }
   ];
-  window.SHAKAI_PACK = { version: '1.0.0', groups, ERAS, JP, WORLD, eraOf };
+  // 高校・難関の画面では「時代の名前の順」を出さない（単元の一覧も記録も同じ id のまま）
+  const g0 = groups[0], ALLT = g0.topics, ALLS = g0.sections;
+  Object.defineProperty(g0, 'topics', { get: () => view() === 'chu' ? ALLT : ALLT.filter(t => t.id !== 'eras'), enumerable: true });
+  Object.defineProperty(g0, 'sections', { get: () => view() === 'chu' ? ALLS : ALLS.map(x => ({ name: x.name, topics: x.topics.filter(id => id !== 'eras') })), enumerable: true });
+  // 「流れで覚える」がオンなら、このタブの上にも「画面の段」を出す（どの段の近さで出しているか分かるように）
+  g0.head = () => (window.Nagare && Nagare.headHtml && window.StudyKit && StudyKit.featOn('nagare') ? Nagare.headHtml('shakai') : '');
+  g0.bindHead = (el, re) => { if (window.Nagare && Nagare.bindHead) Nagare.bindHead(el, re); };
+  window.SHAKAI_PACK = { version: '1.1.0', groups, ERAS, JP, WORLD, eraOf, eraIx, view, SPAN, SPAN_MIX, spanOk };
 })();

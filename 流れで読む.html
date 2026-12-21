@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ）。外のページへのリンクは押したときだけ別のタブで開く -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>流れで読む 社会・理科</title>
-<!-- 流れで読む v1.0.0（2026-12-20）。社会（日本史・世界史・地理・歴史総合）と理科の、流れの文 → 段つきの用語 → カード。
+<!-- 流れで読む v1.2.1（2026-12-21 nagare.js 1.2.0 を読む）／v1.2.0（2026-12-21 まぎらわしい語もリンク・右下の「🗺 地図」でどこからでも地図）／v1.1.0（2026-12-20 図の色・文字のふちどり）／v1.0.0（2026-12-20）。社会（日本史・世界史・地理・歴史総合）と理科の、流れの文 → 段つきの用語 → カード。
      必要なファイル：nagare.js・nagare_reader.js・nagare/ フォルダ（同じフォルダ）。sync.js があれば同期する（この画面が書くのは「画面の段」の設定だけ）。
      練習と記録は社会トレーナー・理科トレーナー（⚙「新しい機能」の「📖 流れで覚える」）。 -->
 <style>
@@ -97,7 +97,15 @@ details.pick summary{cursor:pointer;font-weight:600;min-height:32px}
 .st{font-size:11px;padding:0 5px;margin:0 2px;min-height:0;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--sub);cursor:pointer;vertical-align:super}
 .lg{font-size:10px;padding:0 4px;border-radius:4px;border:1px solid var(--gr);color:var(--gr);margin:0 2px;vertical-align:2px}
 .fig{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
-.fig h4{margin:0 0 6px;font-size:14px}.fig svg{display:block;max-width:100%;height:auto;margin:0 auto;color:var(--ink)}.fig .fn{font-size:14px;color:var(--sub);margin-top:6px}
+.fig h4{margin:0 0 6px;font-size:14px}.fig .fn{font-size:14px;color:var(--sub);margin-top:6px}
+/* 理科の図（v1.1.0）：色は class だけで決める。a 青・b 赤・g 緑・m 灰（線と文字）、fa 青・fb だいだい・fg 緑・fm 灰（塗り）。ダークモードでは同じ役の暗い色。
+   文字は図の背景色のふちどり（paint-order）で、線が上を通っても読める。描く順番（塗り→線→文字）はデータを作るときにそろえてある */
+.fig svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;color:var(--ink);--g:light-dark(#2e7d32,#81c995);--fg:light-dark(#e3f1e4,#1f3324);overflow:visible}
+.fig svg text{fill:currentColor;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;paint-order:stroke fill}
+.fig svg .a{stroke:var(--ai);color:var(--ai)}.fig svg .b{stroke:var(--shu);color:var(--shu)}.fig svg .g{stroke:var(--g);color:var(--g)}.fig svg .m{stroke:var(--sub);color:var(--sub)}
+.fig svg text.a,.fig svg text.b,.fig svg text.g,.fig svg text.m{stroke:var(--bg);fill:currentColor}
+.fig svg .fa{fill:var(--a)}.fig svg .fb{fill:var(--b)}.fig svg .fg{fill:var(--fg)}.fig svg .fm{fill:var(--line)}
+.fig svg marker path{stroke:none}
 .pair{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.pair:first-of-type{border:0}.pair b{color:var(--sub);font-size:13px;margin-right:6px}
 .search{display:flex;gap:8px;margin:8px 0}
 .search input{flex:1;font:inherit;font-size:16px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--pan);color:var(--ink)}
@@ -105,6 +113,19 @@ details.pick summary{cursor:pointer;font-weight:600;min-height:32px}
 .hits small{color:var(--sub);margin-left:4px}
 .lnk a{color:var(--ai);word-break:break-all}
 .load{padding:20px;text-align:center;color:var(--sub)}
+/* どこからでも開ける地図（v1.2.0）：右下の「🗺 地図」で重ねて開く。横に広い画面では本文の右に並べる */
+#mapfab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:8;font-weight:700;border-radius:99px;padding:10px 18px;background:var(--ai);color:#fff;border-color:var(--ai);box-shadow:0 4px 14px #0004}
+#mapfab[hidden]{display:none}
+#mapov{display:none;position:fixed;inset:0;z-index:9;background:var(--bg);overflow:auto;padding:0 12px 24px}
+#mapov.on{display:block}
+#mapov .ovh{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+#mapov .ovh span{flex:1;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapov .ovh button{margin-left:auto}
+@media(min-width:1100px){
+  #mapov{inset:0 0 0 auto;width:min(46vw,640px);border-left:1px solid var(--line);box-shadow:-6px 0 24px #0002}
+  body.mapside main{margin-left:max(0px,calc((100vw - min(46vw,640px) - 1000px)/2));margin-right:min(46vw,640px)}
+  body.mapside #card{margin:0 min(46vw,640px) 0 auto;left:0;right:0}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -114,8 +135,8 @@ details.pick summary{cursor:pointer;font-weight:600;min-height:32px}
 <main id="main"></main>
 <div id="card" role="dialog" aria-modal="false"></div>
 <script src="sync.js" data-app="shakai"></script>
-<script src="nagare.js?v=1.0.0"></script>
-<script src="nagare/index.js?v=2026.12.20"></script>
-<script src="nagare_reader.js?v=1.0.0"></script>
+<script src="nagare.js?v=1.2.0"></script>
+<script src="nagare/index.js?v=2026.12.21"></script>
+<script src="nagare_reader.js?v=1.2.0"></script>
 </body>
 </html>

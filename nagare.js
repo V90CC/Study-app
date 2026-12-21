@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare.js v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
+// nagare.js v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
 // -------------------------------------------------------------------------
 //  ・データ：nagare/index.js（単元の表・中学の順・旧用語の引き継ぎ表）は <script> で先に読む。
 //    単元の中身 nagare/<単元>.js は、開くときに1つずつ読む（全部で約11MB。1単元は 30〜180KB）。
@@ -15,7 +15,7 @@
 (function () {
   'use strict';
   if (window.Nagare) return;
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const me = document.currentScript;
   const BASE = ((me && me.src) ? me.src.replace(/[^/]*$/, '') : '') + 'nagare/';
   const S = { units: {}, idx: null, terms: null, maps: {}, waits: {} };
@@ -95,7 +95,7 @@
     const add = x => { if (out.length >= n || !x) return; const w = x.w || x; const k = normW(w); if (!k || seen.has(k)) return; if (avoidText && w.length >= 2 && avoidText.includes(w)) return; if (needEx && (!x.ex || seenEx.has(normW(plain(x.ex))))) return; seen.add(k); if (needEx) seenEx.add(normW(plain(x.ex))); out.push(x); };
     const byId = {}; u.terms.forEach(x => { byId[x.id] = x; });
     const inL = x => !L || L.includes(x.lv);   // v1.3.0：この段の語だけ（中学の画面に共テ・難関の語、高校の画面に難関の語を混ぜない）
-    for (const c of shuffle((t.cf || []).slice())) { const x = c[1] && byId[c[1]], y = !x && c[1] && S.terms && S.terms[c[1]]; if (x) { if (inL(x)) add(x); } else if (y) { if (!needEx && inL(y) && c[0] && !/[（(]/.test(c[0])) add(y.w); } else if (!needEx && !c[1] && c[0] && c[0].length <= 14 && !/[（(]/.test(c[0])) add(c[0]); }
+    for (const c of shuffle((t.cf || []).slice())) { const x = c[1] && byId[c[1]], y = !x && c[1] && S.terms && S.terms[c[1]]; if (x) { if (inL(x)) add(x); } else if (y) { if (!needEx && inL(y) && c[0] && !/[（(]/.test(c[0])) add({ w: y.w, id: y.id }); } else if (!needEx && !c[1] && c[0] && c[0].length <= 14 && !/[（(]/.test(c[0])) add(c[0]); }
     const kin = u.terms.filter(x => x.id !== t.id && x.k === t.k);
     const sc = sceneOf(t);
     shuffle(kin.filter(x => inL(x) && sceneOf(x) === sc)).forEach(add);
@@ -105,6 +105,12 @@
   function readHref(u, extra) { return `流れで読む.html#u=${encodeURIComponent(u.id)}${extra || ''}`; }
   function termNote(u, t) {
     return `<b>${esc(t.w)}</b>${t.y && t.y !== t.w ? `（${esc(t.y)}）` : ''}　${esc(plain(t.ex))}<br><a class="nread" href="${readHref(u, '&t=' + encodeURIComponent(t.id))}">📖 流れの文とカードで読む</a>`;
+  }
+  /** 答え合わせの「ほかの選択肢」：押すとその語のカード（v1.3.0） */
+  function othersLine(os, lead) {
+    cardCss();
+    const bs = os.map(x => x && x.id ? termBtn(x.id, x.w) : esc(x && x.w || x)).filter(Boolean);
+    return bs.length ? `<div class="nother">${esc(lead || 'ほかの選択肢')}：${bs.join('・')}</div>` : '';
   }
   function choiceQ(stem, right, wrongs, extra) {
     const items = shuffle([{ h: right, ok: true }, ...wrongs.map(h => ({ h }))]);
@@ -126,18 +132,18 @@
           const ans = [label, t.w, t.w0, baseW(t.w), t.y].filter(Boolean);
           return { kind: 'text', stem: head('［　？　］に入る語を書こう（ひらがなでもOK）') + sent, ans, kana: true, placeholder: 'ここに入れる', hint: `はじめの字：「${esc(label[0])}」（${label.length}字）`, key, note, short };
         }
-        const ws = others(u, t, 3, false, L, before + after).map(x => esc(x.w || x));
-        return ws.length >= 2 ? choiceQ(head('［　？　］に入る語は？') + sent, esc(label), ws, { key, note, short }) : null;
+        const os = others(u, t, 3, false, L, before + after), ws = os.map(x => esc(x.w || x));
+        return ws.length >= 2 ? choiceQ(head('［　？　］に入る語は？') + sent, esc(label), ws, { key, note: note + othersLine(os), short }) : null;
       },
       w2ex() {   // 語 → 説明
         const os = others(u, t, 3, true, L);
         if (os.length < 2) return null;
         const cut = x => { const p = mask(plain(x.ex), x); return esc(p.length > 90 ? p.slice(0, 88) + '…' : p); };
-        return choiceQ(head('説明として正しいものは？') + `<div class="big" style="font-size:22px">${esc(t.w)}</div>`, cut(t), os.map(cut), { key, note, short });
+        return choiceQ(head('説明として正しいものは？') + `<div class="big" style="font-size:22px">${esc(t.w)}</div>`, cut(t), os.map(cut), { key, note: note + othersLine(os, '残りの説明は、この語のもの'), short });
       },
       ex2w() {   // 説明 → 語
-        const ws = others(u, t, 3, false, L, plain(t.ex)).map(x => esc(x.w || x));
-        return ws.length >= 2 ? choiceQ(head('この説明にあてはまる語は？') + esc(mask(plain(t.ex), t)), esc(t.w), ws, { key, note, short }) : null;
+        const os = others(u, t, 3, false, L, plain(t.ex)), ws = os.map(x => esc(x.w || x));
+        return ws.length >= 2 ? choiceQ(head('この説明にあてはまる語は？') + esc(mask(plain(t.ex), t)), esc(t.w), ws, { key, note: note + othersLine(os), short }) : null;
       }
     };
     const order = r < 0.42 ? ['blank', 'ex2w', 'w2ex'] : r > 0.8 ? ['w2ex', 'ex2w', 'blank'] : ['ex2w', 'blank', 'w2ex'];
@@ -161,6 +167,71 @@
     for (let i = 0; i < 6 && terms.length; i++) { const q = genTermQ(u, pk(terms, x => 'n:' + x.id), L); if (q) return q; }   // 仲間の語が足りない語は、ほかの語で作る
     return qs.length ? genPrepQ(u, pk(qs, x => 'nq:' + u.id + '-' + x.id)) : null;
   }
+
+  // ---------------------------------------------------------------- 語のカード（トレーナーの答え合わせで押すと、その場に重ねて開く。v1.3.0）
+  //  <button data-ntid="語id"> を押すとカード。<span data-nsum="語id"> には説明の最初の1文を小さく入れる（単元のファイルを読んでから）
+  const unitOfId = id => String(id || '').split('-')[0];
+  function termBtn(id, label) { return `<button type="button" class="nterm" data-ntid="${esc(id)}">${esc(label)}</button>`; }
+  function firstSentence(ex) { const p = plain(ex); const m = p.match(/^.*?。/); const f = m ? m[0] : p; return f.length > 46 ? f.slice(0, 44) + '…' : f; }
+  function findTerm(id) { const u = S.units[unitOfId(id)]; return u ? u.terms.find(x => x.id === id) || null : null; }
+  let cardEl = null, cardHist = [], cardCur = '';
+  function cardCss() {
+    if (!document.getElementById || !document.createElement || document.getElementById('ncard-css')) return;
+    const st = document.createElement('style'); st.id = 'ncard-css';
+    st.textContent = `.nterm{all:unset;cursor:pointer;border-bottom:2px dotted currentColor;font-weight:600}.nterm:focus-visible{outline:2px solid var(--amber,#f59e0b);outline-offset:2px}
+.nsum{display:block;font-size:13px;line-height:1.5;color:var(--sub,#94a3b8);margin:0 0 4px 4.6em}.nother{margin-top:8px;font-size:14px;color:var(--sub,#94a3b8)}.nother .nterm{color:var(--tx,inherit)}
+#ncard{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;z-index:60;max-height:76vh;overflow:auto;background:var(--card2,var(--card,#273449));color:var(--tx,inherit);border:1px solid var(--line,#334155);border-radius:16px 16px 0 0;box-shadow:0 -8px 30px #0009;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:none}
+#ncard.on{display:block}#ncard h3{margin:0;font-size:22px}#ncard .ny{color:var(--sub,#94a3b8);font-size:14px}#ncard dl{margin:10px 0 0}#ncard dt{color:var(--sub,#94a3b8);font-size:13px;margin-top:8px}#ncard dd{margin:0;line-height:1.7}
+#ncard .nbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#ncard .nbar button,#ncard .nbar a{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line,#334155);background:var(--card,#1e293b);color:var(--tx,inherit);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#ncard .ntag{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;border:1px solid var(--line,#334155);margin:6px 4px 0 0}`;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function cardHtml(t, u) {
+    const m = unitMeta(u.id) || {};
+    const cfs = (t.cf || []).map(([w, id, info]) => (id && unitMeta(unitOfId(id)) ? termBtn(id, w) : esc(w)) + (info ? `<small>（${esc(info)}）</small>` : '')).join('　／　');
+    const back = cardHist.length ? `<button type="button" data-ncback>← 前のカードに戻る</button>` : '';
+    return `<h3>${esc(t.w)}</h3><div class="ny">${esc(t.y && t.y !== t.w ? t.y : '')}${t.yr ? '　' + esc(t.yr) + (/^\d+$/.test(t.yr) ? '年' : '') : ''}　（${esc(SUB[u.s] || '')} ${esc(u.id)} ${esc(m.t || u.t || '')}）</div>
+      <span class="ntag">${esc(LVNAME[t.lv] || '')}の段</span>${t.k ? `<span class="ntag">${esc(t.k)}</span>` : ''}
+      <dl><dt>説明</dt><dd>${esc(plain(t.ex))}</dd>${t.fm ? `<dt>式・単位・例</dt><dd>${esc(t.fm)}</dd>` : ''}${cfs ? `<dt>まぎらわしい語</dt><dd>${cfs}</dd>` : ''}</dl>
+      <div class="nbar">${back}<a href="${esc(readHref(u, '&t=' + encodeURIComponent(t.id)))}">📖 流れで読むで開く</a><button type="button" data-ncclose>閉じる</button></div>`;
+  }
+  function showCard(id, from) {
+    cardCss();
+    if (!cardEl) { cardEl = document.createElement('div'); cardEl.id = 'ncard'; cardEl.setAttribute('role', 'dialog'); cardEl.setAttribute('aria-label', '用語のカード'); document.body.appendChild(cardEl); }
+    if (from === 'card' && cardCur && cardCur !== id) cardHist.push(cardCur); else if (from !== 'back') cardHist = [];
+    cardCur = id;
+    const put = h => { cardEl.innerHTML = h; cardEl.classList.add('on'); cardEl.scrollTop = 0; const f = cardEl.querySelector('[data-ncclose]'); if (f && f.focus) f.focus({ preventScroll: true }); };
+    const draw = () => { const t = findTerm(id); if (t) put(cardHtml(t, S.units[unitOfId(id)])); else put('<p>この語のカードが見つかりませんでした。</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>'); };
+    if (S.units[unitOfId(id)]) return draw();
+    put('<p>読みこみ中…</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>');
+    return loadUnit(unitOfId(id)).then(() => { if (cardCur === id) draw(); }).catch(() => { if (cardCur === id) put('<p>この語の単元のファイルが読みこめませんでした（nagare フォルダを確かめてください）。</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>'); });
+  }
+  function closeCard() { if (cardEl) { cardEl.classList.remove('on'); cardEl.innerHTML = ''; } cardHist = []; cardCur = ''; }
+  // 説明の最初の1文（data-nsum）を入れる。答え合わせの画面が描かれたら入れる
+  function fillSums(root) {
+    const els = (root || document).querySelectorAll ? (root || document).querySelectorAll('[data-nsum]:not([data-nsum-done])') : [];
+    els.forEach(el => {
+      const id = el.getAttribute('data-nsum'); el.setAttribute('data-nsum-done', '1');
+      const set = () => { const t = findTerm(id); if (t && t.ex) el.textContent = firstSentence(t.ex); };
+      if (S.units[unitOfId(id)]) set(); else loadUnit(unitOfId(id)).then(set).catch(() => { /* 読めなくても答え合わせはできる */ });
+    });
+  }
+  if (document.addEventListener) {
+    document.addEventListener('click', e => {
+      const t = e.target && e.target.closest ? e.target : null; if (!t) return;
+      const b = t.closest('[data-ntid]'); if (b) { e.preventDefault(); e.stopPropagation(); showCard(b.getAttribute('data-ntid'), b.closest('#ncard') ? 'card' : ''); return; }
+      if (t.closest('[data-ncback]')) { if (cardHist.length) showCard(cardHist.pop(), 'back'); return; }
+      if (t.closest('[data-ncclose]')) closeCard();
+    }, true);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && cardEl && cardEl.classList.contains('on')) closeCard(); });
+    if (typeof MutationObserver === 'function') {
+      const mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.hasAttribute && n.hasAttribute('data-nsum')) fillSums(n.parentNode); else fillSums(n); } });
+      const go = () => { if (document.body) mo.observe(document.body, { childList: true, subtree: true }); };
+      if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+    }
+  }
+  /** 答え合わせの1行：語のボタン（＋そのあとの文字 tailHtml）＋説明の最初の1文の入れ物（語idがないときは文字だけ） */
+  function termLine(id, label, tailHtml) { cardCss(); return (id && S.idx && unitMeta(unitOfId(id)) ? termBtn(id, label) : esc(label)) + (tailHtml || '') + (id && S.idx && unitMeta(unitOfId(id)) ? `<span class="nsum" data-nsum="${esc(id)}"></span>` : ''); }
 
   // ---------------------------------------------------------------- 練習のグループ（社会トレーナー・理科トレーナーに足す）
   const SUB = { J: '日本史', W: '世界史', G: '地理', S: '歴史総合', R: '理科' };
@@ -240,5 +311,5 @@
   }
 
   window.Nagare = { VERSION, VIEWS, LVNAME, SUB, getView, setView, appOf, loadUnit, loadTerms, loadMap, unitMeta, index: () => S.idx, unit: id => S.units[id] || null,
-    term: id => S.terms && S.terms[id], allTerms: () => S.terms, map: k => S.maps[k], plain, findTok, genQ, groupsFor, attach, migrate, esc, readHref, headHtml, bindHead, _S: S };
+    term: id => S.terms && S.terms[id], allTerms: () => S.terms, map: k => S.maps[k], plain, findTok, genQ, groupsFor, attach, migrate, esc, readHref, headHtml, bindHead, showCard, closeCard, termBtn, termLine, fillSums, _S: S };
 })();

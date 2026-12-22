@@ -1,5 +1,5 @@
 // =========================================================================
-// rika_pack.js v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
+// rika_pack.js v1.1.0（2026-12-22 物理・化学・生物・地学の大分類に組みかえ）／v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
 //  各問題は chk（問題に出した数）を持つ。test/test_rika.js が、chk から別の計算で答えを確かめる。
 //  数の答えは exact（正確な値）と dp（小数第何位まで）。四捨五入して合えば○（study_kit.js）。
 // =========================================================================
@@ -325,20 +325,30 @@
     return q;
   }
   const T = (id, name, gen, note) => ({ id, name, gen: (c, a) => fixDp(gen(c, a)), note });
+  // v1.1.0（2026-12-22）：中1・中2・中3 のタブを、大分類（物理・化学・生物・地学）ごとの「計算」に組みかえた。
+  //   単元の id（density など）は前と同じなので、記録はそのまま。前の版のタブ（r1〜r3）を開いていた設定は、最初の大分類を開く。
+  const CATS = [['物理', '🧲'], ['化学', '⚗️'], ['生物', '🌱'], ['地学', '🌏']];
+  const CI = Object.fromEntries(CATS);
+  const TP = {
+    density: T('density', '密度', density, '質量 ÷ 体積'), conc: T('conc', '質量パーセント濃度', concentration, '溶質 ÷ 溶液 × 100'), sol: T('sol', '溶解度と再結晶', solubility, '冷やすと出てくる結晶'),
+    sound: T('sound', '音の速さ', sound, '雷・こだま'), hooke: T('hooke', 'ばねののび', hooke, 'フックの法則'), press: T('press', '圧力', pressure, 'N ÷ m²'), quake: T('quake', '地震の計算', quake, 'P波・S波・初期微動継続時間'),
+    oxide: T('oxide', '酸化と質量の比', oxide, '銅 4：1、マグネシウム 3：2'), masslaw: T('masslaw', '質量保存・結びつく比', massLaw, '出ていった気体・鉄と硫黄'),
+    ohm: T('ohm', 'オームの法則', ohm, 'V ＝ R × I'), series: T('series', '直列回路', series, '電流はどこも同じ'), parallel: T('parallel', '並列回路', parallel, '電圧はどこも同じ'), power: T('power', '電力・電力量・熱量', power, 'W ＝ V × A'), heat: T('heat', '水の温度上昇', heat, '4.2 J で 1g を 1℃'),
+    humid: T('humid', '湿度・露点', humidity, '飽和水蒸気量の表'),
+    speed: T('speed', '速さ・記録タイマー', speed, '距離 ÷ 時間'), work: T('work', '仕事・仕事率・滑車・斜面', work, '仕事の原理'),
+    neutral: T('neutral', '中和の量', neutral, '比例で考える'), genetics: T('genetics', '遺伝の比', genetics, '3：1・1：1'), stars: T('stars', '星の動き', stars, '1時間で15°・1か月で30°')
+  };
+  const G = (id, cat, note, sections) => ({ id, name: '計算', icon: '🧮', cat, catIcon: CI[cat], ord: 1, feature: 'rika', note, sections,
+    topics: sections.flatMap(x => x.topics).map(k => TP[k]) });
   const groups = [
-    { id: 'r1', name: '中1', icon: '🧪', feature: 'rika', note: '身のまわりの物質・光と音・力・大地の変化', sections: [
-      { name: '身のまわりの物質', topics: ['density', 'conc', 'sol'] }, { name: '光・音・力', topics: ['sound', 'hooke', 'press'] }, { name: '大地の変化', topics: ['quake'] }],
-      topics: [T('density', '密度', density, '質量 ÷ 体積'), T('conc', '質量パーセント濃度', concentration, '溶質 ÷ 溶液 × 100'), T('sol', '溶解度と再結晶', solubility, '冷やすと出てくる結晶'),
-        T('sound', '音の速さ', sound, '雷・こだま'), T('hooke', 'ばねののび', hooke, 'フックの法則'), T('press', '圧力', pressure, 'N ÷ m²'), T('quake', '地震の計算', quake, 'P波・S波・初期微動継続時間')] },
-    { id: 'r2', name: '中2', icon: '⚡', feature: 'rika', note: '化学変化・電流・天気', sections: [
-      { name: '化学変化と原子・分子', topics: ['oxide', 'masslaw'] }, { name: '電流', topics: ['ohm', 'series', 'parallel', 'power', 'heat'] }, { name: '天気', topics: ['humid'] }],
-      topics: [T('oxide', '酸化と質量の比', oxide, '銅 4：1、マグネシウム 3：2'), T('masslaw', '質量保存・結びつく比', massLaw, '出ていった気体・鉄と硫黄'),
-        T('ohm', 'オームの法則', ohm, 'V ＝ R × I'), T('series', '直列回路', series, '電流はどこも同じ'), T('parallel', '並列回路', parallel, '電圧はどこも同じ'), T('power', '電力・電力量・熱量', power, 'W ＝ V × A'), T('heat', '水の温度上昇', heat, '4.2 J で 1g を 1℃'),
-        T('humid', '湿度・露点', humidity, '飽和水蒸気量の表')] },
-    { id: 'r3', name: '中3', icon: '🌍', feature: 'rika', note: '運動とエネルギー・化学・生命・地球と宇宙', sections: [
-      { name: '運動とエネルギー', topics: ['speed', 'work'] }, { name: '化学変化とイオン・生命の連続性', topics: ['neutral', 'genetics'] }, { name: '地球と宇宙', topics: ['stars'] }],
-      topics: [T('speed', '速さ・記録タイマー', speed, '距離 ÷ 時間'), T('work', '仕事・仕事率・滑車・斜面', work, '仕事の原理'),
-        T('neutral', '中和の量', neutral, '比例で考える'), T('genetics', '遺伝の比', genetics, '3：1・1：1'), T('stars', '星の動き', stars, '1時間で15°・1か月で30°')] }
+    G('rk-phys', '物理', '光・音・力、電流、運動とエネルギーの計算', [
+      { name: '中1 光・音・力', topics: ['sound', 'hooke', 'press'] }, { name: '中2 電流', topics: ['ohm', 'series', 'parallel', 'power', 'heat'] }, { name: '中3 運動とエネルギー', topics: ['speed', 'work'] }]),
+    G('rk-chem', '化学', '身のまわりの物質、化学変化、中和の計算', [
+      { name: '中1 身のまわりの物質', topics: ['density', 'conc', 'sol'] }, { name: '中2 化学変化と原子・分子', topics: ['oxide', 'masslaw'] }, { name: '中3 化学変化とイオン', topics: ['neutral'] }]),
+    G('rk-bio', '生物', '遺伝の比の計算', [
+      { name: '中3 生命の連続性', topics: ['genetics'] }]),
+    G('rk-geo', '地学', '地震、天気、星の動きの計算', [
+      { name: '中1 大地の変化', topics: ['quake'] }, { name: '中2 天気', topics: ['humid'] }, { name: '中3 地球と宇宙', topics: ['stars'] }])
   ];
-  window.RIKA_PACK = { version: '1.0.0', groups, SAT, SOL, OX };
+  window.RIKA_PACK = { version: '1.1.0', groups, CATS, SAT, SOL, OX };
 })();

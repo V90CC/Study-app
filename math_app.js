@@ -1,11 +1,11 @@
-/* math_app.js  v2.5.0  (2026-12-16)
+/* math_app.js  v2.6.0  (2026-12-22)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
  *      sec      … 節ごとの記録 { 節ID: { s:'ok'|'review', n:解いた数, c:正解数, last:最後に解いた時刻(ms), r:'2/3', due:'YYYY-MM-DD'|'' , iv:間隔の段 } }
  *      history  … 日ごとの学習 { 'YYYY-MM-DD': { t:秒, a:答えた数, c:正解数 } }（ホームの「きょうの勉強」が読む。1日の区切りは朝3時）
  *      practice … もっと練習のレベル { v:1, units:{ 節ID: { level, last:{1:[],2:[],3:[]}, attempts, correct, at } } }
- *      settings … { order:'taikei'|'shido', tab:{...}（この端末だけ） }
+ *      settings … { order:'taikei'|'shido'|'field', tab:{...}（この端末だけ） }
  *      legacy   … 試作（taikei_math_v1）の記録の写し。もとの記録も消さずに残す
  *      meta     … 引き継ぎの記録 / backup … 読み込みの前の控え
  *      testrange … テストモードで選んだ試験範囲 { v:1, ids:[節ID…], at }（v2.1 で追加。この端末だけ：同期・書き出しには入れない）
@@ -22,12 +22,16 @@
  *          指導要領にない5巻の節（極限・微分の発展、微分方程式）は数Ⅲのタブに入れる。5巻の節にも prereq がある。
  *  ・v2.5：ホームの「⏱ きょうの10分」から #t10=review（復習の節を2つまで）／#t10=next（つぎの節）で開くとすぐ始まる。
  *          終わったら「⏱ きょうの10分にもどる」（index.html#t10）。記録の形式は変えない。
+ *  ・v2.6：学習の順番に「分野別」（数と式・関数・図形・データと確率）を足した。体系数学の順・指導要領の順はそのまま。
+ *          分野は math_units.js の field（math/tools/add_field.py が章ごとに決めたもの。実行時には推測しない）。
+ *          分野のタブの中は1〜5巻をまたいで学年順（中1 → 数Ⅲ）。タブに OK の数／対象の節の数を出す（抜け漏れの確かめ用）。
+ *          「つづきから」は、分野別のときはいま開いている分野のまだの節から。記録の形式は変えない。
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
   const ME = window.MathEngine, MU = window.MATH_UNITS, PF = window.MathProof || null;
-  const APP_VERSION = '2.5.0';
+  const APP_VERSION = '2.6.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
@@ -57,7 +61,7 @@
     e.t = Math.min(86400, (Number(e.t) || 0) + Math.round(sec)); e.a = (Number(e.a) || 0) + a; e.c = (Number(e.c) || 0) + c;
     h[k] = e; LS.set('history', h);
   }
-  function readSettings() { const s = obj(LS.get('settings')) || {}; return { order: s.order === 'shido' ? 'shido' : 'taikei', tab: obj(s.tab) || {} }; }
+  function readSettings() { const s = obj(LS.get('settings')) || {}; return { order: s.order === 'shido' || s.order === 'field' ? s.order : 'taikei', tab: obj(s.tab) || {} }; }
   function updateSettings(fn) { const cur = obj(LS.get('settings')) || {}; LS.set('settings', fn(Object.assign({}, cur))); }
   function readPractice() { const p = obj(LS.get('practice')) || {}; return { v: 1, units: obj(p.units) || {} }; }
   function readTestRange() { const r = obj(LS.get('testrange')) || {}; const ids = Array.isArray(r.ids) ? r.ids.filter(id => typeof id === 'string' && BYID[id] && !ME.isOut(id)) : []; return { v: 1, ids: [...new Set(ids)], at: Number(r.at) || 0 }; }
@@ -111,10 +115,11 @@
   const BYID = Object.fromEntries(UNITS.map(u => [u.id, u]));
   const BOOK_SHORT = { '1A': '1巻 代数', '1G': '1巻 幾何', '2A': '2巻 代数', '2G': '2巻 幾何', '3F': '3巻 数式・関数', '3L': '3巻 論理・確率', '4': '4巻', '5': '5巻' };
   const GRADE_TABS = [['中1', ['中1']], ['中2', ['中2']], ['中3', ['中3']], ['数Ⅰ・A', ['数Ⅰ', '数A']], ['数Ⅱ・B', ['数Ⅱ', '数B', '範囲外']], ['数C', ['数C']], ['数Ⅲ', ['数Ⅲ']]];   // 範囲外：指導要領にない節（3巻の「いろいろな方程式」）
+  const FIELD_TABS = Array.isArray(MU.fields) && MU.fields.length ? MU.fields : ['数と式', '関数', '図形', 'データと確率'];   // v2.6 分野（節の field）
   const tabGrade = u => u.grade === '範囲外' && u.book === '5' ? '数Ⅲ' : u.grade;   // 5巻の範囲外（極限・微分の発展、微分方程式）は数Ⅲのタブ
   const chNo = u => String(u.chapter).replace(/[^0-9]/g, '');
   const label = u => `${chNo(u)}-${u.no} ${u.title}`;
-  function ordered(order) { return UNITS.slice().sort((a, b) => order === 'shido' ? (a.shido_order - b.shido_order) || (a.taikei_order - b.taikei_order) : a.taikei_order - b.taikei_order); }
+  function ordered(order) { return UNITS.slice().sort((a, b) => order === 'shido' || order === 'field' ? (a.shido_order - b.shido_order) || (a.taikei_order - b.taikei_order) : a.taikei_order - b.taikei_order); }
   function statusOf(id, sec) { if (ME.isOut(id)) return 'out'; const r = obj((sec || readSec())[id]); return r && (r.s === 'ok' || r.s === 'review') ? r.s : 'todo'; }
   const isDue = (r, t) => r && r.due && r.due <= t;
   function dueList(sec, order) { const t = todayKey(); return ordered(order).filter(u => !ME.isOut(u.id) && isDue(obj(sec[u.id]), t)).sort((a, b) => (sec[a.id].due < sec[b.id].due ? -1 : sec[a.id].due > sec[b.id].due ? 1 : 0)); }
@@ -141,14 +146,15 @@
     const counts = { ok: 0, review: 0, todo: 0, out: 0 };
     UNITS.forEach(u => counts[statusOf(u.id, sec)]++);
     const target = UNITS.length - counts.out;
-    const due = dueList(sec, order), nxt = nextTodo(sec, order);
-    const tabs = order === 'shido' ? GRADE_TABS.map(g => g[0]) : BOOKS_NOW;
+    const tabs = order === 'shido' ? GRADE_TABS.map(g => g[0]) : order === 'field' ? FIELD_TABS : BOOKS_NOW;
     let tab = st.tab[order]; if (!tabs.includes(tab)) tab = tabs[0];
-    const inTab = u => order === 'shido' ? GRADE_TABS.find(g => g[0] === tab)[1].includes(tabGrade(u)) : u.book === tab;
+    const inTab = u => order === 'shido' ? GRADE_TABS.find(g => g[0] === tab)[1].includes(tabGrade(u)) : order === 'field' ? u.field === tab : u.book === tab;
     const list = ordered(order).filter(inTab);
+    const due = dueList(sec, order), nxt = (order === 'field' && list.find(u => statusOf(u.id, sec) === 'todo')) || nextTodo(sec, order);
+    const fcount = f => { const us = UNITS.filter(u => u.field === f && !ME.isOut(u.id)); return [us.filter(u => statusOf(u.id, sec) === 'ok').length, us.length]; };
     let rows = '', lastHead = '';
     for (const u of list) {
-      const head = order === 'shido' ? `${BOOK_SHORT[u.book]}　第${chNo(u)}章 ${u.chapter_title}` : `第${chNo(u)}章 ${u.chapter_title}`;
+      const head = order === 'shido' ? `${BOOK_SHORT[u.book]}　第${chNo(u)}章 ${u.chapter_title}` : order === 'field' ? `${tabGrade(u) === '範囲外' ? '発展' : tabGrade(u)}｜${BOOK_SHORT[u.book]}　第${chNo(u)}章 ${u.chapter_title}` : `第${chNo(u)}章 ${u.chapter_title}`;
       if (head !== lastHead) { rows += `<div class="chhead">${esc(head)}</div>`; lastHead = head; }
       const s = statusOf(u.id, sec), r = obj(sec[u.id]);
       const sub = s === 'out' ? esc(ME.OUT[u.id]) : r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, todayKey()) ? '・<b class="due">きょう復習</b>' : r.due ? `・つぎは ${r.due.slice(5).replace('-', '/')}` : ''}` : '';
@@ -172,8 +178,10 @@
     <div class="row seg" role="group" aria-label="学習の順番">
       <button class="sel ${order === 'taikei' ? 'on' : ''}" data-order="taikei">体系数学の順</button>
       <button class="sel ${order === 'shido' ? 'on' : ''}" data-order="shido">学習指導要領の順（学年順）</button>
+      <button class="sel ${order === 'field' ? 'on' : ''}" data-order="field">分野別</button>
     </div>
-    <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' ? t : BOOK_SHORT[t])}</button>`).join('')}</div>
+    <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' || order === 'field' ? t : BOOK_SHORT[t])}${order === 'field' ? `<small class="fct"> OK ${fcount(t).join('/')}</small>` : ''}</button>`).join('')}</div>
+    ${order === 'field' ? `<p class="sub">1〜5巻をまたいで、同じ分野の節を学年の順（中1 → 数Ⅲ）にならべています。抜けている節を見つけるのに使えます。</p>` : ''}
     <div class="list">${rows || '<div class="sub">この中に節はありません</div>'}</div>
     <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明・数学的帰納法）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
     $app.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { updateSettings(s => Object.assign(s, { order: b.dataset.order })); viewHome(); });

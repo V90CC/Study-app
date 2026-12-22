@@ -2,6 +2,7 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.3.1 (2026-12-22) 理科の名前に大分類（物理・化学・生物・地学）をつけ、流れで覚えるの理科は大分類ごとの小計も出す。
  *   v1.2.0 (2026-12-20) 流れで覚える（nagare.js・nagare/index.js）の単元名も出す。
  *   v1.3.0 (2026-12-22) 「覚えるものの進み具合」：英単語（英語の土台：教材・単元ごとの語数・仕分け・100語の合格・卒業）、
  *                      古典単語315、流れで覚える（社会・理科の用語：科目・単元・段ごと）の「全部でいくつ・どこまで覚えたか」。
@@ -22,7 +23,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -83,13 +84,14 @@
     if (MU && Array.isArray(MU.units)) for (const u of MU.units) if (u && u.id) m.math[u.id] = `${(MU.books && MU.books[u.book]) || u.book} ${u.chapter_title || ''}「${u.title || ''}」`.replace(/\s+/g, ' ').trim();
     for (const [id, P] of [['rika', window.RIKA_PACK], ['kokugo', window.KOKUGO_PACK], ['shakai', window.SHAKAI_PACK]]) {
       const t = m.kit[id] = {};
-      if (P && Array.isArray(P.groups)) for (const g of P.groups) for (const tp of (g && g.topics) || []) if (tp && tp.id) t[tp.id] = `${g.name ? g.name + '：' : ''}${tp.name || tp.id}`;
+      if (P && Array.isArray(P.groups)) for (const g of P.groups) for (const tp of (g && g.topics) || []) if (tp && tp.id) t[tp.id] = `${g.cat && g.cat !== g.name ? g.cat + '・' : ''}${g.name ? g.name + '：' : ''}${tp.name || tp.id}`;
     }
     const NI = window.Nagare && window.Nagare.index && window.Nagare.index();   // 流れで覚える（nc: 中学の画面、nk: 高校・難関の画面）
     if (NI && Array.isArray(NI.units)) for (const u of NI.units) {
       const t = m.kit[u.s === 'R' ? 'rika' : 'shakai'];
       const sj = (NI.subj && NI.subj[u.s]) || '';
-      t['nc:' + u.id] = `流れで覚える（中学）：${sj} ${u.t}`; t['nk:' + u.id] = `流れで覚える（高校）：${sj} ${u.t}`;
+      const sj2 = u.s === 'R' && u.y ? `${sj}（${u.y}）` : sj;
+      t['nc:' + u.id] = `流れで覚える（中学）：${sj2} ${u.t}`; t['nk:' + u.id] = `流れで覚える（高校）：${sj2} ${u.t}`;
     }
     return m;
   }
@@ -97,6 +99,8 @@
   const SCRIPTS = [['MATH_UNITS', 'math_units.js'], ['RIKA_PACK', 'rika_pack.js'], ['KOKUGO_PACK', 'kokugo_pack.js'], [null, 'kokugo_more.js', 'KOKUGO_PACK'], [null, 'kokugo_ai.js', 'KOKUGO_PACK'],
     ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
     ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
+  // v1.3.1 古いファイルがブラウザに残らないように、版の変わったものは ?v= をつけて読む
+  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.1.0', 'nagare.js': '1.4.0', 'nagare/index.js': '2026.12.21b' };
   let loading = null;
   function loadNames() {
     if (loading) return loading;
@@ -106,7 +110,7 @@
         if (g && window[g]) continue;
         if (dep && !fresh.has(dep)) continue;    // 追加ぶんは、もとのパックをここで読んだときだけ（二重に足さない）
         await new Promise(res => {
-          try { const s = document.createElement('script'); s.src = f; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); setTimeout(res, 8000); } catch (e) { res(); }
+          try { const s = document.createElement('script'); s.src = f + (VQ[f] ? '?v=' + VQ[f] : ''); s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); setTimeout(res, 8000); } catch (e) { res(); }
         });
         if (g && window[g]) fresh.add(g);
       }
@@ -189,6 +193,9 @@
       const list = I.units.filter(m => m.s === s && units[m.id]).map(m => units[m.id]);
       const o = Object.assign(blank(), { s, name: (I.subj && I.subj[s]) || s, units: list });
       for (const u of list) for (const l of ['A', 'B', 'C']) for (let i = 0; i < 3; i++) o[l][i] += u[l][i];
+      if (s === 'R') {   // v1.3.1 理科は大分類ごとの小計（単元の表の y）
+        o.cats = ['物理', '化学', '生物', '地学'].map(c => { const us = list.filter(u => (meta[u.id] || {}).y === c); const x = Object.assign(blank(), { name: c, units: us }); for (const u of us) for (const l of ['A', 'B', 'C']) for (let i = 0; i < 3; i++) x[l][i] += u[l][i]; return x; }).filter(x => x.units.length);
+      }
       return o;
     }).filter(o => o.units.length);
     let used = 0; for (const x of [items.R, items.X]) for (const k of Object.keys(x)) if (k.startsWith('n:')) used++;
@@ -433,7 +440,7 @@
         ${K && K.tot.seen ? `<details class="par-d"><summary><span class="nm">📖 古典単語315</span>${ibar([K.tot.n, K.tot.seen, K.tot.ok])}<span class="ct">${ict([K.tot.n, K.tot.seen, K.tot.ok])}</span></summary>
           ${K.parts.map(g => `<div class="par-u"><span class="nm">${esc(g.name)}</span>${ibar([g.n, g.seen, g.ok])}<span class="ct">${ict([g.n, g.seen, g.ok])}</span></div>`).join('')}</details>` : ''}
         ${NG && NG.used ? NG.subj.map(x => { const c = lvSum(x, ['A', 'B', 'C']); return c[1] || x.s !== 'S' ? `<details class="par-d"><summary><span class="nm">📖 ${esc(x.name)}（流れで覚える）</span>${ibar(lvSum(x, ['A']))}<span class="ct">${lvTxt(x)}</span></summary>
-          ${x.units.map(u => `<div class="par-u"><span class="nm">${esc(u.id)} ${esc(u.t)}</span>${ibar(lvSum(u, ['A']))}<span class="ct">${lvTxt(u)}</span></div>`).join('')}</details>` : ''; }).join('') : ''}
+          ${(x.cats || [{ units: x.units }]).map(cg => (cg.name ? `<div class="par-u par-cat"><span class="nm"><b>${esc(cg.name)}</b></span>${ibar(lvSum(cg, ['A']))}<span class="ct">${lvTxt(cg)}</span></div>` : '') + cg.units.map(u => `<div class="par-u"><span class="nm">${esc(u.id)} ${esc(u.t)}</span>${ibar(lvSum(u, ['A']))}<span class="ct">${lvTxt(u)}</span></div>`).join('')).join('')}</details>` : ''; }).join('') : ''}
         ${NG && NG.used ? '<p class="hub-note">流れで覚えるの語は「中学の語」の棒と、段ごとの「覚えた／全部」（中学＝中学の語、高校＝共テまで、難関＝難関私大まで）。歴史総合は日本史・世界史の語を使うので、歴史総合だけの語を数えています。</p>' : ''}
       </div>`);
     }

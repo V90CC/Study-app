@@ -1,5 +1,5 @@
 // =========================================================================
-// study_kit.js v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
+// study_kit.js v1.4.0（2026-12-22 大分類）／v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
 // -------------------------------------------------------------------------
 //  各アプリ（理科トレーナー.html など）は「教材パック」（単元のならびと、問題を作る関数）を渡すだけ。
 //    StudyKit.start({ app:'rika', title, icon, groups:[{ id, name, icon, feature, note, topics:[{ id, name, note, gen(ctx) }] }] })
@@ -19,12 +19,16 @@
 //          終わったら「⏱ きょうの10分にもどる」。記録の形式は変えない。
 //  ・v1.3：グループに when()（見せる条件）・head()／bindHead(el, 描き直し)（タブの上に出す部品）、単元に prepare()（教材を読みこむ Promise。
 //          isReady() が true なら待たない）を足せるようにした。#topic=<単元ID> で開くと、その単元の練習がすぐ始まる。記録の形式は変えない。
+//  ・v1.4：グループに cat（大分類の名前。例 '物理'）・catIcon・ord（大分類の中のならび。小さいほど先）を足せるようにした。
+//          cat のあるグループがあると、ホームは「大分類 → その中のグループ（タブ）→ 単元」の2段で選ぶ。cat のないグループは自分の名前の大分類になる。
+//          settings に cat（選んでいた大分類）・ctab（大分類ごとに最後に開いたグループ）を足す（端末ごとの見た目だけ。記録の形式は変えない）。
+//          前の版の tab（例 理科の 'r1'）が今のグループにないときは、最初の大分類の最初のグループを開く。
 //  ・問題の形 kind：num（数を入れる）／choice（えらぶ）／order（ならべる）／text（ことばを入れる）／self（自分で○×）／ai（Claude で採点）
 // =========================================================================
 (function () {
   'use strict';
   if (window.StudyKit) return;
-  const KIT_VERSION = '1.3.0';
+  const KIT_VERSION = '1.4.0';
   const CP = 'tsubasa-common:v1:';
   const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
   const pad = n => String(n).padStart(2, '0');
@@ -132,7 +136,7 @@
     };
     const readSec = () => obj(LS.get('sec', {})) || {};
     const readItems = () => obj(LS.get('items', {})) || {};
-    function readSettings() { const s = obj(LS.get('settings', {})) || {}; return { len: [3, 4, 5, 8, 10].includes(s.len) ? s.len : (cfg.len || 5), tab: typeof s.tab === 'string' ? s.tab : '' }; }
+    function readSettings() { const s = obj(LS.get('settings', {})) || {}; return { len: [3, 4, 5, 8, 10].includes(s.len) ? s.len : (cfg.len || 5), tab: typeof s.tab === 'string' ? s.tab : '', cat: typeof s.cat === 'string' ? s.cat : '', ctab: obj(s.ctab) || {} }; }
     function saveSettings(p) { const s = Object.assign(obj(LS.get('settings', {})) || {}, p); LS.set('settings', s); }
     // 記録（答えるたび）
     function addHistory(sec, ok) {
@@ -146,6 +150,16 @@
 
     // 見せるグループ・単元
     const groups = () => cfg.groups.filter(g => (!g.feature || featOn(g.feature)) && (!g.when || g.when()));
+    // v1.4 大分類：cat のあるグループがあるときだけ2段にする
+    const catOf = g => g.cat || g.name;
+    function catList(gs) {
+      if (!gs.some(g => g.cat)) return null;
+      const out = [];
+      gs.forEach(g => { const c = catOf(g); let x = out.find(y => y.name === c); if (!x) out.push(x = { name: c, icon: g.cat ? (g.catIcon || '') : (g.icon || ''), gs: [] }); x.gs.push(g); });
+      out.forEach(x => x.gs.sort((a, b) => (a.ord || 0) - (b.ord || 0)));
+      return out;
+    }
+    const gname = g => (g.cat && g.cat !== g.name ? g.cat + '・' : '') + g.name;
     const allTopics = () => groups().flatMap(g => g.topics.map(t => Object.assign({ group: g }, t)));
     const topicById = id => allTopics().find(t => t.id === id) || null;
     const statusOf = (id, sec) => { const r = obj((sec || readSec())[id]); return r && (r.s === 'ok' || r.s === 'review') ? r.s : 'todo'; };
@@ -200,6 +214,12 @@
         return;
       }
       let tab = gs.some(g => g.id === st.tab) ? st.tab : gs[0].id;
+      const cats = catList(gs);
+      let cat = null;
+      if (cats) {
+        cat = cats.find(c => c.gs.some(x => x.id === st.tab)) || cats.find(c => c.name === st.cat) || cats[0];
+        if (!cat.gs.some(x => x.id === st.tab)) { const r = st.ctab[cat.name]; tab = cat.gs.some(x => x.id === r) ? r : cat.gs[0].id; }
+      }
       const g = gs.find(x => x.id === tab);
       const counts = { ok: 0, review: 0, todo: 0 };
       allTopics().forEach(x => counts[statusOf(x.id, sec)]++);
@@ -219,7 +239,9 @@
           ${due.length ? `<button class="btn pri wide" id="goReview">🔁 きょうの復習（${due.length}単元）</button>` : `<div class="sub">きょうの復習はありません。</div>`}
           <button class="btn blue wide" id="goTest">📝 テスト（範囲をえらんで ${cfg.testLen || 10}問）</button>
         </div>
-        ${gs.length > 1 ? `<div class="row tabs">${gs.map(x => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</button>`).join('')}</div>` : ''}
+        ${cats ? `${cats.length > 1 ? `<div class="row tabs cats" role="group" aria-label="大分類">${cats.map(c => `<button class="tab cat ${c === cat ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}</div>` : ''}
+          ${cat.gs.length > 1 ? `<div class="row tabs subtabs">${cat.gs.map(x => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</button>`).join('')}</div>` : ''}`
+        : gs.length > 1 ? `<div class="row tabs">${gs.map(x => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</button>`).join('')}</div>` : ''}
         ${g.head ? g.head() : ''}
         ${g.note ? `<p class="sub">${esc(g.note)}</p>` : ''}
         ${rows}
@@ -233,14 +255,22 @@
             <li>記録はこの端末の中だけ（同期をオンにしていれば、ほかの端末とも合わせます）。</li></ul></details>
           <div class="sub" style="margin-top:6px">${esc(cfg.title)} v${esc(cfg.version || '')} ／ 部品 v${KIT_VERSION}</div>
         </div>`;
-      bindHome();
+      bindHome(cat);
       if (g.bindHead) { try { g.bindHead(app, viewHome); } catch (e) { console.error(e); } }
     }
     function header() {
       return `<div class="topbar"><a class="home-link" href="index.html">🏠 ホーム</a><h1 class="grow">${esc(cfg.icon || '')} ${esc(cfg.title)}</h1></div>`;
     }
-    function bindHome() {
-      app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { saveSettings({ tab: b.dataset.tab }); viewHome(); });
+    function catCss() {
+      if (document.getElementById('kit-cat-css')) return;
+      const st = document.createElement('style'); st.id = 'kit-cat-css';
+      st.textContent = '.tabs.cats{margin:10px 0 4px}.tabs.cats .tab{font-size:15px;padding:9px 16px}.tabs.subtabs{margin:4px 0 8px;padding-left:6px;border-left:3px solid var(--blue,#5ad)}.tabs.subtabs .tab{font-size:13px}';
+      (document.head || document.documentElement).appendChild(st);
+    }
+    function bindHome(cat) {
+      if (cat) catCss();
+      app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { const c = b.dataset.cat, st = readSettings(); const c2 = (catList(groups()) || []).find(x => x.name === c); if (!c2) return; const r = st.ctab[c]; saveSettings({ cat: c, tab: c2.gs.some(x => x.id === r) ? r : c2.gs[0].id }); viewHome(); });
+      app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { const p = { tab: b.dataset.tab }; if (cat) { const ct = Object.assign({}, readSettings().ctab); ct[cat.name] = b.dataset.tab; p.ctab = ct; p.cat = cat.name; } saveSettings(p); viewHome(); });
       app.querySelectorAll('[data-len]').forEach(b => b.onclick = () => { saveSettings({ len: Number(b.dataset.len) }); viewHome(); });
       app.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => startRun([b.dataset.topic], 'practice'));
       const r = document.getElementById('goReview'); if (r) r.onclick = () => startRun(dueTopics().slice(0, 5).map(x => x.id), 'review');
@@ -254,7 +284,7 @@
       const saved = LS.get('testrange', null);
       const on = new Set(Array.isArray(saved) ? saved : []);
       app.innerHTML = `${header()}<div class="card"><h2>📝 テストの範囲</h2><p class="sub">出したい単元にチェック。点は最初の答えだけで数えます（記録はふだんどおり残ります）。</p>
-        ${gs.map(g => `<label class="tch"><input type="checkbox" data-g="${esc(g.id)}"> ${esc(g.icon || '')} ${esc(g.name)}</label>
+        ${(catList(gs) || [{ gs }]).flatMap(c => c.gs).map(g => `<label class="tch"><input type="checkbox" data-g="${esc(g.id)}"> ${esc(g.icon || '')} ${esc(gname(g))}</label>
           ${g.topics.filter(x => !x.noTest).map(x => `<label class="trow"><input type="checkbox" class="tt" data-g="${esc(g.id)}" value="${esc(x.id)}" ${on.has(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}`).join('')}
         <div class="row" style="margin-top:10px">${[10, 20].map(n => `<button class="btn pri" data-n="${n}">${n}問ではじめる</button>`).join('')}<button class="btn ghost" id="back">もどる</button></div></div>`;
       app.querySelectorAll('input[data-g]:not(.tt)').forEach(c => c.onchange = () => app.querySelectorAll(`input.tt[data-g="${c.dataset.g}"]`).forEach(x => { x.checked = c.checked; }));

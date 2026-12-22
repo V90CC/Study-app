@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.5.0（2026-12-22 理科は物理・化学・生物・地学の大分類で単元を選ぶ）／v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -20,9 +20,9 @@
   const unitOf = id => String(id || '').split('-')[0];
 
   // ---------------------------------------------------------------- 状態
-  let st = { subj: '', unit: {}, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '', mo: false, fo: false };
-  try { const s = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (s && typeof s === 'object') { if (typeof s.subj === 'string') st.subj = s.subj; if (s.unit && typeof s.unit === 'object') st.unit = s.unit; if (['flow', 'prac', 'map', 'qs'].includes(s.tab)) st.tab = s.tab; st.deep = s.deep === true; } } catch (e) { /* はじめて */ }
-  const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({ subj: st.subj, unit: st.unit, tab: st.tab, deep: st.deep })); } catch (e) { /* 保存できなくても読める */ } };
+  let st = { subj: '', unit: {}, bun: null, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '', mo: false, fo: false };
+  try { const s = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (s && typeof s === 'object') { if (typeof s.subj === 'string') st.subj = s.subj; if (s.unit && typeof s.unit === 'object') st.unit = s.unit; if (['flow', 'prac', 'map', 'qs'].includes(s.tab)) st.tab = s.tab; st.deep = s.deep === true; if (typeof s.bun === 'string') st.bun = s.bun; } } catch (e) { /* はじめて */ }
+  const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({ subj: st.subj, unit: st.unit, tab: st.tab, deep: st.deep, bun: st.bun || '' })); } catch (e) { /* 保存できなくても読める */ } };
   const view = () => N.getView('shakai');
   const L = () => N.VIEWS[view()].lv;
   const ok = lv => L().includes(lv);
@@ -33,8 +33,19 @@
       : [{ id: 'J', name: '📜 日本史', list: O.ko.J, grp: m => m.e.split('〜')[0] }, { id: 'W', name: '🌐 世界史', list: O.ko.W, grp: m => m.e.split('〜')[0] }, { id: 'G', name: '🗺 地理', list: O.ko.G, grp: m => /日本/.test(m.e) ? '日本の地理' : '世界の地理' }, { id: 'S', name: '🔗 歴史総合', list: O.ko.S, grp: m => m.e }, { id: 'R', name: '🔬 理科', list: O.ko.R, grp: m => m.e }];
   }
   const curSubj = () => { const ss = subjects(); return ss.find(s => s.id === st.subj) || ss[0]; };
-  // 単元：選んでいる科目の中で、最後に開いた単元（なければ最初）
-  function curUnitId() { const s = curSubj(); const u = st.unit[s.id]; return u && META[u] ? u : s.list[0]; }
+  // v1.5 理科の大分類（物理・化学・生物・地学。単元の表の y）。st.bun が '' なら学年順にぜんぶ
+  const CATS = N.RIKA_CATS || [['物理', '🧲'], ['化学', '⚗️'], ['生物', '🌱'], ['地学', '🌏']];
+  const isRika = s => s.id === 'rika' || s.id === 'R';
+  const bunKey = s => s.id + '/' + st.bun;
+  function listOf(s) { return isRika(s) && st.bun ? s.list.filter(id => META[id] && META[id].y === st.bun) : s.list; }
+  // 単元：選んでいる科目（理科は大分類）の中で、最後に開いた単元（なければ最初）
+  function curUnitId() {
+    const s = curSubj();
+    if (isRika(s) && st.bun === null) { const u0 = st.unit[s.id]; st.bun = (u0 && META[u0] && META[u0].y) || CATS[0][0]; }
+    const L2 = listOf(s);
+    if (isRika(s) && st.bun) { const ub = st.unit[bunKey(s)]; if (ub && L2.includes(ub)) return ub; const u = st.unit[s.id]; return u && L2.includes(u) ? u : L2[0] || s.list[0]; }
+    const u = st.unit[s.id]; return u && META[u] ? u : s.list[0];
+  }
   function subjForUnit(uid) { const ss = subjects(); return (ss.find(s => s.list.includes(uid)) || {}).id || ''; }
 
   // ---------------------------------------------------------------- 記録（読むだけ）
@@ -257,9 +268,13 @@
     const hits = all.sort((a, b) => (a.w === k ? -1 : 0) - (b.w === k ? -1 : 0) || a.w.length - b.w.length).slice(0, 40);
     return `<div class="hits">${hits.map(t => `<button data-tid="${esc(t.id)}">${esc(t.w)}<small>${esc((SUBJ_OF[(META[t.u] || {}).s] || '') + ' ' + t.u)}${ok(t.lv) ? '' : '・' + (LVS[t.lv] || '')}</small></button>`).join('') || '<span style="color:var(--sub)">見つかりませんでした</span>'}${all.length > 40 ? `<span style="color:var(--sub);font-size:13px">ほか ${all.length - 40}語（もう少し長く入れるとしぼれます）</span>` : ''}</div>`;
   }
+  function bunBar(s) {
+    if (!isRika(s)) return '';
+    return `<div class="bar bun" role="group" aria-label="理科の大分類"><span class="lbl">分野</span>${CATS.map(([c, ic]) => { const n = s.list.filter(id => META[id] && META[id].y === c).length; return `<button data-bun="${esc(c)}" aria-pressed="${st.bun === c}">${ic} ${esc(c)}<small> ${n}</small></button>`; }).join('')}<button data-bun="" aria-pressed="${!st.bun}">学年順（ぜんぶ）</button></div>`;
+  }
   function unitsList(s) {
     let h = '', g = null;
-    s.list.forEach(id => { const m = META[id]; if (!m) return; const gg = s.grp(m); if (gg !== g) { g = gg; h += (h ? '</div>' : '') + `<div class="grp">${esc(g)}</div><div class="units">`; }
+    listOf(s).forEach(id => { const m = META[id]; if (!m) return; const gg = s.grp(m); if (gg !== g) { g = gg; h += (h ? '</div>' : '') + `<div class="grp">${esc(g)}</div><div class="units">`; }
       const n = L().reduce((a, l) => a + (m.n[l] || 0), 0);
       h += `<button data-unit="${esc(id)}" aria-pressed="${id === curUnitId()}">${chipOf(id)}${m.s === 'W' && s.id === 'rekishi' ? '🌐 ' : ''}${esc(m.t)}<small>${esc(id)}・${esc(m.s === 'R' ? m.e + '・' + m.y : m.y)}・${n}語</small></button>`; });
     return h + (h ? '</div>' : '');
@@ -341,6 +356,7 @@
     main.innerHTML = `
       <div class="bar"><span class="lbl">画面の段</span>${Object.entries(N.VIEWS).map(([k, x]) => `<button data-nview="${k}" aria-pressed="${k === v}">${esc(x.name)}</button>`).join('')}</div>
       <div class="bar"><span class="lbl">科目</span>${ss.map(x => `<button data-subj="${esc(x.id)}" aria-pressed="${x.id === s.id}">${esc(x.name)}</button>`).join('')}</div>
+      ${bunBar(s)}
       <details class="pick" id="pick"><summary>単元を選ぶ（いま：${esc(uid)} ${esc(m ? m.t : '')}）</summary>
         <div class="search"><input id="q" type="search" placeholder="用語をさがす（例：ナウマンゾウ、こふん）" value="${esc(st.q)}" autocomplete="off"></div><div id="hits">${searchHits()}</div>
         ${unitsList(s)}</details>
@@ -355,7 +371,7 @@
     if (qi) { qi.addEventListener('input', () => { st.q = qi.value; if (st.q.trim() && !N.allTerms()) N.loadTerms().then(() => { const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }).catch(() => {}); const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }); }
     if (st.q) document.getElementById('pick').open = true;
     updFab();
-    if (!u) { N.loadUnit(uid).then(() => { if (curUnitId() === uid) { setMap(N.unit(uid)); draw(scrollTo); } }).catch(() => { document.getElementById('view').innerHTML = `<div class="scene">単元のファイル nagare/${esc(uid)}.js が読みこめませんでした。nagare フォルダを全部入れたか確かめてください。</div>`; }); return; }
+    if (!u) { N.loadUnit(uid).then(() => { if (curUnitId() === uid) { setMap(N.unit(uid)); draw(scrollTo); } }).catch(() => { const vw = document.getElementById('view'); if (vw) vw.innerHTML = `<div class="scene">単元のファイル nagare/${esc(uid)}.js が読みこめませんでした。nagare フォルダを全部入れたか確かめてください。</div>`; }); return; }
     updFab();
     if (scrollTo) { const el = document.getElementById(scrollTo); if (el && el.scrollIntoView) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); } }
   }
@@ -363,6 +379,7 @@
     if (!META[uid]) return;
     const sj = subjForUnit(uid);
     if (sj) st.subj = sj; else { const m = META[uid]; if (view() === 'chu' && m.s === 'S') { N.setView('ko'); st.subj = 'S'; } }
+    if (META[uid].s === 'R') { if (st.bun && META[uid].y !== st.bun) st.bun = META[uid].y; if (st.bun) st.unit[st.subj + '/' + st.bun] = uid; }
     st.unit[st.subj] = uid; st.hl = ''; st.view = '';
     saveLocal(); closeCard(); closeMap(false);
     const go = () => { setMap(N.unit(uid)); draw(then && then.s ? 's-' + then.s : ''); if (then && then.t) openCard(then.t, ''); if (!(then && then.s)) window.scrollTo(0, 0); };
@@ -380,7 +397,8 @@
     else if (b.dataset.figgo) { const id = b.dataset.figgo; closeFigs(); const el = document.getElementById(id); if (el) { main.querySelectorAll('.s.hl').forEach(x => x.classList.remove('hl')); el.classList.add('hl'); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } }
     else if (b.hasAttribute('data-mapopen')) openMap();
     else if (b.hasAttribute('data-mapclose')) closeMap();
-    else if (b.dataset.nview) { closeMap(false); N.setView(b.dataset.nview); const uid = curUnitId(); const sj = subjForUnit(uid); st.subj = sj || ''; if (sj) st.unit[sj] = uid; saveLocal(); closeCard(); draw(); }
+    else if (b.dataset.nview) { closeMap(false); const uid = curUnitId(); N.setView(b.dataset.nview); const sj = subjForUnit(uid); st.subj = sj || ''; if (sj) st.unit[sj] = uid; saveLocal(); closeCard(); draw(); }
+    else if (b.dataset.bun !== undefined) { closeMap(false); st.bun = b.dataset.bun; st.hl = ''; st.view = ''; saveLocal(); closeCard(); const uid = curUnitId(); if (N.unit(uid)) setMap(N.unit(uid)); draw(); const pk2 = document.getElementById('pick'); if (pk2) pk2.open = true; }
     else if (b.dataset.subj) { closeMap(false); st.subj = b.dataset.subj; st.hl = ''; st.view = ''; saveLocal(); closeCard(); const uid = curUnitId(); if (N.unit(uid)) setMap(N.unit(uid)); draw(); }
     else if (b.dataset.unit) { openUnit(b.dataset.unit, b.dataset.then ? { t: b.dataset.then } : null); }
     else if (b.dataset.tab) { if (b.dataset.tab === 'map') closeMap(false); st.tab = b.dataset.tab; saveLocal(); draw(); }

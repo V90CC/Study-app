@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>数学トレーナー（抜け漏れチェック）</title>
-<!-- 数学トレーナー v2.4.0（2026-12-15）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<!-- 数学トレーナー v2.6.0（2026-12-22 学習の順番に「分野別」：math_app.js 2.6.0・math_units.js（分野 field つき）。ファイルは ?v= で読む）／v2.4.0（2026-12-15）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,6 +81,7 @@ svg text{font-family:inherit}
 .tabs{gap:6px;margin:8px 0}
 .tab{border:0;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;background:var(--card2);color:var(--sub);font-family:inherit;cursor:pointer}
 .tab.on{background:var(--blue);color:#06202b}
+.tab .fct{font-weight:600;font-size:11px;opacity:.8}
 .chhead{margin:14px 2px 6px;font-size:13px;font-weight:800;color:var(--amber)}
 .srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;color:var(--tx);font-family:inherit;cursor:pointer}
 .srow:active{transform:scale(.99)}
@@ -171,9 +172,9 @@ const TsubasaCommon = (() => {
   return { P, get, set, file, markOpened };
 })();
 </script>
-<script src="math_units.js"></script>
+<script src="math_units.js?v=2026.12.22"></script>
 <script src="math_engine.js"></script>
 <script src="math_proof.js"></script>
-<script src="math_app.js"></script>
+<script src="math_app.js?v=2.6.0"></script>
 </body>
 </html>

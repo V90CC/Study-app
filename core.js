@@ -58,9 +58,10 @@
 //                        記録は各トレーナーのキーに入る（単元 nc:/nk:、語 n:）。ホームの数え方・記録の形式は変更なし。
 //   v1.17.0 (2026-12-22) おうちの人の画面（parent.js 1.3.0）と同期（sync.js 1.10.0）を ?v= つきで読む（古いファイルがブラウザに残らないように）。
 //                        記録・キーの形式は変更なし。
+//   v1.17.1 (2026-12-22) おうちの人の画面（parent.js 1.3.1：理科に大分類）を ?v=1.3.1 で読む。
 // =========================================================================
 
-const CORE_VERSION = "1.17.0";
+const CORE_VERSION = "1.17.1";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -1917,7 +1918,7 @@ const HubUI = (() => {
     if (window.TsubasaParent) { go(); return; }
     v.innerHTML = `<div class="hub-card"><p class="hub-note">読みこみ中…</p></div>`;
     const sc = document.createElement("script");
-    sc.src = "parent.js?v=1.3.0";
+    sc.src = "parent.js?v=1.3.1";
     sc.onload = () => { if (location.hash === "#parent") go(); };
     sc.onerror = () => { v.innerHTML = `<div class="hub-card space-y-3"><p class="hub-note">parent.js が見つかりません。index.html と同じ場所に置くと、おうちの人の画面が使えます。</p><a href="#" id="hub-back" class="hub-btn small">← ホーム</a></div>`; const b = $("hub-back"); if (b) b.addEventListener("click", ev => { ev.preventDefault(); close(); }); };
     document.head.appendChild(sc);

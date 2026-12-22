@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare.js v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
+// nagare.js v1.4.0（2026-12-22 理科を物理・化学・生物・地学の大分類で選ぶ）／v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
 // -------------------------------------------------------------------------
 //  ・データ：nagare/index.js（単元の表・中学の順・旧用語の引き継ぎ表）は <script> で先に読む。
 //    単元の中身 nagare/<単元>.js は、開くときに1つずつ読む（全部で約11MB。1単元は 30〜180KB）。
@@ -9,13 +9,15 @@
 //  ・練習（社会トレーナー・理科トレーナー。study_kit.js v1.3.0 以上）：機能 'nagare' がオンのとき、単元ごとの練習が出る。
 //      単元の記録 tsubasa-<app>:v1:sec の 'nc:J01'（中学の画面）／'nk:J01'（高校・難関の画面）
 //      語の記録   tsubasa-<app>:v1:items の 'n:<語id>'（画面に関係なく同じ語は同じ記録）、用意した問題は 'nq:<単元>-<問題id>'
+//  ・v1.4.0：理科トレーナーの用語のグループを、大分類（物理・化学・生物・地学。単元の表の y）ごとに分けた（study_kit.js v1.4.0 の cat）。
+//          単元の記録 ID（nc:R01 など）は変えないので、記録はそのまま。Nagare.RIKA_CATS・rikaCat(単元) で大分類を引ける。
 //  ・v1.1.0：まちがいの選択肢を同じ仲間（同じ種類・同じ場面）の語だけにした。足りなければ3択
 //  ・旧「社会の歴史用語」（yougo_pack.js、items の 'yg:用語'）の記録は、新しい語に記録がないときだけ写す（旧は消さない）
 // =========================================================================
 (function () {
   'use strict';
   if (window.Nagare) return;
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   const me = document.currentScript;
   const BASE = ((me && me.src) ? me.src.replace(/[^/]*$/, '') : '') + 'nagare/';
   const S = { units: {}, idx: null, terms: null, maps: {}, waits: {} };
@@ -235,6 +237,9 @@
 
   // ---------------------------------------------------------------- 練習のグループ（社会トレーナー・理科トレーナーに足す）
   const SUB = { J: '日本史', W: '世界史', G: '地理', S: '歴史総合', R: '理科' };
+  // 理科の大分類（単元の表の y が 物理・化学・生物・地学）
+  const RIKA_CATS = [['物理', '🧲'], ['化学', '⚗️'], ['生物', '🌱'], ['地学', '🌏']];
+  const rikaCat = id => { const m = unitMeta(id); return m && m.s === 'R' && RIKA_CATS.some(c => c[0] === m.y) ? m.y : ''; };
   function topicOf(m, view, prefix) {
     const L = VIEWS[view].lv;
     const n = L.reduce((a, l) => a + (m.n[l] || 0), 0);
@@ -263,14 +268,14 @@
   function groupsFor(app) {
     if (!S.idx) return [];
     const M = id => unitMeta(id), out = [];
-    const mk = (id, view, icon, name, note, ms, secKey, prefixFn) => {
+    const mk = (id, view, icon, name, note, ms, secKey, prefixFn, extra) => {
       const secs = sectionsBy(ms, secKey);
       const topics = [];
       secs.forEach(s => s.topics.forEach(m => topics.push(topicOf(m, view, prefixFn ? prefixFn(m) : ''))));
       const ts = topics.filter(t => !t.empty);
-      out.push({ id, icon, name, feature: 'nagare', note, when: () => (view === 'chu' ? getView(app) === 'chu' : getView(app) !== 'chu'),
+      out.push(Object.assign({ id, icon, name, feature: 'nagare', note, when: () => (view === 'chu' ? getView(app) === 'chu' : getView(app) !== 'chu'),
         topics: ts, sections: secs.map(s => ({ name: s.name, topics: s.topics.map(m => VIEWS[view].rec + ':' + m.id).filter(i => ts.some(t => t.id === i)) })).filter(s => s.topics.length),
-        head: () => headHtml(app), bindHead });
+        head: () => headHtml(app), bindHead }, extra || {}));
     };
     const O = S.idx.orders;
     if (app === 'shakai') {
@@ -281,8 +286,12 @@
       mk('n-ko-G', 'ko', '🗺', '地理', '地理総合・地理探究の土台（世界 → 日本）。', O.ko.G.map(M), m => /日本/.test(m.e) ? '日本の地理' : '世界の地理');
       mk('n-ko-S', 'ko', '🔗', '歴史総合', '18世紀から今まで、日本と世界を一つの流れで。語は日本史・世界史と同じものです。', O.ko.S.map(M), m => m.e);
     } else if (app === 'rika') {
-      mk('n-chu-rika', 'chu', '🔬', '理科の用語（中学）', '中1〜中3の単元です（中学の段の語）。', O.chu.rika.map(M), m => m.e);
-      mk('n-ko-R', 'ko', '🔬', '理科の用語', '中学の単元と、物理・化学・生物・地学の基礎です。', O.ko.R.map(M), m => m.e);
+      // v1.4.0 大分類ごと。中学の画面は中1〜中3、高校・難関の画面は中学の単元と「〇〇基礎」
+      RIKA_CATS.forEach(([c, ic], i) => {
+        const k = ['p', 'c', 'b', 'g'][i], ex = { cat: c, catIcon: ic, ord: 0 };
+        mk('n-chu-R' + k, 'chu', '📖', '用語（中学）', `${c}の中1〜中3の単元です（中学の段の語）。`, O.chu.rika.map(M).filter(m => m.y === c), m => m.e, null, ex);
+        mk('n-ko-R' + k, 'ko', '📖', '用語', `${c}：中学の単元と${c}基礎です。`, O.ko.R.map(M).filter(m => m.y === c), m => m.e, null, ex);
+      });
     }
     return out;
   }
@@ -310,6 +319,6 @@
     return gs.length;
   }
 
-  window.Nagare = { VERSION, VIEWS, LVNAME, SUB, getView, setView, appOf, loadUnit, loadTerms, loadMap, unitMeta, index: () => S.idx, unit: id => S.units[id] || null,
+  window.Nagare = { VERSION, VIEWS, LVNAME, SUB, RIKA_CATS, rikaCat, getView, setView, appOf, loadUnit, loadTerms, loadMap, unitMeta, index: () => S.idx, unit: id => S.units[id] || null,
     term: id => S.terms && S.terms[id], allTerms: () => S.terms, map: k => S.maps[k], plain, findTok, genQ, groupsFor, attach, migrate, esc, readHref, headHtml, bindHead, showCard, closeCard, termBtn, termLine, fillSums, _S: S };
 })();

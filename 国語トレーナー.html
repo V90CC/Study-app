@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>国語トレーナー</title>
-<!-- 国語トレーナー v1.2.0（2026-12-16）。必要なファイル：study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js（同じフォルダ）。sync.js があれば同期する。
+<!-- 国語トレーナー v1.2.1（2026-12-22 study_kit.js 1.4.0 を ?v= で読むだけ。見た目は同じ）／v1.2.0（2026-12-16）。必要なファイル：study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js（同じフォルダ）。sync.js があれば同期する。
      ホームの ⚙「🧪 新しい機能」でオンにした分だけ出る。 -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
@@ -169,7 +169,7 @@ details summary{cursor:pointer;margin:4px 0}
 <div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js が同じフォルダにあるか確かめてください）</div></div>
 <div id="toast" class="toast hidden"></div>
 <script src="sync.js" data-app="kokugo"></script>
-<script src="study_kit.js"></script>
+<script src="study_kit.js?v=1.4.0"></script>
 <script src="kokugo_pack.js"></script>
 <script src="kokugo_more.js"></script>
 <script src="kokugo_ai.js"></script>

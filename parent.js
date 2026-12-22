@@ -3,6 +3,10 @@
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
  *   v1.2.0 (2026-12-20) 流れで覚える（nagare.js・nagare/index.js）の単元名も出す。
+ *   v1.3.0 (2026-12-22) 「覚えるものの進み具合」：英単語（英語の土台：教材・単元ごとの語数・仕分け・100語の合格・卒業）、
+ *                      古典単語315、流れで覚える（社会・理科の用語：科目・単元・段ごと）の「全部でいくつ・どこまで覚えたか」。
+ *                      英単語の「日ごとの量」（仕分け・100語・自由練習・新しく覚えた語）。教科ごとの時間に前の期間との差。
+ *                      息子の記録は sync.js 1.10.0 以降なら英単語の仕分け・100語・自由練習の記録も読む。
  *
  * ・ホームの ⚙ で「追加機能」をオンにした端末だけに出る（📊 Log のとなり。index.html#parent）。
  * ・全部の教科の「何をどれだけやったか」「どこでつまずいたか」を、期間を選んで1枚で見る。
@@ -18,7 +22,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -50,7 +54,7 @@
   const readLS = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   async function localVal() {
     const v = {};
-    for (const k of [E + 'history', E + 'words', C + 'history', MA + 'sec', MA + 'history']) v[k] = readLS(k);
+    for (const k of [E + 'history', E + 'words', E + 'stats', E + 'sort', E + 'deck', C + 'history', MA + 'sec', MA + 'history']) v[k] = readLS(k);
     for (const [id] of KITS) for (const k of ['sec', 'items', 'history']) v[KP(id) + k] = readLS(KP(id) + k);
     // 穴埋め：本体（IndexedDB）が読めればそれ。読めなければホーム用の写し（学習時間だけ）
     let an = null;
@@ -106,9 +110,92 @@
         });
         if (g && window[g]) fresh.add(g);
       }
+      // 流れで覚える：語の一覧（段＝中学・共テ・難関を数えるため。単元の中身は読まない）
+      try { if (window.Nagare && window.Nagare.loadTerms) await Promise.race([window.Nagare.loadTerms(), new Promise(r => setTimeout(r, 8000))]); } catch (e) { /* なくても見られる */ }
     })();
     return loading;
   }
+
+
+  // ---------------------------------------------------------------- 覚えるものの進み具合（v1.3.0。読むだけ）
+  //  英単語（英語の土台）：語の「覚えた」は、仕分けで「知ってる」・今日の100語の関門に合格・自由練習で卒業のどれか。
+  //    「学習中」はどれでもないが、仕分け・100語・自由練習のどれかで出た語。「まだ」は一度も出ていない語。
+  //  古典単語315・流れで覚える（社会・理科の用語）：問題のもとの記録（items）で、日をあけた復習を2回続けて正解（iv が2以上）を「覚えた」、
+  //    記録があるがまだのものを「出た」。
+  const natCmp = (a, b) => String(a).normalize('NFKC').localeCompare(String(b).normalize('NFKC'), 'ja', { numeric: true, sensitivity: 'base' });
+  const MASTER_IV = 2;
+  function wordProgress(val, dayList, t) {
+    const words = Array.isArray(val[E + 'words']) ? val[E + 'words'].filter(w => obj(w) && typeof w.word === 'string') : [];
+    if (!words.length) return null;
+    const stats = obj(val[E + 'stats']) || {}, sort = obj(val[E + 'sort']) || {}, deck = obj(val[E + 'deck']) || {};
+    const sw = obj(sort.words) || {}, dw = obj(deck.words) || {};
+    const has = { stats: Object.keys(stats).length > 0, sort: Object.keys(sw).length > 0, deck: Object.keys(dw).length > 0 };
+    const idOf = w => typeof w.id === 'string' && w.id ? w.id : String(w.word).trim().toLowerCase();
+    const blank = () => ({ n: 0, sorted: 0, known: 0, pass: 0, grad: 0, learn: 0, todo: 0 });
+    const add = (o, st) => { o.n++; if (st.sorted) o.sorted++; if (st.m === 'k') o.known++; else if (st.m === 'p') o.pass++; else if (st.m === 'g') o.grad++; else if (st.seen) o.learn++; else o.todo++; };
+    const tot = blank(), books = new Map(), newBy = {};
+    const inDays = new Set(dayList);
+    for (const w of words) {
+      const id = idOf(w), so = obj(sw[id]), de = obj(dw[id]), sa = obj(stats[id]);
+      const st = { sorted: !!so, m: so && so.r === 'k' ? 'k' : de && de.s === 'p' ? 'p' : sa && sa.grad === true ? 'g' : '', seen: !!(so || (de && (n0(de.ok) + n0(de.ng) > 0 || de.s)) || (sa && sa.seen === true)) };
+      add(tot, st);
+      if (st.m === 'p' && typeof de.a === 'number' && de.a >= 0) { const k = keyOfNum(Math.floor(de.a)); if (inDays.has(k)) newBy[k] = (newBy[k] || 0) + 1; }
+      const us = Array.isArray(w.units) && w.units.length ? w.units : [{ book: '未分類', unit: '単元なし' }];
+      const seenB = new Set();
+      for (const u of us) {
+        const bk = String((u && u.book) || '未分類').slice(0, 60), un = String((u && u.unit) || '単元なし').slice(0, 60);
+        const b = books.get(bk) || Object.assign(blank(), { name: bk, units: new Map() });
+        if (!seenB.has(bk)) { add(b, st); seenB.add(bk); }
+        const uu = b.units.get(un) || Object.assign(blank(), { name: un });
+        add(uu, st); b.units.set(un, uu); books.set(bk, b);
+      }
+    }
+    // 日ごとの量（その期間）
+    const eh = obj(val[E + 'history']) || {}, sd = obj(sort.days) || {}, dd = obj(deck.days) || {};
+    const days = dayList.map(k => { const h = obj(eh[k]) || {}, s1 = obj(sd[k]) || {}, d1 = obj(dd[k]) || {};
+      return { k, sort: n0(s1.n), sortK: Math.min(n0(s1.k), n0(s1.n)), deck: n0(d1.n), deckOk: Math.min(n0(d1.ok), n0(d1.n)), free: n0(h.n), freeC: Math.min(n0(h.c), n0(h.n)), freeA: n0(h.a), got: newBy[k] || 0 }; });
+    const sum = f => days.reduce((x, d) => x + d[f], 0);
+    const period = { sort: sum('sort'), sortK: sum('sortK'), deck: sum('deck'), deckOk: sum('deckOk'), free: sum('free'), freeC: sum('freeC'), got: sum('got'), active: days.filter(d => d.sort || d.deck || d.free).length };
+    const bl = [...books.values()].sort((a, b) => natCmp(a.name, b.name)).map(b => Object.assign(b, { units: [...b.units.values()].sort((x, y) => natCmp(x.name, y.name)) }));
+    return { tot, books: bl, days, period, has };
+  }
+  const POSN = { 動: '動詞', 形: '形容詞', 形動: '形容動詞', 名: '名詞', 副: '副詞', 代: '代名詞' };
+  function itemState(e) { if (!obj(e)) return 0; return (typeof e.iv === 'number' && e.iv >= MASTER_IV) ? 2 : 1; }
+  function kotanProgress(val) {
+    const K = window.KOTAN315; if (!Array.isArray(K) || !K.length) return null;
+    const it = obj(val[KP('kokugo') + 'items']) || {};
+    const by = new Map(), tot = { n: 0, seen: 0, ok: 0 };
+    for (const [no, , pos] of K) {
+      const s2 = itemState(it['kt:' + no]); const g = by.get(pos) || { name: POSN[pos] || pos, n: 0, seen: 0, ok: 0 };
+      for (const o of [g, tot]) { o.n++; if (s2) o.seen++; if (s2 === 2) o.ok++; }
+      by.set(pos, g);
+    }
+    return { tot, parts: [...by.values()] };
+  }
+  function nagareProgress(val) {
+    const N = window.Nagare, T = N && N.allTerms && N.allTerms(), I = N && N.index && N.index();
+    if (!T || !I) return null;
+    const items = { R: obj(val[KP('rika') + 'items']) || {}, X: obj(val[KP('shakai') + 'items']) || {} };
+    const meta = {}; I.units.forEach(u => { meta[u.id] = u; });
+    const blank = () => ({ A: [0, 0, 0], B: [0, 0, 0], C: [0, 0, 0] });   // [全部, 出た, 覚えた]
+    const units = {};
+    for (const t of Object.values(T)) {
+      const m = meta[t.u]; if (!m || !['A', 'B', 'C'].includes(t.lv)) continue;
+      const s2 = itemState((m.s === 'R' ? items.R : items.X)['n:' + t.id]);
+      const u = units[t.u] = units[t.u] || Object.assign(blank(), { id: t.u, s: m.s, t: m.t });
+      u[t.lv][0]++; if (s2) u[t.lv][1]++; if (s2 === 2) u[t.lv][2]++;
+    }
+    const subj = ['J', 'W', 'G', 'S', 'R'].map(s => {
+      const list = I.units.filter(m => m.s === s && units[m.id]).map(m => units[m.id]);
+      const o = Object.assign(blank(), { s, name: (I.subj && I.subj[s]) || s, units: list });
+      for (const u of list) for (const l of ['A', 'B', 'C']) for (let i = 0; i < 3; i++) o[l][i] += u[l][i];
+      return o;
+    }).filter(o => o.units.length);
+    let used = 0; for (const x of [items.R, items.X]) for (const k of Object.keys(x)) if (k.startsWith('n:')) used++;
+    return { subj, used };
+  }
+  // 段ごとの数え方：中学＝A、高校＝A＋B、難関まで＝A＋B＋C
+  const lvSum = (o, ls) => ls.reduce((a, l) => [a[0] + o[l][0], a[1] + o[l][1], a[2] + o[l][2]], [0, 0, 0]);
 
   // ---------------------------------------------------------------- 集計（画面と同じ計算。テストからも使う）
   function build(val, from, to, t) {
@@ -208,7 +295,11 @@
     }
     stuck.eigo = { words: [...ww.values()].sort((a, b) => b.days - a.days || a.en.localeCompare(b.en)).slice(0, 8) };
 
-    return { from, to, today: t, nDays: dayList.length, active: perDay.filter(d => d.active).length, tot: { t: tot.t, a: tot.a, rate: rate(tot.c, tot.ca), ca: tot.ca }, subj, perDay, stuck };
+    // 前の期間（同じ日数だけ前）の時間・答えた数（教科ごと）
+    const pFrom = addDays(from, -dayList.length), pTo = addDays(from, -1);
+    for (const s of subj) { const h = H[s.id] || {}; let pt = 0, pa = 0; for (let k = pFrom, g = 0; k <= pTo && g < 400; k = addDays(k, 1), g++) { const d = h[k]; if (d) { pt += d.t; pa += d.a; } } s.prevT = pt; s.prevA = pa; }
+    const prog = { words: wordProgress(val, dayList, t), kotan: kotanProgress(val), nagare: nagareProgress(val) };
+    return { from, to, today: t, nDays: dayList.length, active: perDay.filter(d => d.active).length, tot: { t: tot.t, a: tot.a, rate: rate(tot.c, tot.ca), ca: tot.ca }, subj, perDay, stuck, prog, prev: { from: pFrom, to: pTo } };
   }
 
   function range(kind, t) {
@@ -238,6 +329,12 @@
     if (st.eigo.words.length) lines.push(`- 英単語（この期間にまちがえた）: ${st.eigo.words.slice(0, 6).map(w => w.en).join(', ')}`);
     L.push('つまずいているところ:');
     L.push(lines.length ? lines.join('\n') : '- （とくになし）');
+    const P = r.prog || {};
+    if (P.words) { const w = P.words.tot, d = P.words.period;
+      L.push(`英単語（英語の土台）: 登録 ${w.n}語のうち覚えた ${w.known + w.pass + w.grad}語（仕分けで知ってる ${w.known}・100語で合格 ${w.pass}・自由練習で卒業 ${w.grad}）・学習中 ${w.learn}・まだ ${w.todo}`);
+      L.push(`英単語のこの期間: 仕分け ${d.sort}語・今日の100語 ${d.deck}回答・自由練習 ${d.free}語・新しく覚えた ${d.got}語`); }
+    if (P.kotan) L.push(`古典単語315: 出た ${P.kotan.tot.seen}語・覚えた ${P.kotan.tot.ok}語`);
+    if (P.nagare && P.nagare.used) for (const x of P.nagare.subj) { const a = lvSum(x, ['A']), c = lvSum(x, ['A', 'B', 'C']); if (c[1]) L.push(`${x.name}の用語: 中学の語 ${a[0]}語のうち覚えた ${a[2]}・難関まで ${c[0]}語のうち覚えた ${c[2]}（出た ${c[1]}）`); }
     const due = [['数学', st.math.plan.today, '節'], ...KITS.map(([id, lab]) => [lab, st[id].plan.today, '単元']), ['穴埋め', st.anaume.plan.today, '問']].filter(x => x[1] > 0);
     L.push(`きょうの復習の予定: ${due.length ? due.map(x => `${x[0]} ${x[1]}${x[2]}`).join('、') : 'なし'}`);
     return L.join('\n');
@@ -261,6 +358,22 @@
   .par-li .s{font-size:11px;color:#94a3b8}
   .par-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:99px;padding:1px 8px;margin-left:4px;background:#78350f;color:#fde68a}
   .par-code{width:100%;box-sizing:border-box;margin-top:6px}
+  .par-pg{display:flex;height:12px;border-radius:6px;background:#1e293b;overflow:hidden;min-width:80px}
+  .par-pg>span{height:100%}
+  .par-k{background:#22c55e}.par-p{background:#14b8a6}.par-g{background:#38bdf8}.par-l{background:#f59e0b}.par-o{background:#475569}
+  .par-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:#94a3b8;margin:4px 0 8px}
+  .par-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  details.par-d{border-top:1px solid rgba(51,65,85,.6);padding:4px 0}
+  details.par-d>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(90px,1fr) auto;gap:8px;align-items:center;font-size:13px;color:#e2e8f0;padding:4px 0}
+  details.par-d>summary::-webkit-details-marker{display:none}
+  details.par-d>summary .nm::before{content:'▸ ';color:#94a3b8}
+  details.par-d[open]>summary .nm::before{content:'▾ '}
+  details.par-d>summary .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  details.par-d>summary .ct{font-size:12px;color:#cbd5e1;white-space:nowrap;text-align:right}
+  .par-u{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(90px,1fr) auto;gap:8px;align-items:center;font-size:12px;color:#cbd5e1;padding:3px 0 3px 14px}
+  .par-u .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.par-u .ct{white-space:nowrap;text-align:right}
+  .par-lv{display:inline-block;min-width:4.6em;text-align:right}
+  .par-up{color:#4ade80}.par-dn{color:#f87171}
   `;
   const st = { src: 'me', kind: '7d', son: null, sonErr: '', busy: false, out: '' };
   const $ = id => document.getElementById(id);
@@ -268,6 +381,65 @@
   function setConf(p) { try { localStorage.setItem(LKEY, JSON.stringify(Object.assign(conf(), p))); } catch (e) { /* 保存できなくても見られる */ } }
   function ensureStyle() { if ($('par-style')) return; const el = document.createElement('style'); el.id = 'par-style'; el.textContent = CSS; document.head.appendChild(el); }
   function toast(msg) { const el = $('par-toast'); if (!el) return; el.textContent = msg; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, 2600); }
+
+
+  // ---------------------------------------------------------------- 覚えるものの進み具合（画面）
+  function prevCell(s) {
+    if (!s.t && !s.prevT) return '—';
+    const d = Math.round((s.t - s.prevT) / 60);
+    return `${fmt(s.prevT)}${d ? ` <span class="${d > 0 ? 'par-up' : 'par-dn'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d) * 60)}</span>` : ''}`;
+  }
+  const pct = (a, n) => n ? Math.max(0, Math.min(100, a / n * 100)) : 0;
+  function wbar(o) { const n = o.n || 1; return `<span class="par-pg" role="img" aria-label="覚えた ${o.known + o.pass + o.grad}語・学習中 ${o.learn}語・まだ ${o.todo}語"><span class="par-k" style="width:${pct(o.known, n)}%"></span><span class="par-p" style="width:${pct(o.pass, n)}%"></span><span class="par-g" style="width:${pct(o.grad, n)}%"></span><span class="par-l" style="width:${pct(o.learn, n)}%"></span></span>`; }
+  const wct = o => `覚えた <b>${(o.known + o.pass + o.grad).toLocaleString('ja-JP')}</b> / ${o.n.toLocaleString('ja-JP')}語${o.learn ? `・学習中 ${o.learn}` : ''}`;
+  function ibar(a) { const n = a[0] || 1; return `<span class="par-pg" role="img" aria-label="覚えた ${a[2]}・出た ${a[1]}・全部 ${a[0]}"><span class="par-k" style="width:${pct(a[2], n)}%"></span><span class="par-l" style="width:${pct(a[1] - a[2], n)}%"></span></span>`; }
+  const ict = a => `覚えた <b>${a[2]}</b> / ${a[0]}語${a[1] > a[2] ? `・出た ${a[1] - a[2]}` : ''}`;
+  function progHTML(r) {
+    const P = r.prog || {}, out = [];
+    const W = P.words;
+    if (W) {
+      const t = W.tot, d = W.period;
+      const miss = [!W.has.sort && '仕分け', !W.has.deck && '今日の100語', !W.has.stats && '自由練習'].filter(Boolean);
+      out.push(`<div class="hub-card">
+        <p class="hub-h">🔤 英単語（英語の土台）の進み具合</p>
+        <div class="hub-grid" style="margin:6px 0">
+          <div class="hub-card"><div class="hub-lbl">登録している語</div><div class="hub-num">${t.n.toLocaleString('ja-JP')}<span class="text-sm">語</span></div><div class="hub-sub">${W.books.length}冊（教材）</div></div>
+          <div class="hub-card"><div class="hub-lbl">覚えた語</div><div class="hub-num">${(t.known + t.pass + t.grad).toLocaleString('ja-JP')}<span class="text-sm">語</span></div><div class="hub-sub">知ってる ${t.known}・100語で合格 ${t.pass}・卒業 ${t.grad}</div></div>
+          <div class="hub-card"><div class="hub-lbl">学習中</div><div class="hub-num">${t.learn.toLocaleString('ja-JP')}<span class="text-sm">語</span></div><div class="hub-sub">出たけれど、まだ覚えていない</div></div>
+          <div class="hub-card"><div class="hub-lbl">仕分けした語</div><div class="hub-num">${t.sorted.toLocaleString('ja-JP')}<span class="text-sm">語</span></div><div class="hub-sub">まだ出ていない語 ${t.todo.toLocaleString('ja-JP')}</div></div>
+        </div>
+        <p class="par-h3">この期間（${r.nDays}日）にやった量</p>
+        <div class="par-li">・🗂 仕分け <b>${d.sort}語</b>${d.sort ? `（知ってる ${d.sortK}）` : ''}　💯 今日の100語 <b>${d.deck}回答</b>${d.deck ? `（正解 ${rate(d.deckOk, d.deck)}%）` : ''}　🔁 自由練習 <b>${d.free}語</b>${d.free ? `（1回目で正解 ${rate(d.freeC, d.free)}%）` : ''}</div>
+        <div class="par-li">・🎉 新しく覚えた語（100語の関門に合格）<b>${d.got}語</b>　単語をやった日 ${d.active}日</div>
+        <p class="par-h3">教材（単語帳・教科書）ごと</p>
+        <div class="par-leg"><span><i class="par-k"></i>仕分けで知ってる</span><span><i class="par-p"></i>100語で合格</span><span><i class="par-g"></i>自由練習で卒業</span><span><i class="par-l"></i>学習中</span><span><i class="par-o"></i>まだ</span></div>
+        ${W.books.map(b => `<details class="par-d"><summary><span class="nm">${esc(b.name)}</span>${wbar(b)}<span class="ct">${wct(b)}</span></summary>
+          ${b.units.map(u => `<div class="par-u"><span class="nm">${esc(u.name)}</span>${wbar(u)}<span class="ct">${wct(u)}${u.sorted ? `・仕分け ${u.sorted}` : ''}</span></div>`).join('')}</details>`).join('')}
+        ${miss.length ? `<p class="hub-note">※ ${esc(miss.join('・'))}の記録が見つかりませんでした${st.src === 'son' ? '（息子の記録で出ないときは、この端末とホームの sync.js を新しくしてください）' : ''}。</p>` : ''}
+      </div>
+      <div class="hub-card">
+        <p class="hub-h">🔤 英単語の日ごとの量</p>
+        <div style="overflow-x:auto"><table class="par-tbl"><thead><tr><th>日</th><th>仕分け</th><th>100語</th><th>自由練習</th><th>覚えた</th></tr></thead><tbody>
+        ${W.days.slice().reverse().map(x => `<tr class="${x.sort || x.deck || x.free ? '' : 'zero'}"><td>${esc(md(x.k))}</td><td>${x.sort ? `${x.sort}語` : '—'}</td><td>${x.deck ? `${x.deck}回（${rate(x.deckOk, x.deck)}%）` : '—'}</td><td>${x.free ? `${x.free}語（${rate(x.freeC, x.free)}%）` : '—'}</td><td>${x.got ? `+${x.got}` : '—'}</td></tr>`).join('')}
+        </tbody></table></div>
+        <p class="hub-note">仕分け：その日に仕分けた語の数。100語：答えた回数と正解の割合。自由練習：その日に出た語の数と1回目で正解の割合。覚えた：その日に100語の関門に合格した語。</p>
+      </div>`);
+    }
+    const K = P.kotan, NG = P.nagare;
+    if ((K && K.tot.seen) || (NG && NG.used)) {
+      out.push(`<div class="hub-card">
+        <p class="hub-h">📚 覚える用語の進み具合（国語・社会・理科）</p>
+        <div class="par-leg"><span><i class="par-k"></i>覚えた（日をあけて2回続けて正解）</span><span><i class="par-l"></i>出た</span><span><i class="par-o"></i>まだ</span></div>
+        ${K && K.tot.seen ? `<details class="par-d"><summary><span class="nm">📖 古典単語315</span>${ibar([K.tot.n, K.tot.seen, K.tot.ok])}<span class="ct">${ict([K.tot.n, K.tot.seen, K.tot.ok])}</span></summary>
+          ${K.parts.map(g => `<div class="par-u"><span class="nm">${esc(g.name)}</span>${ibar([g.n, g.seen, g.ok])}<span class="ct">${ict([g.n, g.seen, g.ok])}</span></div>`).join('')}</details>` : ''}
+        ${NG && NG.used ? NG.subj.map(x => { const c = lvSum(x, ['A', 'B', 'C']); return c[1] || x.s !== 'S' ? `<details class="par-d"><summary><span class="nm">📖 ${esc(x.name)}（流れで覚える）</span>${ibar(lvSum(x, ['A']))}<span class="ct">${lvTxt(x)}</span></summary>
+          ${x.units.map(u => `<div class="par-u"><span class="nm">${esc(u.id)} ${esc(u.t)}</span>${ibar(lvSum(u, ['A']))}<span class="ct">${lvTxt(u)}</span></div>`).join('')}</details>` : ''; }).join('') : ''}
+        ${NG && NG.used ? '<p class="hub-note">流れで覚えるの語は「中学の語」の棒と、段ごとの「覚えた／全部」（中学＝中学の語、高校＝共テまで、難関＝難関私大まで）。歴史総合は日本史・世界史の語を使うので、歴史総合だけの語を数えています。</p>' : ''}
+      </div>`);
+    }
+    return out.join('');
+  }
+  const lvTxt = o => [['中学', ['A']], ['高校', ['A', 'B']], ['難関', ['A', 'B', 'C']]].map(([n, ls]) => { const a = lvSum(o, ls); return `<span class="par-lv">${n} <b>${a[2]}</b>/${a[0]}</span>`; }).join(' ');
 
   let box = null, onBack = null;
   async function render(el, back) {
@@ -339,10 +511,11 @@
         </div>
         <div class="hub-card" style="overflow-x:auto">
           <p class="hub-h">📚 教科ごと</p>
-          <table class="par-tbl"><thead><tr><th>教科</th><th>日数</th><th>時間</th><th>答えた</th><th>正答率</th><th>最後</th></tr></thead><tbody>
-          ${r.subj.map(s => `<tr class="${s.t || s.a ? '' : 'zero'}"><td><span class="par-dot" style="background:${s.color}"></span>${esc(s.label)}</td><td>${s.days}日</td><td>${fmt(s.t)}</td><td>${s.a}${s.id === 'chobun' && s.read ? `<span class="hub-note">（${s.read}本）</span>` : ''}</td><td>${s.rate == null ? '—' : s.rate + '%'}</td><td>${s.last ? esc(md(s.last)) : '—'}</td></tr>`).join('')}
+          <table class="par-tbl"><thead><tr><th>教科</th><th>日数</th><th>時間</th><th>答えた</th><th>正答率</th><th>最後</th><th title="${esc(r.prev.from)}〜${esc(r.prev.to)}">前の期間</th></tr></thead><tbody>
+          ${r.subj.map(s => `<tr class="${s.t || s.a ? '' : 'zero'}"><td><span class="par-dot" style="background:${s.color}"></span>${esc(s.label)}</td><td>${s.days}日</td><td>${fmt(s.t)}</td><td>${s.a}${s.id === 'chobun' && s.read ? `<span class="hub-note">（${s.read}本）</span>` : ''}</td><td>${s.rate == null ? '—' : s.rate + '%'}</td><td>${s.last ? esc(md(s.last)) : '—'}</td><td>${prevCell(s)}</td></tr>`).join('')}
           </tbody></table>
         </div>
+        ${progHTML(r)}
         <div class="hub-card">
           <p class="hub-h">📅 日ごと</p>
           ${r.perDay.slice().reverse().map(d => `<div class="par-day"><span class="d">${esc(md(d.k))}</span><span class="bar">${d.parts.filter(p => p.t > 0).map(p => `<span title="${esc((SUBJ.find(s => s.id === p.id) || {}).label)} ${fmt(p.t)}" style="width:${Math.max(1, p.t / maxT * 100)}%;background:${(SUBJ.find(s => s.id === p.id) || {}).color}"></span>`).join('')}</span><span class="m">${d.t ? fmt(d.t) : d.a ? d.a + '問' : '—'}</span></div>`).join('')}
@@ -363,7 +536,7 @@
           <textarea id="par-out" class="hub-out" style="margin-top:10px" readonly placeholder="ボタンを押すと、ここにまとめが出てコピーされます">${esc(st.out)}</textarea>
           <p class="hub-note">名前やメールは入りません。数字と単元名だけです。</p>
         </div>
-        <p class="hub-note">数え方：1日の区切りは朝3時。「学習した日」は合計1分以上か、1問以上答えた日。正答率は答えた数のうち正解の割合（穴埋めは正解の数が日ごとに残らないので入れていません）。「要復習」はアプリが「もう一度」と判定しているもの（数学・理科・国語・社会は単元ごと、穴埋めは前回まちがえたか正答率70%未満の問題）。</p>`;
+        <p class="hub-note">数え方：1日の区切りは朝3時。「学習した日」は合計1分以上か、1問以上答えた日。正答率は答えた数のうち正解の割合（穴埋めは正解の数が日ごとに残らないので入れていません）。「要復習」はアプリが「もう一度」と判定しているもの（数学・理科・国語・社会は単元ごと、穴埋めは前回まちがえたか正答率70%未満の問題）。英単語の「覚えた」は、仕分けで「知ってる」にした語・今日の100語の関門に合格した語・自由練習で卒業した語。用語（古典単語・流れで覚える）の「覚えた」は、日をあけた復習で2回続けて正解した語。「前の期間」は同じ日数だけ前の学習時間と、いまの期間との差。</p>`;
     }
     box.innerHTML = `
       <div class="space-y-4">
@@ -408,5 +581,5 @@
     });
   }
 
-  window.TsubasaParent = { VERSION, render, _t: { build, range, summaryText, localVal, names, loadNames, state: () => st, LKEY } };
+  window.TsubasaParent = { VERSION, render, _t: { build, range, summaryText, localVal, names, loadNames, wordProgress, kotanProgress, nagareProgress, state: () => st, LKEY } };
 })();

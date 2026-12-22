@@ -1,5 +1,6 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.9.0  2026-12-16
+// Study Hub 同期（sync.js）v1.10.0  2026-12-22
+//  v1.10.0：おうちの人の画面で、息子用の棚の英単語の仕分け・100語・自由練習の記録も読む（peek だけ。合わせ方・保存キー・送る中身は変えていない）
 //  v1.9.0：おうちの人の画面（parent.js）用に、息子用の棚を「読むだけ」で受け取る peek と、この端末の穴埋めの記録を読む anaLocal。
 //          受け取った棚は送らない・端末の記録にもドライブの写しにも入れない。合わせ方・保存キーは変えていない
 //  v1.6.0：理科トレーナー（tsubasa-rika:v1:* の単元・問題のもと・学習時間・設定）も同期する。設定の tab は端末ごと
@@ -38,7 +39,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.9.0';
+  const VERSION = '1.10.0';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -846,7 +847,11 @@
     v[MA + 'sec'] = mapVals(dm, 'math.sec'); v[MA + 'history'] = sumDays('math.history');
     for (const id of Object.keys(KIT)) { v[KP(id) + 'sec'] = mapVals(dm, id + '.sec'); v[KP(id) + 'items'] = mapVals(dm, id + '.items'); v[KP(id) + 'history'] = sumDays(id + '.history'); }
     v[E + 'history'] = sumDays('eigo.history'); v[C + 'history'] = sumDays('chobun.history');
-    v[E + 'words'] = Object.values(mapVals(dm, 'eigo.words@2'));
+    // v1.10.0 英単語の仕分け・100語・自由練習の記録も（おうちの人の画面の「覚えるものの進み具合」）。棚では語は英語のつづり（小文字）で並ぶので、それを id にする
+    v[E + 'words'] = Object.entries(mapVals(dm, 'eigo.words@2')).map(([k, w]) => Object.assign({}, w, { id: typeof w.id === 'string' && w.id ? w.id : k }));
+    v[E + 'stats'] = mapVals(dm, 'eigo.stats');
+    v[E + 'sort'] = { words: mapVals(dm, 'eigo.sort'), days: sumDays('eigo.sortdays') };
+    v[E + 'deck'] = { words: mapVals(dm, 'eigo.deck'), days: sumDays('eigo.deckdays') };
     v['an:stats'] = mapVals(dm, 'an.stats'); v['an:studylog'] = { days: sumDays('an.log') };
     v['an:questions'] = Object.entries(mapVals(ds, 'an.q')).map(([id, q]) => Object.assign({}, q, { id }));
     return { savedAt: num(dm && dm.savedAt), val: v };

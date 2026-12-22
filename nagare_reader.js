@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -20,7 +20,7 @@
   const unitOf = id => String(id || '').split('-')[0];
 
   // ---------------------------------------------------------------- 状態
-  let st = { subj: '', unit: {}, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '', mo: false };
+  let st = { subj: '', unit: {}, tab: 'flow', deep: false, pi: 0, show: false, deck: [], view: '', hl: '', q: '', mo: false, fo: false };
   try { const s = JSON.parse(localStorage.getItem(LKEY) || '{}'); if (s && typeof s === 'object') { if (typeof s.subj === 'string') st.subj = s.subj; if (s.unit && typeof s.unit === 'object') st.unit = s.unit; if (['flow', 'prac', 'map', 'qs'].includes(s.tab)) st.tab = s.tab; st.deep = s.deep === true; } } catch (e) { /* はじめて */ }
   const saveLocal = () => { try { localStorage.setItem(LKEY, JSON.stringify({ subj: st.subj, unit: st.unit, tab: st.tab, deep: st.deep })); } catch (e) { /* 保存できなくても読める */ } };
   const view = () => N.getView('shakai');
@@ -71,6 +71,32 @@
     return out + esc(s.slice(last));
   }
 
+
+  // ---------------------------------------------------------------- 図（v1.4.0）
+  //  図と文のつながり：図の中の文字（ラベル・題）と、文の中の語の重なりを数える。
+  //  いちばん重なる文の半分以上重なる文のうち、最初の文の後に図を置く（まとめの表は、その話が始まる所から見える）
+  function figAnchor(u, f, ss) {
+    const lab = []; String(f.svg).replace(/<text[^>]*>([\s\S]*?)<\/text>/g, (m, x) => { lab.push(x.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/g, ' ')); return m; });
+    const lt = lab.join(' '), all = lt + ' ' + f.t, kw = new Set(), tw = new Set();
+    lt.split(/[\s（）()：:、。・,，/→←↑↓＋+＝=「」『』〔〕[\]0-9０-９.%℃]+/).forEach(w => { w = w.trim(); if (w.length >= 2 && !/^[a-zA-Z]{1,2}$/.test(w)) kw.add(w); });
+    (u.terms || []).forEach(t => [t.w, t.w0].forEach(w => { if (w && w.length >= 2 && all.includes(w)) tw.add(w); }));
+    const sc = ss.map(s => { const p = plain(s.h); let k = 0; kw.forEach(w => { if (p.includes(w)) k++; }); tw.forEach(w => { if (p.includes(w)) k += 2; }); return k; });
+    const best = Math.max(0, ...sc); if (!best) return 0;
+    return sc.findIndex(x => x >= Math.max(1, best / 2));
+  }
+  //  図の中の語（その単元の、この段で出す用語と同じ文字）を押すとカード
+  function figSvg(u, f) {
+    const T = {}; (u.terms || []).forEach(t => { if (ok(t.lv)) [t.w, t.w0].forEach(w => { if (w && !T[w]) T[w] = t.id; }); });
+    // 文の中でほかの単元の語として出てくる語（〔魚類|R01-035〕など）も
+    (u.sc || []).forEach(sc => sc.ss.forEach(x => { if (!ok(x.lv)) return; String(x.h).replace(/〔([^|】〕]*)\|([^】〕]*)〕/g, (m, w, id) => { if (w && id && !T[w] && META[unitOf(id)]) T[w] = id; return m; }); }));
+    return String(f.svg).replace(/<text([^>]*)>([^<]*)<\/text>/g, (m, a, x) => {
+      const id = T[x.trim()]; if (!id || /data-tid/.test(a)) return m;
+      const a2 = /\sclass="/.test(a) ? a.replace(/\sclass="([^"]*)"/, ' class="$1 tl"') : a + ' class="tl"';
+      return `<text${a2} data-tid="${esc(id)}" role="button" tabindex="0"><title>${esc(x.trim())}のカード</title>${x}</text>`;
+    });
+  }
+  function figHtml(u, f, extra) { return `<figure class="fig" data-fig="${esc(f.id)}"><h4>図：${esc(f.t)}</h4>${figSvg(u, f)}${f.note ? `<div class="fn">${rich(f.note, u)}</div>` : ''}${extra || ''}</figure>`; }
+
   // ---------------------------------------------------------------- 流れの文
   const hasDeep = u => !!((u.deep || []).length || (u.es || []).length);
   function deepBox(u, sid) {
@@ -89,9 +115,18 @@
       const ss = sc.ss.filter(s => ok(s.lv)); const figs = (u.figs || []).filter(f => f.sc === sc.id);
       if (!ss.length && !figs.length) return '';
       const n = (u.sn || {})[sc.id];
-      return `<section class="scene" id="sc-${esc(sc.id)}"><h2>${esc(sc.t)}</h2><div class="yr">${sc.pl ? `<span class="plc">${esc(sc.pl)}</span>` : ''}${esc(sc.y || '')}</div>
-        ${ss.map(s => `<p class="s ${s.lv}" id="s-${esc(s.id)}">${rich(s.h, u)}${s.lv !== 'A' ? `<small>${LVF[s.lv]}</small>` : ''}</p>`).join('')}
-        ${figs.map(f => `<figure class="fig"><h4>図：${esc(f.t)}</h4>${f.svg}${f.note ? `<div class="fn">${rich(f.note, u)}</div>` : ''}</figure>`).join('')}
+      const para = (s, i) => `<p class="s ${s.lv}" id="s-${esc(s.id)}"${figs.length ? ` style="grid-row:${i + 1}"` : ''}>${rich(s.h, u)}${s.lv !== 'A' ? `<small>${LVF[s.lv]}</small>` : ''}</p>`;
+      let body;
+      if (!figs.length) body = ss.map(para).join('');
+      else {
+        // 図は、いちばん関係の深い文のすぐ後に置く（広い画面では右の列に並べ、その文から場面の終わりまで見えたままにする）
+        const at = {}; figs.forEach(f => { const i = ss.length ? figAnchor(u, f, ss) : 0; (at[i] = at[i] || []).push(f); });
+        const starts = Object.keys(at).map(Number).sort((a, b) => a - b);
+        const grp = i => { const k = starts.indexOf(i), end = k + 1 < starts.length ? starts[k + 1] : ss.length + 1; return `<div class="figc" style="grid-row:${i + 1} / ${end + 1}"><div class="figs">${at[i].map(f => figHtml(u, f)).join('')}</div></div>`; };
+        body = `<div class="sgrid" style="grid-template-rows:repeat(${ss.length},auto) 1fr">${ss.map((s, i) => para(s, i) + (at[i] ? grp(i) : '')).join('')}${!ss.length ? grp(0) : ''}<div class="sfill" style="grid-row:${ss.length + 1}"></div></div>`;
+      }
+      return `<section class="scene${figs.length ? ' hasfig' : ''}" id="sc-${esc(sc.id)}"><h2>${esc(sc.t)}</h2><div class="yr">${sc.pl ? `<span class="plc">${esc(sc.pl)}</span>` : ''}${esc(sc.y || '')}</div>
+        ${body}
         ${n ? `<p class="sn">説が分かれる点：${esc(n)}</p>` : ''}${dp ? deepBox(u, sc.id) : ''}</section>`;
     }).join('');
     if ((u.pairs || []).length) h += `<section class="scene"><h2>同じころの日本と世界</h2>${u.pairs.map(p => `<div class="pair"><b>${esc(p.yr)}</b>${tbtn(p.j[1], p.j[0])}　と　${tbtn(p.w[1], p.w[0])}<div style="color:var(--sub);font-size:14px">${esc(p.note)}</div></div>`).join('')}</section>`;
@@ -236,7 +271,11 @@
   const ov = document.createElement('div'); ov.id = 'mapov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', '地図');
   document.body.appendChild(ov); document.body.appendChild(fab);
   const hasMap = u => !!(u && u.map && u.map.views.length && MAPKEY[u.s]);
-  function updFab() { fab.hidden = !(hasMap(N.unit(curUnitId())) && st.tab !== 'map' && !st.mo); }
+  function updFab() {
+    fab.hidden = !(hasMap(N.unit(curUnitId())) && st.tab !== 'map' && !st.mo);
+    ffab.hidden = !(st.tab === 'flow' && !st.fo && main.querySelector('#view figure[data-fig]'));
+    ffab.classList.toggle('two', !fab.hidden);
+  }
   function mapHost() { return st.mo ? ov.querySelector('.ovb') : st.tab === 'map' ? document.getElementById('view') : null; }
   function redrawMap() { const u = N.unit(curUnitId()), h = mapHost(); if (u && h) h.innerHTML = mapv(u); }
   // 本文の幅が変わっても、読んでいた文が画面の同じ高さに来るようにする
@@ -265,9 +304,34 @@
     if (!fab.hidden && fab.focus) fab.focus({ preventScroll: true });
   }
 
+  // ---------------------------------------------------------------- どこからでも開ける図（v1.4.0）
+  //  狭い画面では右下の「📊 図」で、読んでいる所に近い図から重ねて開く（広い画面では図は本文の右に出ているのでボタンは出さない）
+  const ffab = document.createElement('button'); ffab.id = 'figfab'; ffab.type = 'button'; ffab.setAttribute('data-figopen', ''); ffab.textContent = '📊 図'; ffab.hidden = true;
+  const fov = document.createElement('div'); fov.id = 'figov'; fov.setAttribute('role', 'dialog'); fov.setAttribute('aria-label', '図');
+  document.body.appendChild(fov); document.body.appendChild(ffab);
+  function readingEl() { for (const el of main.querySelectorAll('#view .s')) { if (el.getBoundingClientRect().bottom > 0) return el; } return null; }
+  function openFigs(fid) {
+    const u = N.unit(curUnitId()); if (!u) return;
+    const list = [...main.querySelectorAll('#view .figc figure[data-fig]')]; if (!list.length) return;
+    const anc = f => { const c = f.closest('.figc'), p = c && c.previousElementSibling; return p && p.classList.contains('s') ? p : null; };
+    let tg = fid ? list.find(f => f.dataset.fig === fid) : null;
+    if (!tg) { const r = readingEl(); tg = list[0]; if (r) list.forEach(f => { const a = anc(f); if (a && (a === r || (a.compareDocumentPosition(r) & 4))) tg = f; }); }
+    st.fo = true;
+    fov.innerHTML = `<div class="ovh"><b>📊 図</b><span>${esc(u.id)} ${esc(u.t)}（${list.length}枚）</span><button data-figclose>閉じる</button></div><div class="ovb">${list.map(el => {
+      const f = (u.figs || []).find(x => x.id === el.dataset.fig); if (!f) return '';
+      const a = anc(el), sc = (u.sc || []).find(x => x.id === f.sc);
+      return `<div class="figsc">${esc(sc ? sc.t : '')}</div>` + figHtml(u, f, a ? `<div class="bar" style="margin-bottom:0"><button data-figgo="${esc(a.id)}">この図の文を読む</button></div>` : '');
+    }).join('')}</div>`;
+    fov.classList.add('on'); updFab();
+    const t = fov.querySelector(`figure[data-fig="${tg.dataset.fig}"]`); if (t && t.previousElementSibling && t.previousElementSibling.scrollIntoView) t.previousElementSibling.scrollIntoView({ block: 'start' });
+    const c = fov.querySelector('[data-figclose]'); if (c && c.focus) c.focus({ preventScroll: true });
+  }
+  function closeFigs() { if (!st.fo) return; st.fo = false; fov.classList.remove('on'); fov.innerHTML = ''; updFab(); }
+
   function draw(scrollTo) {
     const ss = subjects(), s = curSubj(), uid = curUnitId(), m = META[uid], u = N.unit(uid), v = view();
-    st.subj = s.id;
+    st.subj = s.id; closeFigs();
+    document.body.classList.toggle('figwide', st.tab === 'flow' && !!u && !!(u.figs || []).length);
     document.getElementById('ttl').textContent = m ? m.t : '流れで読む';
     document.getElementById('sub').textContent = m ? `${SUBJ_OF[m.s]} ${uid}　${m.s === 'R' ? m.e + '・' + m.y : m.e + '・' + m.y}　流れの文の中で用語を覚える` : '';
     document.title = (m ? m.t + ' ' : '') + '流れで読む';
@@ -290,6 +354,7 @@
     const qi = document.getElementById('q');
     if (qi) { qi.addEventListener('input', () => { st.q = qi.value; if (st.q.trim() && !N.allTerms()) N.loadTerms().then(() => { const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }).catch(() => {}); const h = document.getElementById('hits'); if (h) h.innerHTML = searchHits(); }); }
     if (st.q) document.getElementById('pick').open = true;
+    updFab();
     if (!u) { N.loadUnit(uid).then(() => { if (curUnitId() === uid) { setMap(N.unit(uid)); draw(scrollTo); } }).catch(() => { document.getElementById('view').innerHTML = `<div class="scene">単元のファイル nagare/${esc(uid)}.js が読みこめませんでした。nagare フォルダを全部入れたか確かめてください。</div>`; }); return; }
     updFab();
     if (scrollTo) { const el = document.getElementById(scrollTo); if (el && el.scrollIntoView) { el.classList.add('hl'); el.scrollIntoView({ block: 'center' }); } }
@@ -306,10 +371,14 @@
 
   // ---------------------------------------------------------------- 押したとき
   document.addEventListener('click', e => {
+    const tl = e.target.closest && e.target.closest('text[data-tid]'); if (tl) { openCard(tl.getAttribute('data-tid'), tl.closest('#card') ? 'card' : ''); return; }
     const g = e.target.closest('g[data-pl]'); if (g) { st.hl = st.hl === g.dataset.pl ? '' : g.dataset.pl; redrawMap(); return; }
     const b = e.target.closest('button'); if (!b) return;
     const u = N.unit(curUnitId());
-    if (b.hasAttribute('data-mapopen')) openMap();
+    if (b.hasAttribute('data-figopen')) openFigs();
+    else if (b.hasAttribute('data-figclose')) closeFigs();
+    else if (b.dataset.figgo) { const id = b.dataset.figgo; closeFigs(); const el = document.getElementById(id); if (el) { main.querySelectorAll('.s.hl').forEach(x => x.classList.remove('hl')); el.classList.add('hl'); if (el.scrollIntoView) el.scrollIntoView({ block: 'center' }); } }
+    else if (b.hasAttribute('data-mapopen')) openMap();
     else if (b.hasAttribute('data-mapclose')) closeMap();
     else if (b.dataset.nview) { closeMap(false); N.setView(b.dataset.nview); const uid = curUnitId(); const sj = subjForUnit(uid); st.subj = sj || ''; if (sj) st.unit[sj] = uid; saveLocal(); closeCard(); draw(); }
     else if (b.dataset.subj) { closeMap(false); st.subj = b.dataset.subj; st.hl = ''; st.view = ''; saveLocal(); closeCard(); const uid = curUnitId(); if (N.unit(uid)) setMap(N.unit(uid)); draw(); }
@@ -330,11 +399,15 @@
     else if (b.hasAttribute('data-next')) { st.pi++; st.show = false; draw(); }
     else if (b.dataset.ans) document.getElementById('a' + b.dataset.ans).classList.toggle('on');
   });
-  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (card.classList.contains('on')) closeCard(); else closeMap(); });
+  addEventListener('keydown', e => {
+    const tl = e.target && e.target.closest && e.target.closest('text[data-tid]');
+    if (tl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(tl.getAttribute('data-tid'), tl.closest('#card') ? 'card' : ''); return; }
+    if (e.key !== 'Escape') return; if (card.classList.contains('on')) closeCard(); else if (st.fo) closeFigs(); else closeMap();
+  });
 
   // ---------------------------------------------------------------- はじめ（#u=単元&t=語&s=文）
   const hp = {}; String(location.hash || '').replace(/^#/, '').split('&').forEach(kv => { const [k, v] = kv.split('='); if (k && v) { try { hp[k] = decodeURIComponent(v); } catch (e) { hp[k] = v; } } });
   if (hp.u && META[hp.u]) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* なくても動く */ } openUnit(hp.u, { t: hp.t, s: hp.s }); }
   else openUnit(curUnitId());
-  window.__nagareReader = { draw, openUnit, openCard, openMap, closeMap, state: () => st };
+  window.__nagareReader = { draw, openUnit, openCard, openMap, closeMap, openFigs, closeFigs, figAnchor, state: () => st };
 })();

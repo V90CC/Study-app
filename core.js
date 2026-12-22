@@ -56,9 +56,11 @@
 //   v1.16.0 (2026-12-20) ⚙「新しい機能」に「📖 流れで覚える」（nagare）。はじめはオフ。オンにすると、ホームに「流れで読む」が出て、
 //                        社会トレーナー（日本史・世界史・地理・歴史総合）と理科トレーナー（理科の用語）にタブが増える。
 //                        記録は各トレーナーのキーに入る（単元 nc:/nk:、語 n:）。ホームの数え方・記録の形式は変更なし。
+//   v1.17.0 (2026-12-22) おうちの人の画面（parent.js 1.3.0）と同期（sync.js 1.10.0）を ?v= つきで読む（古いファイルがブラウザに残らないように）。
+//                        記録・キーの形式は変更なし。
 // =========================================================================
 
-const CORE_VERSION = "1.16.0";
+const CORE_VERSION = "1.17.0";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -1915,7 +1917,7 @@ const HubUI = (() => {
     if (window.TsubasaParent) { go(); return; }
     v.innerHTML = `<div class="hub-card"><p class="hub-note">読みこみ中…</p></div>`;
     const sc = document.createElement("script");
-    sc.src = "parent.js";
+    sc.src = "parent.js?v=1.3.0";
     sc.onload = () => { if (location.hash === "#parent") go(); };
     sc.onerror = () => { v.innerHTML = `<div class="hub-card space-y-3"><p class="hub-note">parent.js が見つかりません。index.html と同じ場所に置くと、おうちの人の画面が使えます。</p><a href="#" id="hub-back" class="hub-btn small">← ホーム</a></div>`; const b = $("hub-back"); if (b) b.addEventListener("click", ev => { ev.preventDefault(); close(); }); };
     document.head.appendChild(sc);
@@ -1955,7 +1957,7 @@ function startHome() {
   // v1.4.0 端末どうしの同期（sync.js が無い・読めないときは何もしない）
   try {
     const sc = document.createElement("script");
-    sc.src = "sync.js";
+    sc.src = "sync.js?v=1.10.0";
     sc.onload = () => { try { window.TsubasaSync.home(); } catch (e) { console.error(e); } };
     document.head.appendChild(sc);
   } catch (e) { console.error(e); }

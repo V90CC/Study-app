@@ -8,9 +8,9 @@
 <title>英語の長文トレーナー</title>
 <style>
   :root {
-    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #566377;
     --primary: #2563eb; --primary-hover: #1d4ed8;
-    --success: #16a34a; --success-bg: #dcfce7;
+    --success: #15803d; --success-bg: #dcfce7;
     --danger: #dc2626; --danger-bg: #fee2e2;
     --warn-bg: #fffbeb; --warn-border: #fcd34d; --warn-text: #78350f;
     --border: #cbd5e1;
@@ -385,6 +385,19 @@
 
 /* v1.1.0 選択問題の問いの改行を表示 */
 .q-ja { white-space: pre-line; }
+
+  /* ---- v1.5.1：本物のブラウザで見て直したところ（色のこさ・折り返し・空欄の幅・スマホの下の余白） ---- */
+  .mode-btn { color: #475569; }
+  .badge { background: #dc2626; } .badge.zero { background: #15803d; }
+  .tag.weak, .correction, .cut-gap.miss, b.lg.miss { color: #b91c1c; }
+  .r-O.on, .prole.r-O { background: #15803d; } .r-C.on, .prole.r-C { background: #c2410c; }
+  .cut-gap { color: #64748b; } .slash-chunk .sc-ja { color: #64748b; }
+  .cut-gap.on { color: #1d4ed8; } .cut-gap.hit { color: #fff; } .cut-gap.extra { color: #1e40af; } .slash-chunk.open .sc-ja { color: #1e3a8a; }
+  .say-btn, .tts-btn { min-height: 32px; min-width: 40px; } .chip-x { width: 32px; height: 32px; }
+  td .btn.small, .sort-head .btn.small, #btnEndPractice, #deckStopBtn { white-space: nowrap; }
+  .judge button { word-break: keep-all; }
+  td[lang="en"] { overflow-wrap: normal; word-break: normal; }
+  @media (max-width: 760px) { footer.app-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
 </style>
 </head>
 <body>
@@ -394,7 +407,7 @@
 <header class="app-header">
  <div class="header-inner">
   <div class="brand">
-    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
+    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）に戻る">🏠 ホーム</a>
     <h1>英語の長文トレーナー</h1>
     <span class="credit">Created by dokugaku_labo</span>
     <span class="timer-pill" id="timerPill">⏱ 今日 0分</span>
@@ -430,7 +443,7 @@
       <div class="control-group">
         <button type="button" class="btn primary big" id="homeStart">▶ 今日の1本を読む</button>
         <button type="button" class="btn accent" id="homeAdd">＋ 教科書・プリントを取り込む</button>
-        <label class="small-muted" style="display:inline-flex; align-items:center; gap:6px">レベル <select id="homeLevel" aria-label="レベル"></select></label>
+        <label class="small-muted" style="display:inline-flex; align-items:center; gap:6px; max-width:100%"><span style="white-space:nowrap">レベル</span> <select id="homeLevel" aria-label="レベル" style="min-width:0; max-width:100%"></select></label>
       </div>
       <p class="small-muted" id="homeSampleNote" style="margin:8px 0 0">練習用のオリジナル長文（入門〜高校レベル 30本＋時間があるとき用のじっくり長文 5本）が入っています。まずはこれで動きを試してから、自分の教科書の本文やプリントを取り込んでください。</p>
     </div>
@@ -477,20 +490,20 @@
         <li><strong>① 読む</strong>：訳を見ずに最後まで読み、読み終わったらボタンを押します。読む速さ（1分あたりの語数）が記録されます。</li>
         <li><strong>② 内容問題</strong>：本文の内容についての選択問題に答えます。</li>
         <li><strong>③ スラッシュ</strong>：英文を意味のかたまりに区切って、前から順に意味をとります。かたまりをタップすると意味が出ます。</li>
-        <li><strong>④ 全文と訳</strong>：段落ごとに英文と訳を見くらべます。</li>
+        <li><strong>④ 全文と訳</strong>：段落ごとに英文と訳を見比べます。</li>
         <li><strong>⑤ もう一度読む</strong>：最初からもう一度読み、速さの伸びを確かめます。</li>
       </ol>
-      <p><strong>単語がわからなくて読みにくいとき</strong>：① 読む の画面で「📘 読む前に、大事な単語をチェック」を開くと、本文の大事な単語と意味を先に確認できます。また「💡 大事な単語の意味を表示」を押すと、本文の大事な単語（と、マイ単語帳に入れた単語）の上に意味が小さく出るので、辞書を引かずに読み進められます。本文を開いたときは隠れているので、まずは自分の力で読み、つまずいたら押してください。</p>
-      <p>どのステップでも、英文の単語をタップすると意味が出ます。覚えたい単語は「📒 マイ単語帳に入れる」で集めておけます。「📒 マイ単語帳」タブでは、カード（わかった／まだ）で復習したり、手で単語を足したり、土台トレーナーへ送ったりできます。単語を見つけた英文も例文として保存されます。</p>
+      <p><strong>単語が分からなくて読みにくいとき</strong>：① 読む の画面で「📘 読む前に、大事な単語をチェック」を開くと、本文の大事な単語と意味を先に確認できます。また「💡 大事な単語の意味を表示」を押すと、本文の大事な単語（と、マイ単語帳に入れた単語）の上に意味が小さく出るので、辞書を引かずに読み進められます。本文を開いたときは隠れているので、まずは自分の力で読み、つまずいたら押してください。</p>
+      <p>どのステップでも、英文の単語をタップすると意味が出ます。覚えたい単語は「📒 マイ単語帳に入れる」で集めておけます。「📒 マイ単語帳」タブでは、カード（分かった／まだ）で復習したり、手で単語を足したり、土台トレーナーへ送ったりできます。単語を見つけた英文も例文として保存されます。</p>
       <h2 style="margin-top:14px">スラッシュリーディングってなに？</h2>
       <p>英文を意味のかたまりごとに「／」で区切って、前から順に意味をとる読み方です。たとえば <span lang="en">I met a girl ／ who lives ／ in Canada.</span> を「私は女の子に会った ／ その子は住んでいる ／ カナダに」と、英語の順番のまま理解します。</p>
       <ul>
         <li><strong>英語の順番のまま読める</strong>：後ろから訳して行ったり来たりしなくてすみます。</li>
         <li><strong>速く読める</strong>：1語ずつではなく、かたまりで読むので、テストで時間が足りなくなりにくくなります。</li>
-        <li><strong>長い文で迷子にならない</strong>：区切ってみると文の形が見えます。区切れない所が、わかっていない所です。</li>
+        <li><strong>長い文で迷子にならない</strong>：区切ってみると文の形が見えます。区切れない所が、分かっていない所です。</li>
         <li><strong>リスニングの土台になる</strong>：聞こえる英語は前から順に理解するしかないからです。</li>
       </ul>
-      <p><button type="button" class="btn accent open-sg">📘 くわしい解説とミニ練習を見る</button></p>
+      <p><button type="button" class="btn accent open-sg">📘 詳しい解説とミニ練習を見る</button></p>
       <p>このアプリでは「自分で区切る → お手本で前から意味をとる → 大事な文だけ SVOC で骨組みを確かめる」の順で練習します。SVOC は文の骨組み、スラッシュは前から読むためのかたまりなので、スラッシュのほうが少し大きめに区切ります。</p>
       <h2 style="margin-top:14px">自分の教材を取り込む</h2>
       <ol>
@@ -500,8 +513,8 @@
         <li>うまく取り込めないときは「📋 AIに直してもらう文をコピー」を押して、同じAIの会話に貼り付けてください。</li>
         <li>AIには次のようなくせがあります。
           <ul>
-            <li>訳・正解・解説を、もっともらしく見えるのにまちがえることがある。取り込んだら一度目で確かめてください。</li>
-            <li>同じ会話で続けて作ると、前の教材の出力をまねたり、まざったりする。プロンプトは教材（単元）ごとに新しいチャットに貼ってください（直してもらう文は、同じ会話に送ります）。</li>
+            <li>訳・正解・解説を、もっともらしく見えるのに間違えることがある。取り込んだら一度目で確かめてください。</li>
+            <li>同じ会話で続けて作ると、前の教材の出力をまねたり、混ざったりする。プロンプトは教材（単元）ごとに新しいチャットに貼ってください（直してもらう文は、同じ会話に送ります）。</li>
             <li>内容問題の正解が同じ記号にかたよることがある。かたよっているときは取り込み時に知らせ、「正解の位置を直してもらう文」を出します。</li>
           </ul>
         </li>
@@ -516,8 +529,8 @@
       <h2 style="margin-top:14px">テスト前の使い方</h2>
       <ul>
         <li>テスト範囲の教科書の単元を取り込み、1日1本ずつ5ステップで読み込みます。</li>
-        <li>読み込んだら「📝 テスト前」タブで範囲を選び、本文の穴埋め・並べかえ・和訳の確認・内容問題を解きます。定期テストは本文がそのまま出ることが多いので、ここで仕上げます。</li>
-        <li>まちがえた問題は記録されるので、「まちがえた問題だけ」で、全部正解になるまで解き直せます。</li>
+        <li>読み込んだら「📝 テスト前」タブで範囲を選び、本文の穴埋め・並べ替え・和訳の確認・内容問題を解きます。定期テストは本文がそのまま出ることが多いので、ここで仕上げます。</li>
+        <li>間違えた問題は記録されるので、「間違えた問題だけ」で、全部正解になるまで解き直せます。</li>
       </ul>
       <h2 style="margin-top:14px">向いていないもの</h2>
       <ul>
@@ -527,7 +540,7 @@
       </ul>
       <h2 style="margin-top:14px">取り込みについての注意</h2>
       <ul>
-        <li>AIの出力には誤り（訳のずれ、問題の答えのまちがい）が混ざることがあります。おかしいと思ったら、AIに確認してください。</li>
+        <li>AIの出力には誤り（訳のずれ、問題の答えの間違い）が混ざることがあります。おかしいと思ったら、AIに確認してください。</li>
         <li>このアプリには、教科書や問題集の本文は入っていません。同梱の長文・問題はすべてこのアプリのためのオリジナルです。手持ちの教材を、ご自身の学習のために取り込んで使う道具です。</li>
       </ul>
     </div>
@@ -563,7 +576,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
 <script src="tts.js"></script>
-<script src="sync.js" data-app="chobun"></script>
+<script src="sync.js?v=1.11.0" data-app="chobun"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -3191,7 +3204,7 @@ harvest|名 収穫` }
 // =========================================================================
 // 英語の長文トレーナー（姉妹アプリ「英語の土台トレーナー」と教材パックを共用）
 // =========================================================================
-const APP_VERSION = '1.5.0'; // v1.5.0：英語の読み上げ（tts.js。本文を聞く・1文ずつ🔊・かたまりを開くと読む・単語のポップアップ・カード・テスト。保存キー・形式は変更なし） ／ v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.5.1'; // v1.5.1：本物のブラウザで全部の画面を見て直した（並べ替えの答えの「null」、スマホの横はみ出し、せまい空欄、色のこさ、折り返し、ひらがな）。v1.5.0：英語の読み上げ（tts.js。本文を聞く・1文ずつ🔊・かたまりを開くと読む・単語のポップアップ・カード・テスト。保存キー・形式は変更なし） ／ v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const APP_NAME = '英語の長文トレーナー';
 const PACK_FORMAT = 'dokugaku-eigo-pack';
 const BACKUP_FORMAT = 'dokugaku-chobun-backup';
@@ -3265,7 +3278,7 @@ function buildSamples() {
   SAMPLES.sort((a, b) => (LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level)) || (wordCount(a.en) - wordCount(b.en)));
 }
 function levelLabel(lv) { return EIKEN[lv] ? `${lv}（単語・文法は英検${EIKEN[lv]}くらい）` : lv; }
-const EIKEN_NOTE = '※ 英検の級は「使っている単語と文法のむずかしさ」のおおまかな目安です。本文は1日10分で5ステップを回せるよう短めにしてあり、高校レベルでは本番の長文の半分〜3分の2ほどの長さです。本番と同じ長さ・形式の問題集のかわりにはなりません。英検®は公益財団法人日本英語検定協会の登録商標です。このアプリは同協会の承認や推奨を受けたものではありません。';
+const EIKEN_NOTE = '※ 英検の級は「使っている単語と文法の難しさ」のおおまかな目安です。本文は1日10分で5ステップを回せるよう短めにしてあり、高校レベルでは本番の長文の半分〜3分の2ほどの長さです。本番と同じ長さ・形式の問題集のかわりにはなりません。英検®は公益財団法人日本英語検定協会の登録商標です。このアプリは同協会の承認や推奨を受けたものではありません。';
 function specToParse(spec) {
   const [cs, ja, pattern] = spec.split('｜');
   return { chunks: cs.split(' / ').map(c => { const [text, role, cja] = c.split('='); return { text: text.trim(), role: role.trim(), ja: (cja || '').trim() }; }), ja: (ja || '').trim(), pattern: (pattern || '').trim() };
@@ -3709,7 +3722,7 @@ function renderHome() {
       h('div', { class: 'today-text' },
         h('strong', null, next ? `今日の1本：${next.title}` : '用意された本文はすべて読み終わりました'),
         h('div', { class: 'small-muted' }, next ? `${next.sample ? 'サンプル' : next.book}・${levelOf(next) || next.unit}・${wordCount(next.en)}語　読む → 内容問題 → スラッシュ → 全文と訳 → もう一度読む` : '自分の教科書やプリントを取り込むと、続けて読めます。')),
-      next ? h('button', { type: 'button', class: 'btn primary', onclick: () => openReader(next.id) }, '▶ はじめる') : h('button', { type: 'button', class: 'btn accent', onclick: () => setView('add') }, '＋ 取り込む')),
+      next ? h('button', { type: 'button', class: 'btn primary', onclick: () => openReader(next.id) }, '▶ 始める') : h('button', { type: 'button', class: 'btn accent', onclick: () => setView('add') }, '＋ 取り込む')),
     rev ? h('div', { class: 'today-row' },
       h('div', { class: 'today-check' }, '🔁'),
       h('div', { class: 'today-text' }, h('strong', null, `読み直し：${rev.title}`), h('div', { class: 'small-muted' }, `前回 ${dayAgo(peekRec(rev.id).last)}。もう一度読んで、速さの伸びを確かめます（最高 ${bestWpm(rev.id)}語/分）。`)),
@@ -3906,7 +3919,7 @@ function renderReadStep(body, p, again) {
         h('div', { class: 'small-muted' }, again ? 'もう一度読んだ速さ' : '読む速さ'),
         h('div', { class: 'wpm-val' }, `${wpm}`, h('span', null, ' 語/分')),
         h('div', { class: 'small-muted' }, `${n}語を ${fmtSec(sec)} で読みました`),
-        again && first ? h('div', { class: 'wpm-diff' + (wpm >= first ? ' up' : '') }, wpm >= first ? `はじめて読んだとき（${first}語/分）より ${wpm - first} 語/分 速くなりました！` : `はじめて読んだときは ${first}語/分 でした。意味をとりながら読めていればOKです。`) : null,
+        again && first ? h('div', { class: 'wpm-diff' + (wpm >= first ? ' up' : '') }, wpm >= first ? `初めて読んだとき（${first}語/分）より ${wpm - first} 語/分 速くなりました！` : `初めて読んだときは ${first}語/分 でした。意味をとりながら読めていればOKです。`) : null,
         !again && prevBest && wpm > prevBest ? h('div', { class: 'wpm-diff up' }, `この本文の自己ベストを更新しました（前は ${prevBest}語/分）`) : null),
       wpmGuide(),
       (() => { const t = tts(); const b = t && t.player(p.en.split('\n').filter(x => x.trim()).map(x => ({ text: x })), '🎧 本文を聞く（音読・シャドーイング用）'); return b ? h('div', { class: 'control-group', style: 'margin-top:10px' }, b) : ''; })(),
@@ -3929,13 +3942,13 @@ function renderReadStep(body, p, again) {
   body.append(
     h('h3', { class: 'pk-h', style: 'margin-top:0' }, again ? '⑤ もう一度読む' : '① まずは訳を見ずに読む'),
     h('p', { style: 'margin:4px 0' }, again
-      ? 'スラッシュと訳で意味がわかったら、もう一度最初から読みます。前から順に意味をとりながら、はじめより速く読めるか試してみましょう。'
-      : 'わからない単語があっても止まらずに、最後まで読み通します。だいたいの話がつかめれば大丈夫です。読み終わったらボタンを押してください（読む速さを記録します）。'),
+      ? 'スラッシュと訳で意味が分かったら、もう一度最初から読みます。前から順に意味をとりながら、はじめより速く読めるか試してみましょう。'
+      : '分からない単語があっても止まらずに、最後まで読み通します。だいたいの話がつかめれば大丈夫です。読み終わったらボタンを押してください（読む速さを記録します）。'),
     h('div', { class: 'small-muted' }, `この本文は ${n} 語です。`),
     (again ? null : wordCheckBox(p)) || '',
     glossToggle(),
     h('div', { class: 'control-group', style: 'margin-top:12px' },
-      h('button', { type: 'button', class: 'btn primary big', onclick: () => { rd.timer = { start: Date.now(), running: true }; renderReader(); } }, '▶ 読みはじめる（時間を計ります）'),
+      h('button', { type: 'button', class: 'btn primary big', onclick: () => { rd.timer = { start: Date.now(), running: true }; renderReader(); } }, '▶ 読み始める（時間を計ります）'),
       h('button', { type: 'button', class: 'btn', onclick: () => setStep(again ? 'full' : 'q') }, again ? '計らずに終える' : '計らずに問題へ')),
     keepOpen(h('details', { class: 'explain-fold' }, h('summary', null, '先に本文を見る（時間は計りません）'), paragraphsWithListen(p, true)), 'preOpen'));
 }
@@ -3987,7 +4000,7 @@ function renderQStep(body, p) {
   const answered = p.questions.filter((q, i) => rd.answers[i] !== undefined).length;
   if (answered === p.questions.length) {
     const c = p.questions.filter((q, i) => rd.answers[i] === q.answer).length;
-    body.appendChild(h('div', { class: 'alert info', style: 'margin-top:10px' }, `${p.questions.length}問中 ${c}問 正解でした。`, c < p.questions.length ? ' まちがえた問題は、次のスラッシュリーディングで本文を確かめましょう。' : ' よく読めています！'));
+    body.appendChild(h('div', { class: 'alert info', style: 'margin-top:10px' }, `${p.questions.length}問中 ${c}問 正解でした。`, c < p.questions.length ? ' 間違えた問題は、次のスラッシュリーディングで本文を確かめましょう。' : ' よく読めています！'));
     body.appendChild(h('div', { class: 'control-group' }, nextBtn('slash', '次へ：③ スラッシュ →'), h('button', { type: 'button', class: 'btn', onclick: () => { rd.answers = []; renderReader(); } }, 'もう一度解く')));
   }
 }
@@ -4034,7 +4047,7 @@ function cutModel(p) {
 const SLASH_WHY = [
   ['英語を「英語の順番のまま」読むため', '日本語に訳すとき、私たちは文の後ろから前へ行ったり来たりしがちです。でも、話す人や書く人は前から順に言っています。かたまりごとに前から意味をとれば、行ったり来たりせずに読めます。'],
   ['長文を速く読むため', '1語ずつではなく、かたまりで目を動かすので、読む速さが上がります。テストで時間が足りなくなる人ほど効果があります。'],
-  ['長い文で迷子にならないため', '「どこまでが主語？」「この with はどこにかかる？」と迷う文も、区切ってみると構造が見えます。区切れない所が、わかっていない所です。'],
+  ['長い文で迷子にならないため', '「どこまでが主語？」「この with はどこにかかる？」と迷う文も、区切ってみると構造が見えます。区切れない所が、分かっていない所です。'],
   ['リスニングにもつながるため', '聞こえてくる英語は戻って聞き直せません。前から順にかたまりで理解する練習は、そのまま聞く力の土台になります。']
 ];
 function slashWhyBox(open) {
@@ -4052,7 +4065,7 @@ function renderCutStep(body, p, cm) {
   const firstTime = !Object.values(state.rec).some(r => r.cut || r.slash);
   body.append(
     h('h3', { class: 'pk-h', style: 'margin-top:0' }, '③ スラッシュリーディング：まず自分で区切る'),
-    h('div', { class: 'control-group', style: 'margin:0 0 8px' }, h('button', { type: 'button', class: 'btn accent', onclick: openSlashGuide }, firstTime ? '📘 はじめての人へ：スラッシュリーディングの解説（5分）' : '📘 やり方がわからないときは：解説ページ')),
+    h('div', { class: 'control-group', style: 'margin:0 0 8px' }, h('button', { type: 'button', class: 'btn accent', onclick: openSlashGuide }, firstTime ? '📘 初めての人へ：スラッシュリーディングの解説（5分）' : '📘 やり方が分からないときは：解説ページ')),
     slashWhyBox(false),
     h('p', { style: 'margin:4px 0 6px' }, '単語と単語のあいだの「・」をタップすると「／」が入ります（もう一度タップで消えます）。一度に意味がとれる「かたまり」ごとに区切ってみましょう。'),
     h('div', { class: 'cut-rules' },
@@ -4090,7 +4103,7 @@ function renderCutStep(body, p, cm) {
       h('div', { class: 'legend', style: 'margin-top:6px' }, h('span', null, h('b', { class: 'lg hit' }, '／'), 'お手本と同じ'), h('span', null, h('b', { class: 'lg miss' }, '／'), '見つけられなかった区切り'), h('span', null, h('b', { class: 'lg extra' }, '／'), 'お手本より細かい区切り')),
       hit < cm.model.size ? h('div', { style: 'margin-top:4px' }, '赤い点線の「／」は、カンマのあと・前置詞や接続詞の前など、意味が切りかわるところです。なぜそこで切れるのか、確かめてみましょう。') : null,
       extra >= Math.max(8, cm.model.size * 3) ? h('div', { style: 'margin-top:4px; font-weight:700' }, `区切りが多すぎるようです（お手本より ${extra} か所多い）。1語ずつ切ると、かたまりで読む練習になりません。上の「切らないところ」を見て、もう一度区切ってみましょう。`) :
-      extra ? h('div', { style: 'margin-top:4px' }, `お手本より細かく切ったところが ${extra} か所あります。まちがいではありません（SVOC の切れ目で切った人は、こうなります）。慣れてきたら、I walk my dog のような短いものは1つのかたまりにまとめると、もっと速く読めるようになります。`) : null),
+      extra ? h('div', { style: 'margin-top:4px' }, `お手本より細かく切ったところが ${extra} か所あります。間違いではありません（SVOC の切れ目で切った人は、こうなります）。慣れてきたら、I walk my dog のような短いものは1つのかたまりにまとめると、もっと速く読めるようになります。`) : null),
     h('div', { class: 'control-group' },
       h('button', { type: 'button', class: 'btn primary', onclick: () => { cut.done = true; renderReader(); } }, '次へ：前から意味をとる →'),
       h('button', { type: 'button', class: 'btn', onclick: () => { cut.marks = new Set(); cut.checked = false; renderReader(); } }, 'もう一度区切る')));
@@ -4115,10 +4128,10 @@ function renderSlashStep(body, p) {
   body.append(
     h('div', { class: 'controls' }, h('h3', { class: 'pk-h', style: 'margin:0' }, '③ スラッシュリーディング'), h('button', { type: 'button', class: 'btn small', onclick: openSlashGuide }, '📘 解説ページ')),
     h('p', { style: 'margin:4px 0 8px' }, has
-      ? 'お手本の区切りで、前から順に意味をとります。かたまりを見て意味を考えてから、タップして答えを確かめましょう。日本語の語順に並べかえずに、英語の順番のまま理解するのがコツです。'
+      ? 'お手本の区切りで、前から順に意味をとります。かたまりを見て意味を考えてから、タップして答えを確かめましょう。日本語の語順に並べ替えずに、英語の順番のまま理解するのがコツです。'
       : 'この本文にはスラッシュ区切りのデータがないので、1文ずつ表示しています。自分で意味のかたまりに区切りながら読んでみましょう（取り込むときのプロンプトで区切りも作れます）。'),
     has ? h('div', { class: 'control-group', style: 'margin-bottom:8px' },
-      h('button', { type: 'button', class: 'btn small', onclick: () => { rd.showAllJa = !rd.showAllJa; rd.shown = new Set(); renderReader(); } }, rd.showAllJa ? '訳をすべて隠す' : '訳をすべて見る')) : null);
+      h('button', { type: 'button', class: 'btn small', onclick: () => { rd.showAllJa = !rd.showAllJa; rd.shown = new Set(); renderReader(); } }, rd.showAllJa ? '訳をすべて隠す' : '訳をすべて見る')) : '');
   const list = h('div', { class: 'slash-list' });
   let line = h('div', { class: 'slash-line' });
   let lineTxt = []; // v1.5.0 1文ぶんの英語（🔊 用）
@@ -4164,7 +4177,7 @@ function renderParsePhase(body, p) {
     body.appendChild(h('div', { class: 'q-box' + (checked ? (ok ? ' ok' : ' ng') : '') },
       h('div', { class: 'q-ja' }, `文 ${n + 1}`, sayBtn(ps.chunks.map(c => c.text).join(' '), 'この文を聞く')),
       wrap,
-      checked ? h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 全部正解' : '❌ 役割がちがうかたまりがあります', h('div', { style: 'font-weight:400; margin-top:4px' }, ps.ja ? `訳：${ps.ja}` : '', ps.pattern ? h('div', null, `文型：${ps.pattern}`) : null))
+      checked ? h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 全部正解' : '❌ 役割が違うかたまりがあります', h('div', { style: 'font-weight:400; margin-top:4px' }, ps.ja ? `訳：${ps.ja}` : '', ps.pattern ? h('div', null, `文型：${ps.pattern}`) : null))
         : h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn primary', onclick: () => { if (work.some(x => !x)) { toast('すべてのかたまりの役割を選んでください'); return; } rd.pchecked[n] = true; renderReader(); } }, '答え合わせ'))));
   });
   body.appendChild(h('details', { class: 'role-help' },
@@ -4176,7 +4189,7 @@ function renderParsePhase(body, p) {
       h('li', null, '「いつ・どこで・どのように」を付け足しているだけで、取っても文が成り立つものは M（修飾語）。'))));
   body.appendChild(h('div', { class: 'control-group', style: 'margin-top:12px' },
     h('button', { type: 'button', class: 'btn primary', onclick: () => { const r = getRec(p.id); r.slash = true; r.last = today(); saveRec(); setStep('full'); } }, '次へ：④ 全文と訳 →'),
-    h('button', { type: 'button', class: 'btn', onclick: () => { rd.parseOn = false; renderReader(); } }, '← 意味をとる画面にもどる')));
+    h('button', { type: 'button', class: 'btn', onclick: () => { rd.parseOn = false; renderReader(); } }, '← 意味をとる画面に戻る')));
 }
 function renderFullStep(body, p) {
   const rd = state.reader;
@@ -4184,7 +4197,7 @@ function renderFullStep(body, p) {
   const jaPars = (p.ja || '').split('\n').filter(s => s.trim());
   body.append(
     h('h3', { class: 'pk-h', style: 'margin-top:0' }, '④ 全文と訳'),
-    h('p', { style: 'margin:4px 0 8px' }, '段落ごとに英文と訳を見くらべて、意味がとれていなかったところを確かめます。'),
+    h('p', { style: 'margin:4px 0 8px' }, '段落ごとに英文と訳を見比べて、意味がとれていなかったところを確かめます。'),
     h('div', { class: 'control-group', style: 'margin-bottom:8px' }, h('button', { type: 'button', class: 'btn small', onclick: () => { rd.showJa = !rd.showJa; renderReader(); } }, rd.showJa ? '訳を隠す' : '訳を表示する')),
     glossToggle());
   const lb = listenBtn(() => body, '▶ 全文を聞く'); // v1.5.0
@@ -4238,7 +4251,7 @@ function renderUnknown() {
         h('p', { class: 'small-muted', style: 'margin:0 0 6px' }, 'アプリの辞書にない単語です。下の文をAIに渡すと、土台トレーナーで読める教材パックが出てきます。それを土台トレーナーの「🔗 教材パック」に貼り付けてください。'),
         h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn', onclick: () => copyText(meaningPrompt(noM), '📋 コピーしました。AIに貼り付けてください') }, '📋 AIに渡す文をコピー'))) : null));
 }
-const CARD_DONE = 3; // 続けて3回「わかった」で「覚えた」
+const CARD_DONE = 3; // 続けて3回「分かった」で「覚えた」
 function cardPanel(withM) {
   const c = state.card;
   const box = h('div', { class: 'card-panel' });
@@ -4247,14 +4260,14 @@ function cardPanel(withM) {
     const done = withM.length - todo.length;
     box.append(
       h('div', { style: 'font-weight:800' }, '🃏 カードで復習'),
-      h('div', { class: 'small-muted', style: 'margin:2px 0 6px' }, `まだ覚えていない単語 ${todo.length} 語・覚えた単語 ${done} 語（続けて${CARD_DONE}回「わかった」で「覚えた」になります）`),
+      h('div', { class: 'small-muted', style: 'margin:2px 0 6px' }, `まだ覚えていない単語 ${todo.length} 語・覚えた単語 ${done} 語（続けて${CARD_DONE}回「分かった」で「覚えた」になります）`),
       h('div', { class: 'control-group' },
         h('button', { type: 'button', class: 'btn primary', disabled: !todo.length, onclick: () => startCards(todo) }, `▶ 覚えていない単語（${Math.min(20, todo.length)}語）`),
         h('button', { type: 'button', class: 'btn', disabled: !withM.length, onclick: () => startCards(withM) }, 'すべての単語から')));
     return box;
   }
   if (c.i >= c.q.length) {
-    box.append(h('div', { style: 'font-weight:800' }, `🃏 おわり！ ${c.q.length}語中 ${c.good}語「わかった」`),
+    box.append(h('div', { style: 'font-weight:800' }, `🃏 終わり！ ${c.q.length}語中 ${c.good}語「分かった」`),
       h('div', { class: 'control-group', style: 'margin-top:6px' },
         c.again.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => startCards(c.again) }, `「まだ」の単語だけもう一度（${c.again.length}語）`) : null,
         h('button', { type: 'button', class: 'btn', onclick: () => { state.card = null; renderUnknown(); } }, '閉じる')));
@@ -4269,7 +4282,7 @@ function cardPanel(withM) {
     ex ? h('div', null, ex, sayBtn(u.ex, '例文を読み上げ')) : '',
     c.show ? h('div', { class: 'card-ja' }, u.meanings.map(m => h('div', null, posTag(m.pos), m.ja)), u.title ? h('div', { class: 'small-muted' }, `出会った本文：${u.title}`) : null) : '',
     c.show ? h('div', { class: 'control-group', style: 'margin-top:8px' },
-      h('button', { type: 'button', class: 'btn success big', onclick: () => cardAnswer(true) }, '○ わかった'),
+      h('button', { type: 'button', class: 'btn success big', onclick: () => cardAnswer(true) }, '○ 分かった'),
       h('button', { type: 'button', class: 'btn danger big', onclick: () => cardAnswer(false) }, '× まだ'))
       : h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn primary big', onclick: () => { c.show = true; renderUnknown(); } }, '意味を見る')),
     h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', class: 'btn small', onclick: () => { state.card = null; renderUnknown(); } }, 'やめる')));
@@ -4331,7 +4344,7 @@ function saveFile(filename, text, onSaved, hint) {
           downloadText(filename, text);
           msg.textContent = '';
           msg.append('保存しました。見つからないときは、パソコンは「ダウンロード」フォルダ、iPhone は「ファイル」アプリの「ダウンロード」を見てください。', h('br'), 'どこにもないときは、この端末ではファイル保存ができないので、ほかの方法を使ってください。 ',
-            onSaved ? h('button', { type: 'button', class: 'btn small success', onclick: () => { finish(); msg.textContent = '✓ 保存できたことを記録しました。'; } }, '✓ 保存できた') : null);
+            onSaved ? h('button', { type: 'button', class: 'btn small success', onclick: () => { finish(); msg.textContent = '✓ 保存できたことを記録しました。'; } }, '✓ 保存できた') : '');
         } }, '💾 ファイルとして保存'),
         h('button', { type: 'button', class: 'btn', onclick: async () => { if (await copyText(text, '📋 コピーしました。読み込む側の貼り付け欄に貼ってください', ta)) { finish(); msg.textContent = '✓ コピーしました。読み込む側のアプリの「貼り付け」欄に貼ってください（メモアプリに貼って保存しておくこともできます）。'; } } }, '📋 中身をコピー')),
       msg,
@@ -4698,7 +4711,7 @@ function packAnswerSkew(ids) {
   const bad = n.some(c => c === 0) || Math.max(...n) > Math.ceil(qs.length / 2);
   return bad ? 'ABCD'.split('').map((c, i) => `${c}${n[i]}`).join('・') : null;
 }
-const SHUFFLE_PROMPT = '内容問題の正解の位置（"answer" の番号）がかたよっています。問いと本文は変えずに、選択肢の順番だけを入れかえて、正解が A・B・C・D でほぼ同じ回数になるようにしてください（同じ位置が3回続かないように）。"answer" の番号と、解説の中の「正解はB」「Aは〜」などの記号も、新しい順番に合わせて直してください。出力は前と同じ形の JSON のコードブロック1つだけにして、本文・slash・parse・words もふくめて全部出し直してください。';
+const SHUFFLE_PROMPT = '内容問題の正解の位置（"answer" の番号）がかたよっています。問いと本文は変えずに、選択肢の順番だけを入れ替えて、正解が A・B・C・D でほぼ同じ回数になるようにしてください（同じ位置が3回続かないように）。"answer" の番号と、解説の中の「正解はB」「Aは〜」などの記号も、新しい順番に合わせて直してください。出力は前と同じ形の JSON のコードブロック1つだけにして、本文・slash・parse・words もふくめて全部出し直してください。';
 function renderImport() {
   const root = $('importRoot');
   clear(root);
@@ -4746,7 +4759,7 @@ function renderImport() {
     if (!near.length) { run(null); return; }
     const clean = plans.reduce((a, pl) => a + pl.clean, 0), same = plans.reduce((a, pl) => a + pl.same, 0);
     const pasted = paste.value;
-    const summary = `新しいもの ${clean}件` + (same ? `、今あるものと同じ題名のもの ${same}件（今までどおり上書きします。記録は残ります）` : '') + `、題名などの書き方だけちがうらしいもの ${near.length}件でした。`;
+    const summary = `新しいもの ${clean}件` + (same ? `、今あるものと同じ題名のもの ${same}件（今までどおり上書きします。記録は残ります）` : '') + `、題名などの書き方だけ違うらしいもの ${near.length}件でした。`;
     DupCheck.ask(result, { summary, clean, near,
       stale: () => { if (fromFile || paste.value === pasted) return false; toast('貼り付け欄が変わったので、もう一度「取り込む」を押してください'); return true; },
       onCommit: (picked) => {
@@ -4785,7 +4798,7 @@ function renderImport() {
       h('label', { class: 'check-label', style: 'margin-bottom:6px' }, gCheck, '文法も作る（土台トレーナーでも使うとき。AIの出力が長くなります）'),
       promptTa,
       h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn primary', onclick: () => copyText(promptTa.value, '📋 コピーしました。AIに教材の写真と一緒に渡してください', promptTa) }, '📋 プロンプトをコピー')),
-      h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, 'ChatGPT・Gemini・Claude など、写真を読めるAIで使えます。教材（単元）ごとに新しいチャットで始めてください（同じ会話で続けると、前の教材の出力をまねたり、まざったりしやすくなります）。本文が長いと途中で切れることがあるので、そのときはAIに「続けて」と頼み、出てきたものを全部まとめて貼り付けてください。AIは訳・正解・解説をそれらしくまちがえることや、正解を同じ記号にかたよらせることがあります。取り込んだら一度目で確かめてください。'),
+      h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, 'ChatGPT・Gemini・Claude など、写真を読めるAIで使えます。教材（単元）ごとに新しいチャットで始めてください（同じ会話で続けると、前の教材の出力をまねたり、混ざったりしやすくなります）。本文が長いと途中で切れることがあるので、そのときはAIに「続けて」と頼み、出てきたものを全部まとめて貼り付けてください。AIは訳・正解・解説をそれらしく間違えることや、正解を同じ記号にかたよらせることがあります。取り込んだら一度目で確かめてください。'),
       h('h3', { class: 'pk-h' }, '② AIの出力を貼り付ける（またはパックのファイルを選ぶ）'),
       paste,
       h('div', { class: 'control-group', style: 'margin-top:8px' },
@@ -4826,7 +4839,7 @@ function renderBackupPanel() {
     h('details', { class: 'settings', style: 'margin-top:10px' }, h('summary', null, 'データを消す'),
       h('div', { class: 'control-group', style: 'margin-top:8px' },
         h('button', { type: 'button', class: 'btn danger-outline', onclick: () => { if (!confirmAsk('読んだ記録・問題の記録・学習時間を消します（取り込んだ本文は残ります）。よろしいですか？')) return; state.rec = {}; state.history = {}; state.wrong = {}; saveRec(); saveHistory(); saveWrong(); toast('記録を消しました'); renderImport(); } }, '記録だけ消す'),
-        h('button', { type: 'button', class: 'btn danger', onclick: () => { if (!confirmAsk('取り込んだ本文・単語・記録・わからない単語をすべて消します。元に戻せません。よろしいですか？')) return; state.user = []; state.vocab = []; state.extra = {}; state.rec = {}; state.unknown = []; state.history = {}; state.wrong = {}; saveWrong(); saveUser(); saveVocab(); saveExtra(); saveRec(); saveUnknown(); saveHistory(); toast('すべて消しました'); renderImport(); } }, 'すべて消す'))));
+        h('button', { type: 'button', class: 'btn danger', onclick: () => { if (!confirmAsk('取り込んだ本文・単語・記録・分からない単語をすべて消します。元に戻せません。よろしいですか？')) return; state.user = []; state.vocab = []; state.extra = {}; state.rec = {}; state.unknown = []; state.history = {}; state.wrong = {}; saveWrong(); saveUser(); saveVocab(); saveExtra(); saveRec(); saveUnknown(); saveHistory(); toast('すべて消しました'); renderImport(); } }, 'すべて消す'))));
 }
 function restoreBackup(text) {
   const ex = extractJSON(text);
@@ -4906,7 +4919,7 @@ function renderRecords() {
       statCard('読んだ回数', `${total.r} 回`),
       statCard('内容問題・テスト', total.q ? `${Math.round(total.qc / total.q * 100)}%（${total.q}問）` : '-'),
       statCard('続けた日数', `${streakDays()} 日`),
-      statCard('テスト前でまちがえた問題', `${Object.keys(state.wrong).length} 問`)),
+      statCard('テスト前で間違えた問題', `${Object.keys(state.wrong).length} 問`)),
     h('div', { class: 'panel' },
       h('div', { class: 'controls' }, h('h2', { style: 'margin:0' }, '📅 日・週・月の記録'), sw),
       h('div', { class: 'table-wrap', style: 'margin-top:8px' }, h('table', { class: 'stats-table' },
@@ -4922,7 +4935,7 @@ function renderRecords() {
       reads.length ? h('div', { class: 'table-wrap' }, h('table', { class: 'stats-table' },
         h('tr', null, h('th', null, '日付'), h('th', null, '本文'), h('th', null, '速さ（語/分）')),
         reads.slice(0, 30).map(x => { const p = passageById(x.id); return h('tr', null, h('td', null, dayKey(x.d).slice(5).replace('-', '/')), h('td', null, (p ? p.title : '（削除した本文）') + (x.again ? '（読み直し）' : '')), h('td', null, h('div', { class: 'bar-cell' }, h('div', { class: 'mini-bar' }, h('i', { style: `width:${Math.round(x.wpm / maxW * 100)}%` })), String(x.wpm)))); })))
-        : h('p', { class: 'small-muted' }, 'まだ記録がありません。本文を「▶ 読みはじめる」で読むと記録されます。'), wpmGuide()));
+        : h('p', { class: 'small-muted' }, 'まだ記録がありません。本文を「▶ 読み始める」で読むと記録されます。'), wpmGuide()));
 }
 function statCard(label, val) { return h('div', { class: 'stat-card' }, h('div', { class: 'stat-label' }, label), h('div', { class: 'stat-val' }, val)); }
 
@@ -4987,7 +5000,7 @@ function boot() {
 // =========================================================================
 // テスト前モード（範囲の本文から、穴埋め・並べ替え・和訳確認・内容問題を出す）
 // =========================================================================
-const TP_TYPES = [['fill', '本文の穴埋め', '本文の大事な単語を書く'], ['order', '並べかえ', '訳を見て英文を組み立てる'], ['trans', '和訳の確認', '英文の意味を言えるか確かめる'], ['content', '内容問題', '本文の内容を思い出す']];
+const TP_TYPES = [['fill', '本文の穴埋め', '本文の大事な単語を書く'], ['order', '並べ替え', '訳を見て英文を組み立てる'], ['trans', '和訳の確認', '英文の意味を言えるか確かめる'], ['content', '内容問題', '本文の内容を思い出す']];
 const TP_STOP = new Set(('the a an and but or so to of in on at for with from by as is are was were be been am do does did have has had i you he she it we they me him her us them my your his its our their this that these those there here not no yes can will would could should may might must what who when where why how which if than then very too also just only all some any many much more most one two three about into over after before up down out off again').split(' '));
 
 function tpSentences(p) {
@@ -5078,11 +5091,11 @@ function renderTestPrep() {
   const mineOpts = opts.filter(o => o.mine), sampleOpts = opts.filter(o => !o.mine);
   const box = (o) => { const cb = h('input', { type: 'checkbox', checked: rangeSet.has(o.key) }); cb.addEventListener('change', () => { if (cb.checked) rangeSet.add(o.key); else rangeSet.delete(o.key); save(); upd(); }); return h('label', { class: 'check-label tp-range' }, cb, o.label, h('span', { class: 'small-muted' }, `（${o.list().length}本）`)); };
   const info = h('div', { class: 'small-muted', style: 'margin-top:6px' });
-  const startBtn = h('button', { type: 'button', class: 'btn primary big', onclick: () => tpStart(false) }, '▶ テストをはじめる');
+  const startBtn = h('button', { type: 'button', class: 'btn primary big', onclick: () => tpStart(false) }, '▶ テストを始める');
   const upd = () => {
     const ps = opts.filter(o => rangeSet.has(o.key)).flatMap(o => o.list());
     const pool = tpBuildPool(ps, typeSet);
-    info.textContent = ps.length ? `範囲の本文 ${ps.length} 本から、${pool.length} 問つくれます。` : '上で範囲を選んでください。';
+    info.textContent = ps.length ? `範囲の本文 ${ps.length} 本から、${pool.length} 問作れます。` : '上で範囲を選んでください。';
     startBtn.disabled = !pool.length;
   };
   const nSel = h('select', { 'aria-label': '問題数' }, [10, 20, 30].map(n => h('option', { value: String(n) }, `${n}問`)));
@@ -5092,8 +5105,8 @@ function renderTestPrep() {
   root.append(
     h('div', { class: 'panel' },
       h('h2', null, '📝 テスト前モード'),
-      h('p', { style: 'margin:0 0 6px' }, '定期テストでは、教科書の本文がそのまま出ることが多くあります。テストの範囲の本文を選ぶと、本文の穴埋め・並べかえ・和訳の確認・内容問題をまぜて出します。'),
-      h('p', { class: 'small-muted', style: 'margin:0' }, 'まず「📖 長文」でその本文を5ステップで読んでから使うと効果的です。まちがえた問題は記録して、あとで「まちがえた問題だけ」で解き直せます。')),
+      h('p', { style: 'margin:0 0 6px' }, '定期テストでは、教科書の本文がそのまま出ることが多くあります。テストの範囲の本文を選ぶと、本文の穴埋め・並べ替え・和訳の確認・内容問題を混ぜて出します。'),
+      h('p', { class: 'small-muted', style: 'margin:0' }, 'まず「📖 長文」でその本文を5ステップで読んでから使うと効果的です。間違えた問題は記録して、あとで「間違えた問題だけ」で解き直せます。')),
     h('div', { class: 'panel' },
       h('h3', { class: 'pk-h', style: 'margin-top:0' }, '① テストの範囲'),
       mineOpts.length ? h('div', { class: 'tp-ranges' }, mineOpts.map(box)) : h('p', { class: 'small-muted', style: 'margin:0 0 6px' }, 'まだ自分の教材がありません。教科書の本文を「＋ 取り込む」から入れると、ここで選べます。', h('button', { type: 'button', class: 'btn small accent', style: 'margin-left:6px', onclick: () => setView('add') }, '＋ 取り込む')),
@@ -5104,7 +5117,7 @@ function renderTestPrep() {
       nSel,
       info,
       h('div', { class: 'control-group', style: 'margin-top:12px' }, startBtn,
-        h('button', { type: 'button', class: 'btn', disabled: !wrongN, onclick: () => tpStart(true) }, `まちがえた問題だけ（${wrongN}問）`))));
+        h('button', { type: 'button', class: 'btn', disabled: !wrongN, onclick: () => tpStart(true) }, `間違えた問題だけ（${wrongN}問）`))));
   upd();
 }
 function tpStart(wrongOnly) {
@@ -5136,7 +5149,7 @@ function tpNext() {
   renderTestPrep();
   window.scrollTo(0, 0);
 }
-const TP_LABEL = { fill: '本文の穴埋め', order: '並べかえ', trans: '和訳の確認', content: '内容問題' };
+const TP_LABEL = { fill: '本文の穴埋め', order: '並べ替え', trans: '和訳の確認', content: '内容問題' };
 function renderTpSession(root) {
   const t = state.test;
   if (t.i >= t.items.length) { renderTpEnd(root); return; }
@@ -5144,7 +5157,7 @@ function renderTpSession(root) {
   const answered = t.results[t.i] !== undefined;
   const panel = h('div', { class: 'panel card-wrap' });
   panel.append(
-    h('div', { class: 'progress-line' }, h('span', null, `${t.wrongOnly ? 'まちがえた問題 ' : ''}${t.i + 1} / ${t.items.length} 問`), h('button', { type: 'button', class: 'btn small', onclick: () => { if (confirmAsk('テストを途中でやめますか？')) { state.test = null; renderTestPrep(); } } }, 'やめる')),
+    h('div', { class: 'progress-line' }, h('span', null, `${t.wrongOnly ? '間違えた問題 ' : ''}${t.i + 1} / ${t.items.length} 問`), h('button', { type: 'button', class: 'btn small', onclick: () => { if (confirmAsk('テストを途中でやめますか？')) { state.test = null; renderTestPrep(); } } }, 'やめる')),
     h('div', { class: 'progress-bg' }, h('div', { class: 'progress-fill', style: `width:${Math.round(t.i / t.items.length * 100)}%` })),
     h('div', { style: 'margin:10px 0 6px' }, h('span', { class: 'tag review' }, TP_LABEL[it.type]), h('span', { class: 'small-muted', style: 'margin-left:8px' }, `${it.p.sample ? 'サンプル' : it.p.book}・${it.p.title}`)));
   if (it.type === 'fill') tpFill(panel, it, answered);
@@ -5165,7 +5178,7 @@ function tpFill(panel, it, answered) {
   const toks = it.s.en.split(/\s+/);
   const tok = toks[it.idx];
   const pre = tok.slice(0, tok.indexOf(it.ans)), post = tok.slice(tok.indexOf(it.ans) + it.ans.length);
-  const input = h('input', { type: 'text', class: 'fill-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', style: `width:${Math.max(5, it.ans.length + 2)}ch`, disabled: answered });
+  const input = h('input', { type: 'text', class: 'fill-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', style: `width:calc(${Math.max(5, it.ans.length + 1)}ch + 30px)`, disabled: answered });
   if (answered) { input.value = t.work || ''; input.classList.add(t.results[t.i] ? 'correct' : 'wrong'); }
   const check = () => {
     if (answered) return;
@@ -5185,7 +5198,7 @@ function tpFill(panel, it, answered) {
     line,
     h('div', { class: 'small-muted', style: 'margin-top:4px' }, `ヒント：${it.ans.charAt(0)} で始まる ${it.ans.length} 文字の単語${tpHintJa(it.s) ? '　／　意味：' + tpHintJa(it.s) : ''}`));
   if (!answered) panel.appendChild(h('div', { class: 'control-group', style: 'justify-content:flex-end; margin-top:10px' },
-    h('button', { type: 'button', class: 'btn', onclick: () => { t.work = ''; tpAnswer(false); } }, 'わからない'),
+    h('button', { type: 'button', class: 'btn', onclick: () => { t.work = ''; tpAnswer(false); } }, '分からない'),
     h('button', { type: 'button', class: 'btn primary big', onclick: check }, '答え合わせ')));
   else panel.appendChild(h('div', { class: 'result-banner ' + (t.results[t.i] ? 'ok' : 'ng') }, t.results[t.i] ? '⭕ 正解' : `❌ 正解は「${it.ans}」`, h('div', { style: 'font-weight:400; margin-top:4px' }, h('span', { lang: 'en' }, it.s.en))));
 }
@@ -5197,7 +5210,7 @@ function tpOrder(panel, it, answered) {
   if (wk.pool.length > 1 && wk.pool.every((x, k) => x.i === k)) wk.pool.reverse();
   const area = h('div', { class: 'order-area' + (answered ? (t.results[t.i] ? ' correct' : ' wrong') : '') }, wk.order.length ? wk.order.map((x, k) => h('button', { type: 'button', class: 'chip', disabled: answered, onclick: () => { wk.order.splice(k, 1); renderTestPrep(); } }, x.w)) : h('span', { class: 'small-muted' }, '下の語をタップして並べます'));
   const pool = h('div', { class: 'order-pool' }, wk.pool.map(x => h('button', { type: 'button', class: 'chip' + (wk.order.includes(x) ? ' used' : ''), disabled: answered || wk.order.includes(x), onclick: () => { wk.order.push(x); renderTestPrep(); } }, x.w)));
-  panel.append(h('div', { class: 'q-ja' }, '意味に合うように、本文の英文を組み立てましょう。'), h('div', { class: 'gpoint', style: 'margin:4px 0' }, tpHintJa(it.s)), area, answered ? null : pool);
+  panel.append(h('div', { class: 'q-ja' }, '意味に合うように、本文の英文を組み立てましょう。'), h('div', { class: 'gpoint', style: 'margin:4px 0' }, tpHintJa(it.s)), area, answered ? '' : pool);
   if (!answered) panel.appendChild(h('div', { class: 'control-group', style: 'justify-content:flex-end; margin-top:10px' },
     h('button', { type: 'button', class: 'btn', onclick: () => { wk.order = []; renderTestPrep(); } }, 'やり直す'),
     h('button', { type: 'button', class: 'btn primary big', onclick: () => { if (wk.order.length < toks.length) { toast('すべての語を並べてください'); return; } tpAnswer(wk.order.map(x => x.w).join(' ') === toks.join(' ')); } }, '答え合わせ')));
@@ -5233,12 +5246,12 @@ function renderTpEnd(root) {
     h('div', { class: 'empty-state' },
       h('div', { class: 'done-emoji' }, c === t.items.length ? '🎉' : '📝'),
       h('div', { class: 'big' }, `${t.items.length}問中 ${c}問 正解`),
-      h('div', null, c === t.items.length ? 'ばっちりです！' : 'まちがえた問題は記録しました。下のボタンや「まちがえた問題だけ」で解き直せます。')),
+      h('div', null, c === t.items.length ? 'ばっちりです！' : '間違えた問題は記録しました。下のボタンや「間違えた問題だけ」で解き直せます。')),
     wrong.length ? h('div', null,
-      h('h3', { class: 'pk-h' }, 'まちがえた問題の本文'),
+      h('h3', { class: 'pk-h' }, '間違えた問題の本文'),
       h('div', { class: 'control-group' }, Object.values(byP).map(p => h('button', { type: 'button', class: 'btn small', onclick: () => { state.test = null; openReader(p.id, 'full'); } }, `📖 ${p.title} を読み直す`)))) : null,
     h('div', { class: 'control-group', style: 'justify-content:center; margin-top:14px' },
-      wrong.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => { state.test = { items: shuffle(wrong), i: 0, results: [], wrongOnly: true, work: null }; renderTestPrep(); } }, 'まちがえた問題をもう一度') : null,
+      wrong.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => { state.test = { items: shuffle(wrong), i: 0, results: [], wrongOnly: true, work: null }; renderTestPrep(); } }, '間違えた問題をもう一度') : null,
       h('button', { type: 'button', class: 'btn', onclick: () => { state.test = null; renderTestPrep(); } }, 'テスト前モードのはじめへ'))));
 }
 
@@ -5288,7 +5301,7 @@ function renderSlashGuide() {
   clear(root);
   if (!state.sg) state.sg = SG_PRACTICE.map(() => ({ marks: new Set(), checked: false }));
   const back = state.sgBack && state.sgBack !== 'slashguide' ? state.sgBack : 'home';
-  const backLabel = back === 'reader' ? '← 本文にもどる' : '← もどる';
+  const backLabel = back === 'reader' ? '← 本文に戻る' : '← 戻る';
   const backBtn = () => h('button', { type: 'button', class: 'btn small', onclick: () => setView(back) }, backLabel);
   root.append(
     h('div', { class: 'panel' },
@@ -5322,14 +5335,14 @@ function renderSlashGuide() {
       h('table', { class: 'gtable' }, SG_KEEP.map(([a, en, b]) => h('tr', null, h('td', null, a), h('td', { lang: 'en', style: 'font-weight:700' }, en), h('td', { class: 'small-muted' }, b))))),
 
     h('div', { class: 'panel' },
-      h('h3', { class: 'pk-h', style: 'margin-top:0' }, '5. よくあるまちがい'),
+      h('h3', { class: 'pk-h', style: 'margin-top:0' }, '5. よくある間違い'),
       h('div', { class: 'sg-ex' },
         h('div', { class: 'sg-row ng' }, h('span', { class: 'sg-tag' }, '✕ 1語ずつ切る'), h('span', { lang: 'en' }, 'I ／ play ／ tennis ／ with ／ my ／ friends.')),
         h('div', { class: 'sg-row ok' }, h('span', { class: 'sg-tag' }, '◯ かたまりで切る'), h('span', { lang: 'en' }, 'I play tennis ／ with my friends.'))),
       h('ul', { style: 'margin:8px 0 0; padding-left:1.3em' },
-        h('li', null, h('strong', null, 'SVOC で切ったのに「細かい」と言われた'), '：まちがいではありません。SVOC は文の骨組みを調べるための切り方で、スラッシュは速く読むための切り方なので、スラッシュのほうが大きめです。'),
-        h('li', null, h('strong', null, '正解は1つではありません'), '：お手本と少しちがっても、意味のかたまりになっていればOK。お手本は「このくらいの大きさ」という目安です。'),
-        h('li', null, h('strong', null, '区切れない文がある'), '：そこが、まだわかっていないところです。単語の意味をタップで確かめたり、お手本を見たりしましょう。'))),
+        h('li', null, h('strong', null, 'SVOC で切ったのに「細かい」と言われた'), '：間違いではありません。SVOC は文の骨組みを調べるための切り方で、スラッシュは速く読むための切り方なので、スラッシュのほうが大きめです。'),
+        h('li', null, h('strong', null, '正解は1つではありません'), '：お手本と少し違っても、意味のかたまりになっていればOK。お手本は「このくらいの大きさ」という目安です。'),
+        h('li', null, h('strong', null, '区切れない文がある'), '：そこが、まだ分かっていないところです。単語の意味をタップで確かめたり、お手本を見たりしましょう。'))),
 
     h('div', { class: 'panel' },
       h('h3', { class: 'pk-h', style: 'margin-top:0' }, '6. ミニ練習：区切ってみよう'),

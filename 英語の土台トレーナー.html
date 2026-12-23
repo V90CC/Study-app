@@ -8,9 +8,9 @@
 <title>英語の土台トレーナー</title>
 <style>
   :root {
-    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #566377;
     --primary: #2563eb; --primary-hover: #1d4ed8;
-    --success: #16a34a; --success-bg: #dcfce7;
+    --success: #15803d; --success-bg: #dcfce7;
     --danger: #dc2626; --danger-bg: #fee2e2;
     --warn-bg: #fffbeb; --warn-border: #fcd34d; --warn-text: #78350f;
     --border: #cbd5e1;
@@ -337,6 +337,19 @@
     nav.tabs button { padding: 6px 9px; font-size: 0.82rem; }
     .headword { font-size: 2rem; }
   }
+
+  /* ---- v1.8.1：本物のブラウザで見て直したところ（色のこさ・折り返し・空欄の幅・スマホの下の余白） ---- */
+  .mode-btn { color: #475569; }
+  .badge { background: #dc2626; } .badge.zero { background: #15803d; }
+  .tag.weak, .correction, .cut-gap.miss, b.lg.miss { color: #b91c1c; }
+  .r-O.on, .prole.r-O { background: #15803d; } .r-C.on, .prole.r-C { background: #c2410c; }
+  .cut-gap { color: #64748b; } .slash-chunk .sc-ja { color: #64748b; }
+  .cut-gap.on { color: #1d4ed8; } .cut-gap.hit { color: #fff; } .cut-gap.extra { color: #1e40af; } .slash-chunk.open .sc-ja { color: #1e3a8a; }
+  .say-btn, .tts-btn { min-height: 32px; min-width: 40px; } .chip-x { width: 32px; height: 32px; }
+  td .btn.small, .sort-head .btn.small, #btnEndPractice, #deckStopBtn { white-space: nowrap; }
+  .judge button { word-break: keep-all; }
+  td[lang="en"] { overflow-wrap: normal; word-break: normal; }
+  @media (max-width: 760px) { footer.app-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
 </style>
 </head>
 <body>
@@ -345,7 +358,7 @@
 <header class="app-header">
  <div class="header-inner">
   <div class="brand">
-    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
+    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）に戻る">🏠 ホーム</a>
     <h1>英語の土台トレーナー</h1>
     <span class="credit">Created by dokugaku_labo</span>
     <span class="timer-pill" id="timerPill">⏱ 今日 0分</span>
@@ -371,7 +384,7 @@
   <section class="view active guide" id="view-home">
     <div class="hero">
       <h2>英語の土台トレーナー</h2>
-      <p class="catch">単語と文法をきっちり覚えて、長文を読める力の「土台」をつくる。</p>
+      <p class="catch">単語と文法をきっちり覚えて、長文を読める力の「土台」を作る。</p>
       <div class="today-box" id="todayMenu"></div>
       <div class="stats-grid" style="margin-bottom:10px">
         <div class="stat-card"><div class="stat-label">今日の100語の残り</div><div class="stat-val" id="homeRemain">-</div></div>
@@ -381,7 +394,7 @@
         <div class="stat-card"><div class="stat-label">終えた文法の項目</div><div class="stat-val" id="homeGrammar">-</div></div>
       </div>
       <div class="control-group">
-        <button type="button" class="btn primary big" id="homeStart">▶ 今日の100語をはじめる</button>
+        <button type="button" class="btn primary big" id="homeStart">▶ 今日の100語を始める</button>
         <button type="button" class="btn accent" id="homeAdd">＋ 自分の単語帳を取り込む</button>
       </div>
       <p class="small-muted" style="margin:10px 0 0"><label for="setStartView">アプリを開いたときに出す画面：</label>
@@ -406,7 +419,7 @@
         <li><strong>はじめの何日か：🗂 仕分け</strong>：今までに習った単語を「もう知ってる」と「これから覚える」に分けます（1日20分まで。その日は覚えなくてよい）。習ったところまで終わったら、その先の単元は仕分けをしなくても「💯 今日の100語」で新しい語として出せます。</li>
         <li><strong>毎日：💯 今日の100語</strong>：流し見 → 新出（10語ずつ）→ 既出の2秒テスト、の順に回します。上の「今日のメニュー」に、その日にやることが出ます。学習時間は、単語と文法の画面を開いている時間を自動で数えます（90秒さわらないと止まります）。</li>
         <li><strong>必要なときに：🔁 自由練習</strong>：つづりを書く練習（日 → 英）や、定期テストの前に範囲の単語だけ復習したいときに使います。毎日やらなくても大丈夫です。</li>
-        <li><strong>文法（1日約5分）</strong>：前にまちがえた問題の復習をしてから、1日1段階ずつ進めます（1日目は「解説 → 例文」、2日目は「問題 → 精読」）。終えた項目は、7日後と30日後に2問ずつ「定着の確認」が出ます。両方正解できたら🏅定着です（まちがえたら7日後にもう一度）。単元ごとの「📝 確認テスト」や、記録タブの「📅 週・月のふりかえりテスト」（その期間にまちがえた単語・問題をまとめて解く）は、テスト前に使えます。一度終えた項目は、開くと「問題」から始まります（解説と例文は折りたたんであります）。解説を読んでもわからないときは「🤖 AIに聞く」で、わからない点を選ぶと、解説や自分の答えを入れた質問文が作られます。いつも使っているAIに貼り付けて聞いてください。文法の解説・例文・問題はアプリに入っているので、何も取り込まなくてもすぐに始められます。英文の単語をタップすると意味が出ます。</li>
+        <li><strong>文法（1日約5分）</strong>：前に間違えた問題の復習をしてから、1日1段階ずつ進めます（1日目は「解説 → 例文」、2日目は「問題 → 精読」）。終えた項目は、7日後と30日後に2問ずつ「定着の確認」が出ます。両方正解できたら🏅定着です（間違えたら7日後にもう一度）。単元ごとの「📝 確認テスト」や、記録タブの「📅 週・月の振り返りテスト」（その期間に間違えた単語・問題をまとめて解く）は、テスト前に使えます。一度終えた項目は、開くと「問題」から始まります（解説と例文は折りたたんであります）。解説を読んでも分からないときは「🤖 AIに聞く」で、分からない点を選ぶと、解説や自分の答えを入れた質問文が作られます。いつも使っているAIに貼り付けて聞いてください。文法の解説・例文・問題はアプリに入っているので、何も取り込まなくてもすぐに始められます。英文の単語をタップすると意味が出ます。</li>
       </ol>
     </div>
 
@@ -416,14 +429,14 @@
       <p class="small-muted" style="margin:0 0 8px">※ いちばん下の間隔（1日後→3日後→…）は「🔁 自由練習」の決まりです。「💯 今日の100語」は、覚えた語を 1・2・3・5・8・14・30・60日後と、もっと細かく回します（3つの原則は同じです）。</p>
       <div class="principle">
         <div><strong>① 思い出す練習（テスト効果）</strong>答えを見て覚えるより、自分で思い出そうとするほうが記憶に残ります。だから必ず先に考えてから答えを見ます。</div>
-        <div><strong>② 間隔をあける（分散学習）</strong>同じ日に何度もくり返すより、日をあけて復習するほうが長く覚えていられます。忘れかけたころに思い出すと、記憶が強くなります。</div>
+        <div><strong>② 間隔を空ける（分散学習）</strong>同じ日に何度も繰り返すより、日を空けて復習するほうが長く覚えていられます。忘れかけたころに思い出すと、記憶が強くなります。</div>
         <div><strong>③ 寝てから復習する</strong>記憶は睡眠中に整理されます。だから最初の復習は翌日にします。</div>
       </div>
       <p style="margin:12px 0 2px; font-size:0.92rem"><strong>正解するたびに、次に出る日がのびていきます。</strong></p>
       <div class="interval-row"><span class="step">1日後</span>→<span class="step">3日後</span>→<span class="step">7日後</span>→<span class="step">14日後</span>→<span class="step">30日後</span>→<span class="grad">🎓 卒業</span></div>
       <ul style="font-size:0.9rem">
-        <li>まちがえた単語は、その回の5〜10語あとにもう一度出ます。正解するまでその日は終わりません。</li>
-        <li>まちがえた単語は、間隔が「1日後」に戻り、次の日の最初に出ます。</li>
+        <li>間違えた単語は、その回の5〜10語あとにもう一度出ます。正解するまでその日は終わりません。</li>
+        <li>間違えた単語は、間隔が「1日後」に戻り、次の日の最初に出ます。</li>
         <li>卒業した単語も、忘れていないか約2か月に1回だけ確認します。</li>
         <li>1日休んでも、たまった復習を一度に押し付けません。毎日の量の分だけ、古いものから順に出します。</li>
       </ul>
@@ -547,14 +560,14 @@
         <button type="button" class="btn primary" id="btnCopyPrompt">📋 プロンプトをコピー</button>
         <span class="small-muted">コピーできない場合は、上の枠を長押し（右クリック）して「すべて選択」→「コピー」してください。</span>
       </div>
-      <p class="small-muted" style="margin:8px 0 0">単元（または100〜200語のまとまり）ごとに<strong>新しいチャット</strong>に貼ってください（同じ会話で続けると、前の出力をまねたり、まざったりしやすくなります）。AIは意味や例文の訳を、それらしく見えるのにまちがえることがあります。</p>
+      <p class="small-muted" style="margin:8px 0 0">単元（または100〜200語のまとまり）ごとに<strong>新しいチャット</strong>に貼ってください（同じ会話で続けると、前の出力をまねたり、混ざったりしやすくなります）。AIは意味や例文の訳を、それらしく見えるのに間違えることがあります。</p>
     </div>
 
     <div class="panel step off" data-add="words">
       <h2><span class="step-badge">STEP 2</span>AIの出力を貼り付けて取り込む</h2>
       <p class="small-muted" style="margin:0 0 6px">ここでは、STEP 1 で入れた教材名・単元名でまとめます（空のときはAIの答えに書いてある名前）。JSONやCSVを<strong>ファイル</strong>で持っているときは、上の「📂 ファイルを入れる」のほうが簡単です。</p>
       <p class="small-muted" style="margin:0 0 6px">AIが出した <code>```csv</code> や <code>```json</code> のブロックをそのまま貼り付けてOKです（「続けて」で出た2つ目以降のブロックも、まとめて貼れます）（前後に余計な文章があっても自動で取り除きます）。</p>
-      <p class="small-muted" style="margin:0 0 6px">取り込む前に確かめたいときは、<button type="button" class="btn small" id="btnCheckPrompt">🔍 意味・訳を確かめてもらう文をコピー</button> を押して同じAIの会話に送り、直して出てきたJSONをここに貼り付けてください（取り込んだあとだと、まちがった意味も残ってしまいます）。</p>
+      <p class="small-muted" style="margin:0 0 6px">取り込む前に確かめたいときは、<button type="button" class="btn small" id="btnCheckPrompt">🔍 意味・訳を確かめてもらう文をコピー</button> を押して同じAIの会話に送り、直して出てきたJSONをここに貼り付けてください（取り込んだあとだと、間違った意味も残ってしまいます）。</p>
       <textarea id="pasteArea" class="code" placeholder='（CSV）#book=… の行から、または（JSON）{ "format": "dokugaku-eigo-words", ... } をそのまま貼る' spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON貼り付け欄"></textarea>
       <div class="control-group" style="margin-top:8px">
         <button type="button" class="btn" id="btnValidate">🔍 内容をチェック</button>
@@ -618,7 +631,7 @@
   <section class="view guide" id="view-review"><div id="reviewRoot"></div></section>
 
   <section class="view" id="view-records">
-    <div class="control-group" style="margin-bottom:10px"><button type="button" class="btn primary" id="recReviewBtn">📅 週・月のふりかえりテスト</button></div>
+    <div class="control-group" style="margin-bottom:10px"><button type="button" class="btn primary" id="recReviewBtn">📅 週・月の振り返りテスト</button></div>
     <div class="stats-grid" id="recCards"></div>
     <div class="panel">
       <h2>学習の記録（日・週・月）</h2>
@@ -656,7 +669,7 @@
           <select id="wordFilterUnit" aria-label="単元で絞り込み"></select>
           <select id="wordFilterStatus" aria-label="状態で絞り込み">
             <option value="ALL">すべて</option>
-            <option value="WEAK">まちがえが多い順</option>
+            <option value="WEAK">間違えが多い順</option>
             <option value="NEW">未出題</option>
             <option value="LEARN">学習中</option>
             <option value="GRAD">卒業</option>
@@ -687,15 +700,15 @@
       <h2>使い方</h2>
       <ol>
         <li>まずはサンプル（中学の基本語 25語）で「💯 今日の100語」の動きを試してください。使う順番は「🗂 仕分け → 💯 今日の100語」です（タブも左からこの順に並んでいます）。</li>
-        <li><strong>🗂 仕分け</strong>：今までに習った単語の「抜け漏れ」を見つけるチェックです。仕分ける教材・単元を選んで「▶ はじめる」。英語を見て、意味がすぐ浮かんだら「💡 答えを見る」→ 合っていたら「○」。決めた秒数（初めは単語3秒・熟語5秒。⚙で変えられます）以内に答えを見て ○ なら「もう知ってる」、それ以外（× ・わからない・時間オーバー）は「これから覚える」に入ります。1日20分で止まり、次の日は続きから。その日は覚えなくてよいので、同じ語はもう一度出ません。ここで答えたことは、100語や自由練習の記録には入りません。キー：スペース＝答えを見る、→＝○、←＝× ／わからない、Backspace＝ひとつ戻す。</li>
-        <li><strong>💯 今日の100語</strong>：仕分けのあとに毎日回す、1日100語のメニューです。①「👀 流し見」：今日の100語を、英語→（2秒後に）日本語の順で自動で1周見ます（約4〜5分・記録なし。途中でやめても「今日やった日」に数えます）。②「🆕 新出」：まだ覚えていない語を10語ずつ、音読→すぐテスト→間に合わなかった語だけもう一度、全部○になるまで。③「⚡ 既出」：覚えた語を2秒テスト。決めた秒数（初めは単語2秒・熟語4秒）をこえたら、合っていても「もう一回」に回します（△・迷ったも同じ）。既出でまちがえた語は、次の日にまた出ます。新出でクリアした語が100語たまったら「🚪 関門テスト」。合格した語は既出に上がり、まちがえた語は補習して次の関門へ。1日40分で止まり、同じ日なら「▶ 続きから」で再開できます。既出がまだ少ないうちは、そのぶん新出が増えます（画面に出ます）。ここで答えたことは「🔁 自由練習」の記録には入りません。キー：スペース＝答えを見る（音読の画面ではテストへ）、→＝○、←＝×、Backspace＝ひとつ戻す。</li>
+        <li><strong>🗂 仕分け</strong>：今までに習った単語の「抜け漏れ」を見つけるチェックです。仕分ける教材・単元を選んで「▶ 始める」。英語を見て、意味がすぐ浮かんだら「💡 答えを見る」→ 合っていたら「○」。決めた秒数（初めは単語3秒・熟語5秒。⚙で変えられます）以内に答えを見て ○ なら「もう知ってる」、それ以外（× ・分からない・時間オーバー）は「これから覚える」に入ります。1日20分で止まり、次の日は続きから。その日は覚えなくてよいので、同じ語はもう一度出ません。ここで答えたことは、100語や自由練習の記録には入りません。キー：スペース＝答えを見る、→＝○、←＝× ／分からない、Backspace＝ひとつ戻す。</li>
+        <li><strong>💯 今日の100語</strong>：仕分けのあとに毎日回す、1日100語のメニューです。①「👀 流し見」：今日の100語を、英語→（2秒後に）日本語の順で自動で1周見ます（約4〜5分・記録なし。途中でやめても「今日やった日」に数えます）。②「🆕 新出」：まだ覚えていない語を10語ずつ、音読→すぐテスト→間に合わなかった語だけもう一度、全部○になるまで。③「⚡ 既出」：覚えた語を2秒テスト。決めた秒数（初めは単語2秒・熟語4秒）をこえたら、合っていても「もう一回」に回します（△・迷ったも同じ）。既出で間違えた語は、次の日にまた出ます。新出でクリアした語が100語たまったら「🚪 関門テスト」。合格した語は既出に上がり、間違えた語は補習して次の関門へ。1日40分で止まり、同じ日なら「▶ 続きから」で再開できます。既出がまだ少ないうちは、そのぶん新出が増えます（画面に出ます）。ここで答えたことは「🔁 自由練習」の記録には入りません。キー：スペース＝答えを見る（音読の画面ではテストへ）、→＝○、←＝×、Backspace＝ひとつ戻す。</li>
         <li><strong>🔁 自由練習</strong>：前の版の「今日の単語」です（名前だけ変えました。記録はそのまま）。つづりの練習（日 → 英）や、定期テストの前に範囲の単語だけ復習したいときに。「🔄 引き直す」を押すと、今の範囲で今日の分を作り直します（答えた記録は消えません）。範囲を変えたときは自動で作り直します。</li>
         <li>「＋ 取り込む」の「📷 写真から単語を作る」で教材の種類・教材名・単元名を入れ、プロンプトをコピーしてAIに渡します。教科書・単語帳のページの写真を一緒に渡すと、単語データ（JSON）を作ってくれます。</li>
         <li>AIの出力を STEP 2 に貼り付けて「追記」すると取り込まれます。教材は「教材名 → 単元」の2段で整理されます（例：「中3教科書 → Lesson 4」「英検準2級 → 単語 1〜150」）。</li>
         <li>AIには次のようなくせがあります。
           <ul>
-            <li>単語の意味・例文の訳・文法の解説や正解を、もっともらしく見えるのにまちがえることがある。気になるときは、取り込む前に「🔍 確かめてもらう文」を同じAIの会話に送ってください。</li>
-            <li>同じ会話で続けて作ると、前の出力をまねたり、まざったりする。プロンプトは単元ごとに新しいチャットに貼ってください（直してもらう文・確かめてもらう文は、同じ会話に送ります）。</li>
+            <li>単語の意味・例文の訳・文法の解説や正解を、もっともらしく見えるのに間違えることがある。気になるときは、取り込む前に「🔍 確かめてもらう文」を同じAIの会話に送ってください。</li>
+            <li>同じ会話で続けて作ると、前の出力をまねたり、混ざったりする。プロンプトは単元ごとに新しいチャットに貼ってください（直してもらう文・確かめてもらう文は、同じ会話に送ります）。</li>
             <li>選択問題の正解が同じ記号にかたよることがある。かたよっているときは取り込み時に知らせ、「正解の位置を直してもらう文」を出します。</li>
           </ul>
         </li>
@@ -703,26 +716,26 @@
         <li>教材や単元をいくつ追加しても、同じ単語は自動で1語にまとめられ、毎日の単語は1つの流れで回ります。単元がたくさんあっても、毎日の量が増えすぎることはありません。</li>
         <li>「🔁 自由練習」の答え方は2種類です。
           <ul>
-            <li><strong>英 → 日</strong>：英単語を見て意味を思い浮かべ、「答えを見る」で確かめて「○ わかった／△ 迷った／× だめ」を自分で押します。キーボードなら スペース＝答えを見る、→＝○、↓＝△、←＝×。🔊で読み上げ。「😣 苦手だけ」で前回 × や △ の語だけ練習、「▶ 自動めくり」で今日の分を自動でめくって流し見できます（この2つは記録に入りません）。</li>
+            <li><strong>英 → 日</strong>：英単語を見て意味を思い浮かべ、「答えを見る」で確かめて「○ 分かった／△ 迷った／× だめ」を自分で押します。キーボードなら スペース＝答えを見る、→＝○、↓＝△、←＝×。🔊で読み上げ。「😣 苦手だけ」で前回 × や △ の語だけ練習、「▶ 自動めくり」で今日の分を自動でめくって流し見できます（この2つは記録に入りません）。</li>
             <li><strong>日 → 英</strong>：意味を見て、英単語のつづりを入力します（大文字・小文字の違いは気にしません）。</li>
           </ul>
         </li>
-        <li><strong>文法</strong>：「📘 文法」タブで項目を選び、「① 解説 → ② 例文 → ③ 問題 → ④ 精読」と進めます。問題には前に終えた項目の問題が少しまざります。まちがえた問題は、日をあけて「文法の復習」に出てきます。解説は「✏ 自分用に書き換える」で、先生の説明に合わせて書き換えられます。</li>
+        <li><strong>文法</strong>：「📘 文法」タブで項目を選び、「① 解説 → ② 例文 → ③ 問題 → ④ 精読」と進めます。問題には前に終えた項目の問題が少し混ざります。間違えた問題は、日を空けて「文法の復習」に出てきます。解説は「✏ 自分用に書き換える」で、先生の説明に合わせて書き換えられます。</li>
         <li><strong>学ぶ順番</strong>：文法の一覧の上の「学ぶ順番」で、「標準」「英検の級ごと（目安）」「自分のコース」を切り替えられます。「＋ 教科書の順番にする」から、教科書の目次の写真をAIに渡して、教科書と同じ順番のコースを作れます。自分で単元を作って並べることもできます。</li>
         <li><strong>プリントから取り込む</strong>：文法の一覧の「🧾 プリントから取り込む」で、学校のプリントやノートの写真をAIに渡すと、解説・例文・問題・精読のセットを作って取り込めます。プリントをもらうたびに足していけます。取り込んだ項目は自分の学習用です（人に配ったり公開したりしないでください）。</li>
         <li>英文の単語をタップすると意味が出ます。「＋ 単語帳に追加」を押すと、毎日の単語に入ります。</li>
-        <li>押しまちがえたときは、カードの下の「ひとつ前の判定を取り消す」で戻せます。</li>
+        <li>押し間違えたときは、カードの下の「ひとつ前の判定を取り消す」で戻せます。</li>
         <li>1日の区切りは<strong>朝3時</strong>です。夜中の12時を過ぎて勉強しても、前の日の分として数えます。</li>
       </ol>
       <h2 style="margin-top:14px">こんな教材に使えます</h2>
       <ul>
         <li><strong>学校の教科書</strong>：単元（Lesson / Unit）ごとに新出語を取り込む。どの出版社の教科書でも使えます。</li>
-        <li><strong>英検・単語帳</strong>：級やページごとに分けて取り込む。英検は級を「教材」にするとわかりやすいです。</li>
+        <li><strong>英検・単語帳</strong>：級やページごとに分けて取り込む。英検は級を「教材」にすると分かりやすいです。</li>
         <li><strong>先生のプリント・小テスト範囲</strong>：もらうたびに写真をAIに渡して追加。</li>
         <li><strong>大人の学び直し</strong>：中学の基本語から大学入試の基礎レベルまで。</li>
       </ul>
       <h2 style="margin-top:14px">向いていないもの</h2>
-      <p style="margin:0 0 4px; font-size:0.92rem">このアプリは「長文を読むための土台（単語・文法）」をつくる道具です。次のような勉強には向いていません。</p>
+      <p style="margin:0 0 4px; font-size:0.92rem">このアプリは「長文を読むための土台（単語・文法）」を作る道具です。次のような勉強には向いていません。</p>
       <ul>
         <li>リスニング、発音、スピーキング、英検の面接</li>
         <li>英作文、英検のライティング</li>
@@ -730,7 +743,7 @@
       </ul>
       <h2 style="margin-top:14px">取り込みについての注意</h2>
       <ul>
-        <li>AIの出力には誤り（意味のずれ、品詞のまちがい）が混ざることがあります。気づいたら「記録」タブの単語の一覧から直してください。</li>
+        <li>AIの出力には誤り（意味のずれ、品詞の間違い）が混ざることがあります。気づいたら「記録」タブの単語の一覧から直してください。</li>
         <li>このアプリには、教科書や単語帳の単語リスト・本文は入っていません。手持ちの教材を、ご自身の学習のために取り込んで使う道具です。</li>
       </ul>
     </div>
@@ -787,7 +800,7 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.8.0'; // v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.8.1'; // v1.8.1：本物のブラウザで全部の画面を見て直した（文法の「null」、せまい空欄、色のこさ、折り返し、ひらがな）。v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
@@ -1443,11 +1456,11 @@ function buildPlan() {
   const old = (state.plan && state.plan.day === t) ? state.plan : null;
   const first = old ? old.first : {};
   const newCount = old ? old.newCount : 0;
-  const keep = old ? old.queue.filter(id => id in first) : []; // 今日まちがえて、まだ正解していない語
+  const keep = old ? old.queue.filter(id => id in first) : []; // 今日間違えて、まだ正解していない語
   const answered = Object.keys(first).length;
   const queue = [];
   const used = new Set([...keep, ...Object.keys(first)]);
-  const room = () => s.dailyTarget - answered - queue.length; // まちがえ待ちの語は answered に含まれている
+  const room = () => s.dailyTarget - answered - queue.length; // 間違え待ちの語は answered に含まれている
   const push = (w) => { if (room() > 0 && !used.has(w.id)) { queue.push(w.id); used.add(w.id); } };
 
   const due = [], wrong = [], grads = [], fresh = [];
@@ -1742,8 +1755,8 @@ function renderPractice(panel) {
   if (pr.kind === 'weak' && !pr.queue.length) {
     panel.appendChild(h('div', { class: 'empty-state' }, h('div', { class: 'done-emoji' }, '💪'),
       h('div', { class: 'big' }, `苦手 ${pr.total} 語、ぜんぶ ○ にできました！`),
-      h('div', { class: 'small-muted' }, 'この練習は記録に入りません。次の復習の日に、もう一度たしかめます。'),
-      h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn primary', onclick: endPractice }, '自由練習にもどる'))));
+      h('div', { class: 'small-muted' }, 'この練習は記録に入りません。次の復習の日に、もう一度確かめます。'),
+      h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn primary', onclick: endPractice }, '自由練習に戻る'))));
     return;
   }
   const id = pr.queue[0];
@@ -1798,7 +1811,7 @@ function judgeButtons(onNg, onFz, onOk) {
   return h('div', { class: 'judge three' },
     h('button', { type: 'button', class: 'ng', id: 'btnNG', onclick: onNg }, '× だめ'),
     h('button', { type: 'button', class: 'fz', id: 'btnFZ', onclick: onFz }, '△ 迷った'),
-    h('button', { type: 'button', class: 'ok', id: 'btnOK', onclick: onOk }, '○ わかった'));
+    h('button', { type: 'button', class: 'ok', id: 'btnOK', onclick: onOk }, '○ 分かった'));
 }
 
 function cardFoot() {
@@ -1847,7 +1860,7 @@ function renderJ2E(card, w) {
   card.appendChild(input);
   const check = () => {
     const v = normalizeSpell(input.value);
-    if (!v) { toast('つづりを入力してください（わからないときは「わからない」）'); return; }
+    if (!v) { toast('つづりを入力してください（分からないときは「分からない」）'); return; }
     const ok = spellAnswers(w).includes(v);
     const id = w.id;
     answer(ok);
@@ -1860,7 +1873,7 @@ function renderJ2E(card, w) {
   card.appendChild(h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
     h('button', { type: 'button', class: 'btn primary big', id: 'btnCheck', onclick: check }, '答え合わせ'),
     h('button', { type: 'button', class: 'btn', onclick: () => { state.hintShown = true; renderWords(); } }, '💡 ヒント'),
-    h('button', { type: 'button', class: 'btn', onclick: () => { const id = w.id; answer(false); state.spellResult = { id, ok: false, input: '' }; renderWords(); updateBadges(); } }, 'わからない')));
+    h('button', { type: 'button', class: 'btn', onclick: () => { const id = w.id; answer(false); state.spellResult = { id, ok: false, input: '' }; renderWords(); updateBadges(); } }, '分からない')));
   // タッチ端末では勝手にキーボードを出さない
   if (window.matchMedia && window.matchMedia('(hover: hover)').matches) setTimeout(() => input.focus(), 0);
 }
@@ -1964,7 +1977,7 @@ function renderHome() {
   $('homeGrad').textContent = `${c.grad} 語`;
   $('homeTotal').textContent = `${c.total} 語`;
   $('homeGrammar').textContent = `${GRAMMAR.filter(g => (state.grammar.items[g.id] || {}).done).length} / ${GRAMMAR.length}`;
-  $('homeStart').textContent = r ? '▶ 今日の100語をはじめる' : '▶ 今日の100語を見る';
+  $('homeStart').textContent = r ? '▶ 今日の100語を始める' : '▶ 今日の100語を見る';
   $('setStartView').value = state.settings.startView;
   renderTodayMenu();
   updateTimerPill();
@@ -2317,7 +2330,7 @@ const DupCheck = (() => {
     for (const x of list) {
       if (x.book !== p.book) continue;
       if (x.unit === p.unit && x.title === p.title) return null; // 完全に同じ題名は、今までどおり上書き（重複にはならない）
-      if (key(x.title) === t && key(x.unit) === u) { best = { other: x, why: '題名・単元名の書き方だけちがう' }; continue; }
+      if (key(x.title) === t && key(x.unit) === u) { best = { other: x, why: '題名・単元名の書き方だけ違う' }; continue; }
       if (!best && e.length >= 20) {
         const sc = similarity(e, key(x.en));
         if (sc >= 0.9) best = { other: x, why: `英文がほぼ同じ（${Math.round(sc * 100)}%）` };
@@ -2331,7 +2344,7 @@ const DupCheck = (() => {
     let best = null;
     for (const x of list) {
       if (x.title === g.title) return null; // 完全に同じ項目名は、今までどおり上書き
-      if (key(x.title) === t) { best = { other: x, why: '項目名の書き方だけちがう' }; continue; }
+      if (key(x.title) === t) { best = { other: x, why: '項目名の書き方だけ違う' }; continue; }
       if (!best && e.length >= 20) {
         const sc = similarity(e, key(x.explain));
         if (sc >= 0.85) best = { other: x, why: `解説がほぼ同じ（${Math.round(sc * 100)}%）` };
@@ -2346,7 +2359,7 @@ const DupCheck = (() => {
   function ask(out, opt) {
     const stale = opt.stale || (() => false);
     clear(out);
-    const note = h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 記号・空白・全角半角などを消して、機械的に似ているかを比べています。別のものなのに似ているだけのものがまざることもあります。何も消さないので、迷ったら取り込んでも大丈夫です。');
+    const note = h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 記号・空白・全角半角などを消して、機械的に似ているかを比べています。別のものなのに似ているだけのものが混ざることもあります。何も消さないので、迷ったら取り込んでも大丈夫です。');
     const cancel = (msg) => { clear(out); toast(msg || '取り込みませんでした'); if (opt.onCancel) opt.onCancel(); };
     const showList = () => {
       clear(out);
@@ -2411,7 +2424,7 @@ function planWordDups(valid) {
     const ex = byKey.get(wordKey(w.word));
     if (!ex) {
       const lw = byLoose.get(DupCheck.wordKey(w.word));
-      if (lw) near.push({ type: 'word', i, other: lw, kind: '単語', why: '見出しの書き方だけちがう（〜・記号・空白など）',
+      if (lw) near.push({ type: 'word', i, other: lw, kind: '単語', why: '見出しの書き方だけ違う（〜・記号・空白など）',
         newText: `${w.word}　${mText(w.meanings)}`, oldText: `${lw.word}　${mText(lw.meanings)}`, keepLabel: '別の語として取り込む（チェックしないと今ある語にまとめます）' });
       else fresh++;
       return;
@@ -2423,7 +2436,7 @@ function planWordDups(valid) {
       if (have.includes(m.ja.normalize('NFKC'))) return;
       if (ex.meanings.length >= LIMITS.meanings) return; // どうせ足されない
       const k = loose.indexOf(DupCheck.meaningKey(m.ja));
-      if (k >= 0 && loose[k]) near.push({ type: 'meaning', i, j, other: ex, kind: '意味', why: '意味の書き方だけちがう',
+      if (k >= 0 && loose[k]) near.push({ type: 'meaning', i, j, other: ex, kind: '意味', why: '意味の書き方だけ違う',
         newText: `${w.word}：${m.ja}`, oldText: `${ex.word}：${ex.meanings[k].ja}`, keepLabel: '別の意味として足す' });
       else realNew++;
     });
@@ -2448,7 +2461,7 @@ function mergeWordsChecked(valid, out, stale, done) {
   const plan = planWordDups(valid);
   if (!plan.near.length) { done(applyImport(valid, 'merge'), valid); return; }
   const summary = `取り込もうとした ${valid.length}語のうち、新しい語（または新しい意味がある語）が ${plan.fresh}語`
-    + (plan.same ? `、今あるものとまったく同じ語が ${plan.same}語（1語にまとめます）` : '') + `、書き方だけちがうらしいものが ${plan.near.length}件でした。`;
+    + (plan.same ? `、今あるものとまったく同じ語が ${plan.same}語（1語にまとめます）` : '') + `、書き方だけ違うらしいものが ${plan.near.length}件でした。`;
   DupCheck.ask(out, { summary, clean: plan.fresh, near: plan.near, stale, onCommit: (picked) => {
     const list = applyWordChoices(valid, plan.near, picked);
     done(applyImport(list, 'merge'), list);
@@ -2817,7 +2830,7 @@ ${row(ex2)}
 - no：教材に載っている単語の番号。番号が無ければ空にする。
 - word：見出し語（動詞は原形、名詞は単数形）。熟語は "look for ~" のようにそのまま書き、「〜」は半角の ~ にする。
 - pos：最初の意味の品詞を1文字で。名（名詞） 動（動詞） 形（形容詞） 副（副詞） 前（前置詞） 接（接続詞） 代（代名詞） 助（助動詞） 冠（冠詞） 間（間投詞） 熟（熟語）
-- ja：意味。1語につき最大3つ、よく使う順に「／」（全角）で区切る。教材に載っている意味を優先する。同じ品詞の近い意味は「、」でつないで1つにする。品詞が pos とちがう意味は「形:軽い」のように頭に品詞1文字と「:」を付ける。1つの意味は15字以内。
+- ja：意味。1語につき最大3つ、よく使う順に「／」（全角）で区切る。教材に載っている意味を優先する。同じ品詞の近い意味は「、」でつないで1つにする。品詞が pos と違う意味は「形:軽い」のように頭に品詞1文字と「:」を付ける。1つの意味は15字以内。
 - unit：単元が変わった行にだけ、その単元名（例：Lesson 4）を書く。同じ単元が続くあいだは空にする。${withPhon ? `
 - phonetic：教材に載っている発音記号を [ ] ごとそのまま写す。載っていなければ空にする。` : ''}${withEx ? `
 - example：その単語を使った短い英文（10語程度まで）をあなたが新しく作る。教材の英文はそのまま写さない。中学生が習う範囲の語と文法で書く。
@@ -4535,11 +4548,11 @@ ${list}`;
 
 function renderCoursePage(root) {
   root.appendChild(h('div', { class: 'controls', style: 'margin-bottom:10px' },
-    h('button', { type: 'button', class: 'btn small', onclick: () => { state.gView.page = null; renderGrammar(); } }, '← 文法の一覧へもどる')));
+    h('button', { type: 'button', class: 'btn small', onclick: () => { state.gView.page = null; renderGrammar(); } }, '← 文法の一覧へ戻る')));
   if (state.gView.editCourse) { renderCourseEditor(root); return; }
   root.appendChild(h('div', { class: 'panel' },
     h('h2', null, '📚 学ぶ順番（コース）'),
-    h('p', { style: 'margin:0', class: 'small-muted' }, '使っている教科書によって、文法を習う順番はちがいます。教科書の目次に合わせたコースを作ると、文法の一覧が「Lesson 1 → Lesson 2 …」の順に並び、「次は」のおすすめもその順になります。いつでも「標準」や「英検の級ごと」に切り替えられます。')));
+    h('p', { style: 'margin:0', class: 'small-muted' }, '使っている教科書によって、文法を習う順番は違います。教科書の目次に合わせたコースを作ると、文法の一覧が「Lesson 1 → Lesson 2 …」の順に並び、「次は」のおすすめもその順になります。いつでも「標準」や「英検の級ごと」に切り替えられます。')));
 
   // 自分のコース一覧
   const mine = state.grammar.courses || [];
@@ -4617,7 +4630,7 @@ function renderCourseEditor(root) {
   nameIn.addEventListener('input', () => { c.name = nameIn.value; });
   panel.append(h('h2', null, '✏ コースの編集'),
     h('div', { class: 'form-row' }, h('label', null, 'コースの名前', nameIn)),
-    h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '単元の名前を直したり、▲▼で順番を入れかえたりできます。項目の × で外し、「＋ 項目を追加」で足します。'));
+    h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '単元の名前を直したり、▲▼で順番を入れ替えたりできます。項目の × で外し、「＋ 項目を追加」で足します。'));
   const used = new Set(c.units.flatMap(u => u.items));
   c.units.forEach((u, ui) => {
     const uname = h('input', { type: 'text', class: 'text', value: u.name, maxlength: '40', 'aria-label': '単元名', style: 'width:12em; max-width:100%' });
@@ -4974,14 +4987,14 @@ function renderTodayMenu() {
     btn);
   let gSub, gBtn = null;
   if (gt.reviewLeft) {
-    gSub = `まずは前にまちがえた問題の復習 ${gt.reviewLeft} 問`;
+    gSub = `まずは前に間違えた問題の復習 ${gt.reviewLeft} 問`;
     gBtn = h('button', { type: 'button', class: 'btn primary', id: 'todayGReview', onclick: () => { setView('grammar'); startSession('review', null, gt.due.slice(0, gt.reviewLeft)); } }, '復習する');
   } else if (gt.checkLeft) {
     gSub = `前に終えた項目の定着確認（${gt.checkLeft}項目・${gt.checkLeft * CHECK_Q}問）`;
     gBtn = h('button', { type: 'button', class: 'btn primary', id: 'todayGCheck', onclick: () => { setView('grammar'); startCheck(); } }, '確認する');
   } else if (gt.step) {
     gSub = gt.step.label;
-    gBtn = h('button', { type: 'button', class: 'btn primary', id: 'todayGStep', onclick: () => { setView('grammar'); openItem(gt.step.g.id, gt.step.tab); } }, 'はじめる');
+    gBtn = h('button', { type: 'button', class: 'btn primary', id: 'todayGStep', onclick: () => { setView('grammar'); openItem(gt.step.g.id, gt.step.tab); } }, '始める');
   } else if (gt.rec) {
     gSub = `今日の分は終わりました。続けるなら「${gt.rec.title}」へ`;
     gBtn = h('button', { type: 'button', class: 'btn small', onclick: () => { setView('grammar'); openItem(gt.rec.id, (state.grammar.items[gt.rec.id] || {}).read ? 'practice' : 'explain'); } }, '続ける');
@@ -4993,12 +5006,12 @@ function renderTodayMenu() {
     h('div', { class: 'progress-bg', style: 'margin:4px 0 10px' }, h('div', { class: 'progress-fill', style: `width:${Math.min(100, Math.round(min / TODAY_GOAL_MIN * 100))}%` })),
     (() => { if (!di || !di.pr.all) return '';
       const sub = di.done ? '今日の分は終わりました' : di.st.step === 'skim' ? `まず流し見から（新出 ${di.pr.newAll}語＋既出 ${di.pr.oldAll}語）` : `${di.pr.done} / ${di.pr.all} 語（続きから）`;
-      return row('💯', '今日の100語', sub, di.done, di.done ? null : h('button', { type: 'button', class: 'btn primary', id: 'todayDeck', onclick: () => setView('deck') }, di.pr.done ? '続ける' : 'はじめる')); })(),
+      return row('💯', '今日の100語', sub, di.done, di.done ? null : h('button', { type: 'button', class: 'btn primary', id: 'todayDeck', onclick: () => setView('deck') }, di.pr.done ? '続ける' : '始める')); })(),
     row('📘', '文法（約5分）', gSub, gt.done, gBtn),
     state.words.length ? row('🔁', '自由練習（必要なときに）', wordsDone ? '今日の分は終わりました' : `つづり練習・テスト前の復習に。残り ${remain} 語（やらなくてもOK）`, wordsDone,
-      wordsDone ? null : h('button', { type: 'button', class: 'btn small', id: 'todayWords', onclick: () => setView('words') }, 'ひらく')) : '',
+      wordsDone ? null : h('button', { type: 'button', class: 'btn small', id: 'todayWords', onclick: () => setView('words') }, '開く')) : '',
     allDone ? h('p', { class: 'small-muted', style: 'margin:8px 0 0' }, '毎日少しずつが、いちばん記憶に残ります。物足りない日は、続けて進めてもかまいません。') : '',
-    h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn small', id: 'todayReviewPage', onclick: () => setView('review') }, '📅 週・月のふりかえりテスト')));
+    h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn small', id: 'todayReviewPage', onclick: () => setView('review') }, '📅 週・月の振り返りテスト')));
 }
 
 // =========================================================================
@@ -5021,7 +5034,7 @@ const fillShown = (t) => t.replace(/\[\[[\s\S]*?\]\]/g, '（　　）');
 function qDescribe(q) {
   if (q[0] === 'Q') return { question: `${q[1]}\n選択肢：${q[2].map((c, i) => `${i + 1}. ${c}`).join('　')}`, correct: q[2][q[3]], expl: q[4] || '' };
   if (q[0] === 'F') return { question: `空欄に入る英語を答える問題：${fillShown(q[1])}\n（訳：${q[2]}）`, correct: [...q[1].matchAll(/\[\[([\s\S]*?)\]\]/g)].map(m => m[1].split('|').join(' / ')).join('、'), expl: q[3] ? `ヒント：${q[3]}` : '' };
-  if (q[0] === 'O') return { question: `語句を並べかえて英文を作る問題（訳：${q[2]}）`, correct: q[1], expl: '' };
+  if (q[0] === 'O') return { question: `語句を並べ替えて英文を作る問題（訳：${q[2]}）`, correct: q[1], expl: '' };
   const ch = parseChunks(q[1]);
   return { question: `英文のかたまりの役割（S・V・O・C・M）を答える問題：${ch.map(c => c.t).join(' / ')}`, correct: ch.map(c => `${c.t}＝${c.r}`).join('、') + (q[3] ? `（${q[3]}）` : ''), expl: '' };
 }
@@ -5199,17 +5212,17 @@ function renderReview() {
   for (const [k, label] of PERIODS) bar.appendChild(h('button', { type: 'button', class: 'mode-btn' + (rv.period === k ? ' active' : ''), 'data-period': k, onclick: () => { rv.period = k; renderReview(); } }, label));
   const fmt = (d) => dayKey(d).slice(5).replace('-', '/');
   root.append(h('div', { class: 'panel' },
-    h('h2', null, '📅 ふりかえりテスト'),
-    h('p', { class: 'small-muted', style: 'margin:0' }, '1週間・1か月のあいだにまちがえた単語と文法の問題を、まとめてもう一度解きます。テスト前や週末のふりかえりに使ってください。'),
+    h('h2', null, '📅 振り返りテスト'),
+    h('p', { class: 'small-muted', style: 'margin:0' }, '1週間・1か月のあいだに間違えた単語と文法の問題を、まとめてもう一度解きます。テスト前や週末の振り返りに使ってください。'),
     bar,
     h('div', { class: 'small-muted' }, `${fmt(sm.days[0])} 〜 ${fmt(sm.days[sm.days.length - 1])}`),
     h('div', { class: 'stats-grid', style: 'margin:8px 0' },
       statCard('学習した日', `${sm.active} 日`), statCard('学習時間', `${sm.min} 分`),
       statCard('単語の回答', `${sm.a} 回`), statCard('単語の正答率', sm.n ? `${Math.round(sm.c / sm.n * 100)}%` : '-')),
     h('div', { class: 'control-group' },
-      h('button', { type: 'button', class: 'btn primary', id: 'rvWords', disabled: !sm.ww.length, onclick: () => { rv.wt = { ids: shuffle(sm.ww).slice(0, 50), idx: 0, shown: false, wrong: [], ok: 0 }; renderReview(); window.scrollTo(0, 0); } }, `🔁 まちがえた単語（${sm.ww.length}語）`),
-      h('button', { type: 'button', class: 'btn primary', id: 'rvGrammar', disabled: !sm.gw.length, onclick: () => { setView('grammar'); startSession('test', null, shuffle(sm.gw).slice(0, 30)); } }, `📘 まちがえた文法の問題（${sm.gw.length}問）`)),
-    (!sm.ww.length && !sm.gw.length) ? h('p', { class: 'small-muted', style: 'margin:8px 0 0' }, 'この期間にまちがえた単語・問題はありません（v0.8.0 から記録しています）。') : null));
+      h('button', { type: 'button', class: 'btn primary', id: 'rvWords', disabled: !sm.ww.length, onclick: () => { rv.wt = { ids: shuffle(sm.ww).slice(0, 50), idx: 0, shown: false, wrong: [], ok: 0 }; renderReview(); window.scrollTo(0, 0); } }, `🔁 間違えた単語（${sm.ww.length}語）`),
+      h('button', { type: 'button', class: 'btn primary', id: 'rvGrammar', disabled: !sm.gw.length, onclick: () => { setView('grammar'); startSession('test', null, shuffle(sm.gw).slice(0, 30)); } }, `📘 間違えた文法の問題（${sm.gw.length}問）`)),
+    (!sm.ww.length && !sm.gw.length) ? h('p', { class: 'small-muted', style: 'margin:8px 0 0' }, 'この期間に間違えた単語・問題はありません（v0.8.0 から記録しています）。') : null));
 }
 function statCard(label, val) { return h('div', { class: 'stat-card' }, h('div', { class: 'stat-label' }, label), h('div', { class: 'stat-val' }, val)); }
 
@@ -5217,16 +5230,16 @@ function renderWordTest(root) {
   const rv = state.rv, wt = rv.wt;
   const panel = h('div', { class: 'panel' });
   root.appendChild(panel);
-  panel.appendChild(h('div', { class: 'controls', style: 'margin-bottom:8px' }, h('strong', null, '🔁 まちがえた単語のテスト'),
+  panel.appendChild(h('div', { class: 'controls', style: 'margin-bottom:8px' }, h('strong', null, '🔁 間違えた単語のテスト'),
     h('button', { type: 'button', class: 'btn small', onclick: () => { rv.wt = null; renderReview(); } }, '終わる')));
   if (wt.idx >= wt.ids.length) {
     panel.append(h('div', { class: 'empty-state' },
       h('div', { class: 'done-emoji' }, wt.wrong.length ? '💪' : '🎉'),
-      h('div', { class: 'big' }, `${wt.ids.length} 語中 ${wt.ok} 語おぼえていました`),
-      wt.wrong.length ? h('div', null, 'わからなかった単語は、明日の「🔁 自由練習」にもう一度出ます。') : h('div', null, 'ばっちりです！'),
+      h('div', { class: 'big' }, `${wt.ids.length} 語中 ${wt.ok} 語覚えていました`),
+      wt.wrong.length ? h('div', null, '分からなかった単語は、明日の「🔁 自由練習」にもう一度出ます。') : h('div', null, 'ばっちりです！'),
       h('div', { class: 'control-group' },
-        wt.wrong.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => { rv.wt = { ids: shuffle(wt.wrong), idx: 0, shown: false, wrong: [], ok: 0 }; renderReview(); } }, `わからなかった ${wt.wrong.length} 語をもう一度`) : null,
-        h('button', { type: 'button', class: 'btn', onclick: () => { rv.wt = null; renderReview(); } }, 'もどる'))));
+        wt.wrong.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => { rv.wt = { ids: shuffle(wt.wrong), idx: 0, shown: false, wrong: [], ok: 0 }; renderReview(); } }, `分からなかった ${wt.wrong.length} 語をもう一度`) : null,
+        h('button', { type: 'button', class: 'btn', onclick: () => { rv.wt = null; renderReview(); } }, '戻る'))));
     return;
   }
   const w = wordById(wt.ids[wt.idx]);
@@ -5249,8 +5262,8 @@ function renderWordTest(root) {
     wt.idx += 1; wt.shown = false; renderReview();
   };
   panel.appendChild(h('div', { class: 'control-group', style: 'justify-content:center' },
-    h('button', { type: 'button', class: 'btn big danger-outline', id: 'rvNg', onclick: () => next(false) }, '✕ わからなかった'),
-    h('button', { type: 'button', class: 'btn big primary', id: 'rvOk', onclick: () => next(true) }, '○ わかった')));
+    h('button', { type: 'button', class: 'btn big danger-outline', id: 'rvNg', onclick: () => next(false) }, '✕ 分からなかった'),
+    h('button', { type: 'button', class: 'btn big primary', id: 'rvOk', onclick: () => next(true) }, '○ 分かった')));
 }
 
 // =========================================================================
@@ -5567,7 +5580,7 @@ function renderPackPanel() {
     const plan = planPack(raw, b, u);
     if (!plan || !plan.near.length) { show(importPack(raw, b, u, k)); return; }
     const pasted = paste.value;
-    const summary = `新しいもの ${plan.clean}件` + (plan.same ? `、今あるものと同じ名前のもの ${plan.same}件（今までどおり1つにまとめる／上書きします）` : '') + `、書き方だけちがうらしいもの ${plan.near.length}件でした。`;
+    const summary = `新しいもの ${plan.clean}件` + (plan.same ? `、今あるものと同じ名前のもの ${plan.same}件（今までどおり1つにまとめる／上書きします）` : '') + `、書き方だけ違うらしいもの ${plan.near.length}件でした。`;
     DupCheck.ask(result, { summary, clean: plan.clean, near: plan.near,
       stale: () => { if (fromFile || paste.value === pasted) return false; toast('貼り付け欄が変わったので、もう一度「パックを取り込む」を押してください'); return true; },
       onCommit: (picked) => show(importPack(raw, b, u, k, packChoices(plan, picked))) });
@@ -5594,7 +5607,7 @@ function renderPackPanel() {
     h('div', { class: 'form-row' }, h('label', null, '教材の種類', kindSel), h('label', null, '教材名', bookIn), h('label', null, '単元名', unitIn)),
     promptTa,
     h('div', { class: 'control-group', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn primary', onclick: () => copyText(promptTa.value, '📋 コピーしました。AIに単元の写真と一緒に渡してください', promptTa) }, '📋 プロンプトをコピー')),
-    h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '単元ごとに新しいチャットに貼ってください（同じ会話で続けると、前の単元の出力をまねたり、まざったりしやすくなります）。AIは意味・訳・正解をそれらしくまちがえることや、正解を同じ記号にかたよらせることがあります。'),
+    h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '単元ごとに新しいチャットに貼ってください（同じ会話で続けると、前の単元の出力をまねたり、混ざったりしやすくなります）。AIは意味・訳・正解をそれらしく間違えることや、正解を同じ記号にかたよらせることがあります。'),
     h('h3', { class: 'pk-h' }, '② AIの出力を貼り付けて取り込む'),
     h('p', { class: 'small-muted', style: 'margin:0 0 6px' }, '上の「教材名」「単元名」に入れた名前でまとめます（AIの答えに書いてある名前は使いません）。'),
     h('div', { class: 'control-group', style: 'margin:0 0 6px' }, checkButton()),
@@ -5784,7 +5797,7 @@ function renderBatchPreview(plan) {
     if (it.noBook) notes.push('教材名が書いてないので「自分の教材」に入ります');
     if (it.sameUnits) notes.push(it.sameUnits === it.units.length ? 'もう入っている単元（同じ語はまとめ、記録は残ります）' : `${it.sameUnits}単元はもう入っています（同じ語はまとめ、記録は残ります）`);
     if (it.errors.length) notes.push(`形がおかしい単語 ${it.errors.length}語は飛ばします`);
-    if (it.near) notes.push(`書き方だけちがう語 ${it.near}語は、今ある語にまとめます（例：look for と look for ~）`);
+    if (it.near) notes.push(`書き方だけ違う語 ${it.near}語は、今ある語にまとめます（例：look for と look for ~）`);
     const what = [];
     if (it.valid.length) what.push(`単語 ${it.valid.length}語（新しい語 ${it.fresh}・もう入っている語 ${it.already}）`);
     if (it.grammar) what.push(`文法 ${it.grammar}項目`);
@@ -5821,7 +5834,7 @@ function renderBatchResult(res, plan) {
   const rows = res.map(r => h('tr', null, h('td', null, r.name),
     h('td', { class: 'num' }, r.added), h('td', { class: 'num' }, r.changed), h('td', { class: 'num' }, r.same),
     h('td', null, [r.gAdded || r.gUpdated ? `文法 ${r.gAdded}${r.gUpdated ? `（上書き ${r.gUpdated}）` : ''}` : '', r.passages ? `本文 ${r.passages}` : ''].filter(Boolean).join('、') || '—'),
-    h('td', null, [r.errs.length ? `形がおかしいもの ${r.errs.length}` : '', r.nearW ? `書き方だけちがう語 ${r.nearW}（今ある語にまとめた）` : '', r.nearGP ? `似た文法・本文 ${r.nearGP}（入れなかった）` : ''].filter(Boolean).join('／') || '—')));
+    h('td', null, [r.errs.length ? `形がおかしいもの ${r.errs.length}` : '', r.nearW ? `書き方だけ違う語 ${r.nearW}（今ある語にまとめた）` : '', r.nearGP ? `似た文法・本文 ${r.nearGP}（入れなかった）` : ''].filter(Boolean).join('／') || '—')));
   const first = res.find(r => r.firstUnit && r.added);
   const allErrs = res.flatMap(r => r.errs.map(e => `${r.name}：${e}`));
   out.append(...[
@@ -5829,12 +5842,12 @@ function renderBatchResult(res, plan) {
       h('div', null, `新しく入った語 ${sum('added')}語・更新した語 ${sum('changed')}語（単元や意味を足した）・もう同じ内容で入っていた語 ${sum('same')}語`
         + (sum('gAdded') + sum('gUpdated') ? `・文法 ${sum('gAdded') + sum('gUpdated')}項目` : '') + (sum('passages') ? `・本文 ${sum('passages')}件` : '') + '。'),
       plan.bad ? h('div', null, `取り込めなかったファイル ${plan.bad}つは、そのままにしてあります。`) : null,
-      h('div', { class: 'small-muted' }, 'まちがえて入れたときは、すぐなら下の「↩ 直前の状態に戻す」で単語を元に戻せます。'),
+      h('div', { class: 'small-muted' }, '間違えて入れたときは、すぐなら下の「↩ 直前の状態に戻す」で単語を元に戻せます。'),
       first ? h('div', { class: 'alert-actions' }, h('button', { type: 'button', class: 'btn small primary', onclick: () => { setRange(rangeValue(first.firstUnit.book)); setView('words'); } }, `「${first.firstUnit.book}」の単語を今日から覚える`)) : null),
     h('div', { class: 'table-wrap' }, h('table', { class: 'batch-table' },
       h('thead', null, h('tr', null, h('th', null, 'ファイル'), h('th', { class: 'num' }, '新しく入った語'), h('th', { class: 'num' }, '更新した語'), h('th', { class: 'num' }, '同じだった語'), h('th', null, '文法・本文'), h('th', null, '飛ばしたもの'))),
       h('tbody', null, rows))),
-    allErrs.length ? h('details', { style: 'margin-top:6px' }, h('summary', null, `飛ばしたもののくわしい内容（${allErrs.length}件）`), h('ul', null, allErrs.slice(0, 50).map(e => h('li', null, e)))) : null].filter(Boolean));
+    allErrs.length ? h('details', { style: 'margin-top:6px' }, h('summary', null, `飛ばしたものの詳しい内容（${allErrs.length}件）`), h('ul', null, allErrs.slice(0, 50).map(e => h('li', null, e)))) : null].filter(Boolean));
 }
 function bindBatchImport() {
   const input = $('fileMulti'), drop = $('fileDrop');
@@ -6208,7 +6221,7 @@ function renderGrammarList(root) {
       rec ? h('button', { type: 'button', class: due.length ? 'btn' : 'btn primary', onclick: () => openItem(rec.id) }, `▶ 次は「${rec.title}」`) : h('span', { class: 'tag grad' }, '🎉 全項目を終えました'),
       h('button', { type: 'button', class: 'btn', id: 'btnUserGrammar', onclick: () => { state.gView.page = 'mygrammar'; renderGrammar(); window.scrollTo(0, 0); } }, '🧾 プリントから取り込む'),
       h('button', { type: 'button', class: 'btn', id: 'btnSeidokuPage', onclick: () => { state.gView.page = 'seidoku'; renderGrammar(); window.scrollTo(0, 0); } }, '❓ 精読ってなに？')),
-    due.length ? h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '前にまちがえた問題を、日をあけてもう一度出します（単語と同じ 1・3・7・14・30日の間隔）。') : null));
+    due.length ? h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '前に間違えた問題を、日を空けてもう一度出します（単語と同じ 1・3・7・14・30日の間隔）。') : null));
   renderCourseUnits(root, rec);
   const userN = GRAMMAR.length - BUILTIN_GRAMMAR_N;
   root.appendChild(h('p', { class: 'small-muted' }, `「はじめの一歩」から大学入試の基礎まで、${BUILTIN_GRAMMAR_N} 項目が入っています（解説・例文・問題はすべてこのアプリのオリジナル）。${userN ? `ほかに、自分で取り込んだ項目が ${userN} 個あります。` : ''}`));
@@ -6274,7 +6287,7 @@ function renderGrammarItem(root, g) {
     panel.appendChild(aiAskBox(g, null));
     panel.appendChild(nextTab('examples', '② 例文へ →'));
   } else if (tab === 'examples') {
-    panel.appendChild(h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '声に出して読んでみましょう。わからない単語はタップすると意味が出ます。'));
+    panel.appendChild(h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '声に出して読んでみましょう。分からない単語はタップすると意味が出ます。'));
     g.examples.forEach(([en, ja], i) => {
       const jaEl = h('div', { class: 'ja' }, ja);
       panel.appendChild(h('div', { class: 'example', style: 'max-width:none; margin-bottom:8px' }, h('div', { class: 'en' }, `${i + 1}. `, enText(en)), jaEl));
@@ -6288,12 +6301,12 @@ function renderGrammarItem(root, g) {
       .flatMap(x => x.questions.map((q, i) => ({ q, id: qId(x, i) })).filter(y => y.q[0] !== 'P'));
     const mix = shuffle(others).slice(0, G_INTERLEAVE);
     const gs = state.grammar.items[g.id] || {};
-    panel.append(
-      h('p', { style: 'margin:0 0 6px' }, `この項目の問題 ${own.length} 問${mix.length ? `に、前に終えた項目の問題を ${mix.length} 問まぜて出します。` : 'を出します。'}`),
-      mix.length ? h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, 'いろいろな文法がまざった中で「この文にはどの文法が使われているか」を見分ける練習になります（交互学習）。') : null,
+    panel.append(...[
+      h('p', { style: 'margin:0 0 6px' }, `この項目の問題 ${own.length} 問${mix.length ? `に、前に終えた項目の問題を ${mix.length} 問混ぜて出します。` : 'を出します。'}`),
+      mix.length ? h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, 'いろいろな文法が混ざった中で「この文にはどの文法が使われているか」を見分ける練習になります（交互学習）。') : null,
       gs.done ? h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, `前回 ${gs.last}% ／ 最高 ${gs.best}%`) : null,
       gs.done ? explainFold(g, '📖 解説と例文をもう一度見る', true) : null,
-      h('button', { type: 'button', class: 'btn primary big', id: 'btnStartPractice', onclick: () => startSession('practice', g.id, shuffle(own.map(x => x.id)).concat(mix.map(x => x.id))) }, '▶ 問題をはじめる'));
+      h('button', { type: 'button', class: 'btn primary big', id: 'btnStartPractice', onclick: () => startSession('practice', g.id, shuffle(own.map(x => x.id)).concat(mix.map(x => x.id))) }, '▶ 問題を始める')].filter(Boolean));
   } else if (tab === 'parse') {
     const s = state.gView.session;
     if (s && s.kind === 'parse' && s.item === g.id) { renderSession(panel); return; }
@@ -6302,7 +6315,7 @@ function renderGrammarItem(root, g) {
       h('p', { style: 'margin:0 0 6px' }, `文をかたまりに区切ってあります。それぞれのかたまりが S（主語）・V（動詞）・O（目的語）・C（補語）・M（修飾語）のどれかを選んでください。（${ps.length}問）`),
       h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, 'コツ：まず V（動詞）を見つけます。その前が S、後ろに O や C が来ます。場所・時・様子を付け足しているだけのかたまりは M です。'),
       h('div', { class: 'control-group' },
-        ps.length ? h('button', { type: 'button', class: 'btn primary big', id: 'btnStartParse', onclick: () => startSession('parse', g.id, ps.map(x => x.id)) }, '▶ 精読をはじめる') : null,
+        ps.length ? h('button', { type: 'button', class: 'btn primary big', id: 'btnStartParse', onclick: () => startSession('parse', g.id, ps.map(x => x.id)) }, '▶ 精読を始める') : null,
         h('button', { type: 'button', class: 'btn', onclick: () => { state.gView.page = 'seidoku'; renderGrammar(); window.scrollTo(0, 0); } }, '❓ 精読ってなに？')));
   }
 }
@@ -6372,7 +6385,7 @@ function gSentence(item) {
   return T ? (T.isEnglish(en) ? T.englishOf(en) : '') : (/[A-Za-z]{2,}/.test(en) ? en : '');
 }
 function resultBlock(root, ok, extra) {
-  root.appendChild(h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 正解！' : '❌ おしい！', extra ? h('div', { style: 'font-weight:400; margin-top:4px' }, extra) : null));
+  root.appendChild(h('div', { class: 'result-banner ' + (ok ? 'ok' : 'ng') }, ok ? '⭕ 正解！' : '❌ 惜しい！', extra ? h('div', { style: 'font-weight:400; margin-top:4px' }, extra) : null));
   const btn = h('button', { type: 'button', class: 'btn primary big', id: 'btnGNext', onclick: sessionNext }, '次へ（Enter）');
   const ss0 = state.gView.session, it0 = ss0 ? qById(ss0.ids[ss0.idx]) : null, sent = gSentence(it0);
   if (sent) autoSay('g:' + ss0.ids[ss0.idx] + ':' + ss0.idx + ':' + ss0.correct + ':' + (ss0.results || []).length, sent); // v1.7.0
@@ -6412,7 +6425,7 @@ function renderFillQ(root, item, s) {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) body.appendChild(s.answered ? enText(text.slice(last, m.index)) : document.createTextNode(text.slice(last, m.index)));
     const answers = m[1].split('|').map(x => x.trim());
-    const inp = h('input', { type: 'text', class: 'fill-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'en', style: `width:${Math.max(4, answers[0].length + 2)}ch`, 'aria-label': '空欄' });
+    const inp = h('input', { type: 'text', class: 'fill-input', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'en', style: `width:calc(${Math.max(4, ...answers.map(a => a.length + 1))}ch + 30px)`, 'aria-label': '空欄' });
     inp.dataset.answers = JSON.stringify(answers);
     if (s.work && s.work[inputs.length] !== undefined) inp.value = s.work[inputs.length];
     inputs.push(inp);
@@ -6829,22 +6842,22 @@ function renderSortCard(root, s) {
     const bar = h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` }));
     card.appendChild(bar);
     card.appendChild(h('div', { class: 'judge' },
-      h('button', { type: 'button', class: 'ng', id: 'sortDK', onclick: () => sortAnswer(false) }, '？ わからない'),
+      h('button', { type: 'button', class: 'ng', id: 'sortDK', onclick: () => sortAnswer(false) }, '？ 分からない'),
       h('button', { type: 'button', class: 'ok sort-open', id: 'sortOpen', onclick: sortReveal }, '💡 答えを見る')));
-    card.appendChild(h('div', { class: 'key-hint' }, `意味がすぐ浮かんだら「答えを見る」。${lim}秒のバーは目安です。キー：スペース＝答えを見る　← ＝ わからない　Backspace＝ひとつ戻す`));
+    card.appendChild(h('div', { class: 'key-hint' }, `意味がすぐ浮かんだら「答えを見る」。${lim}秒のバーは目安です。キー：スペース＝答えを見る　← ＝ 分からない　Backspace＝ひとつ戻す`));
   } else {
     const over = s.ms > lim * 1000;
     card.appendChild(meaningList(w, true));
     card.appendChild(h('div', { class: 'sort-sec' + (over ? ' slow' : '') },
       over ? `🐢 ${(s.ms / 1000).toFixed(1)}秒　ゆっくり思い出した語は「これから覚える」に入れておくね` : `⚡ ${(s.ms / 1000).toFixed(1)}秒`));
     card.appendChild(h('div', { class: 'judge' },
-      h('button', { type: 'button', class: 'ng', id: 'sortNG', onclick: () => sortAnswer(false) }, '× ちがった・迷った'),
+      h('button', { type: 'button', class: 'ng', id: 'sortNG', onclick: () => sortAnswer(false) }, '× 違った・迷った'),
       h('button', { type: 'button', class: 'ok', id: 'sortOK', onclick: () => sortAnswer(true) }, '○ 合ってた')));
     card.appendChild(h('div', { class: 'key-hint' }, 'キー：← ＝ ×　／　→ ＝ ○　／　Backspace＝ひとつ戻す'));
   }
   const p = s.prev && wordById(s.prev.id);
   card.appendChild(h('div', { class: 'card-foot' },
-    p ? h('span', null, `ひとつ前：${p.word} ＝ ${p.meanings.map(m => m.ja).join('、')}　→ `, h('strong', null, s.prev.r === 'k' ? 'もう知ってる' : 'これから覚える')) : h('span', null, '覚えなくて大丈夫。わかるかどうかを見るだけです'),
+    p ? h('span', null, `ひとつ前：${p.word} ＝ ${p.meanings.map(m => m.ja).join('、')}　→ `, h('strong', null, s.prev.r === 'k' ? 'もう知ってる' : 'これから覚える')) : h('span', null, '覚えなくて大丈夫。分かるかどうかを見るだけです'),
     h('button', { type: 'button', class: 'btn small', id: 'sortUndoBtn', disabled: !s.undo.length, onclick: sortUndo }, '↩ ひとつ戻す')));
   root.appendChild(card);
   if (typeof document !== 'undefined' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -6897,7 +6910,7 @@ function renderSortSetup(root) {
   else if (sortRemainSec() <= 0) {
     g.appendChild(h('span', { style: 'font-weight:700' }, `🎉 今日の${state.sort.cfg.min + (d.extra || 0)}分は終わりました。また明日！`));
     g.appendChild(h('button', { type: 'button', class: 'btn small', id: 'sortExtra', onclick: () => { sortAddExtra(); renderSort(); } }, `もう${SORT_EXTRA_MIN}分だけやる`));
-  } else g.appendChild(h('button', { type: 'button', class: 'btn primary big', id: 'sortStartBtn', onclick: sortStart }, `▶ はじめる（今日の残り ${mmss(sortRemainSec())}）`));
+  } else g.appendChild(h('button', { type: 'button', class: 'btn primary big', id: 'sortStartBtn', onclick: sortStart }, `▶ 始める（今日の残り ${mmss(sortRemainSec())}）`));
   top.appendChild(g);
   root.appendChild(top);
 
@@ -6959,7 +6972,7 @@ function renderSortSetup(root) {
     for (const w of ll.slice(0, 500)) {
       const e = state.sort.words[w.id];
       tb.appendChild(h('tr', null, h('td', { lang: 'en' }, w.word), h('td', null, w.meanings.map(m => m.ja).join('、')),
-        h('td', { class: 'small-muted' }, e.ms === undefined ? 'わからない' : (e.ok ? `○ ${(e.ms / 1000).toFixed(1)}秒` : `× ${(e.ms / 1000).toFixed(1)}秒`))));
+        h('td', { class: 'small-muted' }, e.ms === undefined ? '分からない' : (e.ok ? `○ ${(e.ms / 1000).toFixed(1)}秒` : `× ${(e.ms / 1000).toFixed(1)}秒`))));
     }
     lp.appendChild(h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, '英語'), h('th', null, '意味'), h('th', null, 'そのとき'))), tb)));
     if (ll.length > 500) lp.appendChild(h('p', { class: 'small-muted' }, `ほか ${ll.length - 500}語`));
@@ -7455,7 +7468,7 @@ function deckSkimEnd(all, skipped) {
   if (canSpeak()) try { window.speechSynthesis.cancel(); } catch (e) { /* なし */ }
   const s = state.deckSess;
   if (s) { s.mode = null; }
-  if (all) toast('👀 流し見おわり！次は新出です');
+  if (all) toast('👀 流し見終わり！次は新出です');
   deckAdvance();
 }
 function deckSkimSkip() {
@@ -7689,7 +7702,7 @@ function renderDeckSet(root, s) {
     const again = set.round > 1;
     root.appendChild(deckReadList(set.q,
       h('h2', { style: 'margin:0' }, again ? `🔁 もう一度（${set.q.length}語）` : `📣 音読（${set.q.length}語）`),
-      again ? `あと${set.q.length}語！さっき間に合わなかった語だけ、もう一回読んでからテストします。全部○になったらこのセットはクリアです。` : `意味をたしかめながら、声に出して1回ずつ読みましょう。読み終えたら、すぐテスト（${state.deck.cfg.sec}秒以内に意味が浮かべば○）。`,
+      again ? `あと${set.q.length}語！さっき間に合わなかった語だけ、もう一回読んでからテストします。全部○になったらこのセットはクリアです。` : `意味を確かめながら、声に出して1回ずつ読みましょう。読み終えたら、すぐテスト（${state.deck.cfg.sec}秒以内に意味が浮かべば○）。`,
       '▶ テスト', deckSetToTest, s));
     return;
   }
@@ -7718,9 +7731,9 @@ function renderDeckTest(root, s, label) {
   if (!s.revealed) {
     card.appendChild(h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` })));
     card.appendChild(h('div', { class: 'judge' },
-      h('button', { type: 'button', class: 'ng', id: 'deckDK', onclick: () => deckAnswer(false) }, '？ わからない'),
+      h('button', { type: 'button', class: 'ng', id: 'deckDK', onclick: () => deckAnswer(false) }, '？ 分からない'),
       h('button', { type: 'button', class: 'ok sort-open', id: 'deckOpen', onclick: deckReveal }, '💡 答えを見る')));
-    card.appendChild(h('div', { class: 'key-hint' }, `意味が浮かんだらすぐ「答えを見る」。${lim}秒以内なら○にできます。キー：スペース＝答えを見る　← ＝ わからない　Backspace＝ひとつ戻す`));
+    card.appendChild(h('div', { class: 'key-hint' }, `意味が浮かんだらすぐ「答えを見る」。${lim}秒以内なら○にできます。キー：スペース＝答えを見る　← ＝ 分からない　Backspace＝ひとつ戻す`));
   } else {
     const over = s.ms > lim * 1000;
     card.appendChild(meaningList(w, true));
@@ -7728,13 +7741,13 @@ function renderDeckTest(root, s, label) {
     card.appendChild(h('div', { class: 'sort-sec' + (over ? ' slow' : '') },
       over ? `🐢 ${(s.ms / 1000).toFixed(1)}秒　合っていても、今回は「もう一回」に回すね` : `⚡ ${(s.ms / 1000).toFixed(1)}秒`));
     card.appendChild(h('div', { class: 'judge' },
-      h('button', { type: 'button', class: 'ng', id: 'deckNG', onclick: () => deckAnswer(false) }, '× ちがった・迷った'),
+      h('button', { type: 'button', class: 'ng', id: 'deckNG', onclick: () => deckAnswer(false) }, '× 違った・迷った'),
       h('button', { type: 'button', class: 'ok', id: 'deckOK', onclick: () => deckAnswer(true) }, '○ 合ってた')));
     card.appendChild(h('div', { class: 'key-hint' }, '迷ったら × でOK（すぐまた出ます）。キー：← ＝ ×　／　→ ＝ ○　／　Backspace＝ひとつ戻す'));
   }
   const p = s.prev && wordById(s.prev.id);
   card.appendChild(h('div', { class: 'card-foot' },
-    p ? h('span', null, `ひとつ前：${p.word} ＝ ${deckWordLine(p)}　→ `, h('strong', null, s.prev.pass ? '○' : 'もう一回')) : h('span', null, s.mode === 'old' ? 'できなかった語は、明日また出ます' : 'まちがえても大丈夫。できるまでくり返します'),
+    p ? h('span', null, `ひとつ前：${p.word} ＝ ${deckWordLine(p)}　→ `, h('strong', null, s.prev.pass ? '○' : 'もう一回')) : h('span', null, s.mode === 'old' ? 'できなかった語は、明日また出ます' : '間違えても大丈夫。できるまで繰り返します'),
     h('button', { type: 'button', class: 'btn small', id: 'deckUndoBtn', disabled: !s.undo.length, onclick: deckUndo }, '↩ ひとつ戻す')));
   root.appendChild(card);
   if (typeof document !== 'undefined' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -7748,13 +7761,13 @@ function renderDeckGate(root, s) {
   if (g.ph === 'read') {
     const ids = g.redo ? g.redo.q : g.ng;
     const box = h('div', { class: 'panel empty-state' });
-    box.appendChild(h('div', { class: 'big' }, g.redo ? `あと${ids.length}語！` : `🚪 関門おわり：${g.ok}語 合格！`));
+    box.appendChild(h('div', { class: 'big' }, g.redo ? `あと${ids.length}語！` : `🚪 関門終わり：${g.ok}語 合格！`));
     if (!g.redo) {
       box.appendChild(h('p', null, `${g.ok}語が「既出」に上がりました。これから毎日の既出の枠で、少しずつ出ます。`));
       box.appendChild(h('p', null, `間に合わなかった ${g.ng.length}語は「今週の新出」に残して、次の関門でもう一度。いまから補習で○にしておきましょう。`));
     } else box.appendChild(h('p', null, 'もう一回読んでから、テストします。'));
     root.appendChild(box);
-    root.appendChild(deckReadList(ids, h('h2', { style: 'margin:0' }, `📣 補習の音読（${ids.length}語）`), '声に出して読んでから、テストします。全部○になったら補習おわりです。', '▶ 補習テスト', deckGateRedoStart, s));
+    root.appendChild(deckReadList(ids, h('h2', { style: 'margin:0' }, `📣 補習の音読（${ids.length}語）`), '声に出して読んでから、テストします。全部○になったら補習終わりです。', '▶ 補習テスト', deckGateRedoStart, s));
     root.appendChild(h('div', { class: 'control-group', style: 'justify-content:center' }, h('button', { type: 'button', class: 'btn small', onclick: () => deckClose('補習は、あとで「関門の続き」からできます') }, 'あとで補習する')));
     return;
   }
@@ -7762,7 +7775,7 @@ function renderDeckGate(root, s) {
   const box = h('div', { class: 'panel empty-state' });
   box.appendChild(h('div', { class: 'done-emoji' }, '🏆'));
   box.appendChild(h('div', { class: 'big' }, '関門クリア！'));
-  box.appendChild(h('p', null, `合格して既出に上がった語：${g.ok}語${g.ng.length ? `。補習した ${g.ng.length}語は、次の関門でもう一度たしかめます。` : '。全部合格です！'}`));
+  box.appendChild(h('p', null, `合格して既出に上がった語：${g.ok}語${g.ng.length ? `。補習した ${g.ng.length}語は、次の関門でもう一度確かめます。` : '。全部合格です！'}`));
   box.appendChild(h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn primary', id: 'deckGateClose', onclick: deckGateClose }, '閉じる')));
   root.appendChild(box);
 }
@@ -7788,7 +7801,7 @@ function renderDeckMenu(root) {
   top.appendChild(h('h2', null, '💯 今日の100語'));
   if (!state.words.length) { top.appendChild(h('p', null, 'まだ単語が入っていません。「＋ 取り込む」から教材パックを取り込んでください。')); root.appendChild(top); return; }
   top.appendChild(h('p', { style: 'margin:0 0 8px' }, '毎日の流れ：', h('strong', null, '👀 流し見（約' + Math.max(1, Math.round(pr.all * ((state.settings.flashSec || 2) + DECK_SKIM_JA_MS / 1000) / 60)) + '分）'), ' → ', h('strong', null, `🆕 新出 ${pr.newAll}語`), `（10語ずつ：音読→テスト→できなかった語だけもう一回）`, ' → ', h('strong', null, `⚡ 既出 ${pr.oldAll}語`), `（${cfg.sec}秒テスト）`));
-  if (cur.fill) top.appendChild(h('div', { class: 'alert info', style: 'margin:6px 0' }, `ℹ 既出の語がまだ少ないので、そのぶん新出を ${cur.fill}語ふやしています（新出 ${pr.newAll}語＋既出 ${pr.oldAll}語）。仕分けや関門が進むと、新出${cfg.newN}語＋既出${cfg.total - cfg.newN}語に近づきます。`));
+  if (cur.fill) top.appendChild(h('div', { class: 'alert info', style: 'margin:6px 0' }, `ℹ 既出の語がまだ少ないので、そのぶん新出を ${cur.fill}語増やしています（新出 ${pr.newAll}語＋既出 ${pr.oldAll}語）。仕分けや関門が進むと、新出${cfg.newN}語＋既出${cfg.total - cfg.newN}語に近づきます。`));
   const un = cur.sets.flatMap(x => x.ids).filter(id => !(state.sort && state.sort.words[id]));
   if (un.length && state.sort && state.sort.sel.length) {
     const inR = deckRangeKeys(), at = new Map(deckAheadWords().map(x => [x.w.id, x.u]));
@@ -7805,7 +7818,7 @@ function renderDeckMenu(root) {
   const g = h('div', { class: 'control-group', style: 'margin-top:10px' });
   if (st.step === 'skim') {
     g.appendChild(h('button', { type: 'button', class: 'btn primary big', id: 'deckSkimBtn', onclick: deckOpen }, '👀 まず流し見（今日の100語を1周）'));
-    g.appendChild(h('button', { type: 'button', class: 'btn small', id: 'deckSkipSkim', onclick: deckSkimSkip }, 'とばして始める'));
+    g.appendChild(h('button', { type: 'button', class: 'btn small', id: 'deckSkipSkim', onclick: deckSkimSkip }, '飛ばして始める'));
   } else if (st.step === 'done') {
     g.appendChild(h('span', { style: 'font-weight:700' }, pr.all ? '🎉 今日の100語はおしまい！おつかれさま' : '今日出せる語がありません'));
   } else if (deckRemainSec() <= 0) {
@@ -7813,7 +7826,7 @@ function renderDeckMenu(root) {
     g.appendChild(h('button', { type: 'button', class: 'btn small', id: 'deckExtra', onclick: () => { deckAddExtra(); renderDeck(); } }, `もう${DECK_EXTRA_MIN}分だけやる`));
   } else {
     const what = st.step === 'new' ? `新出 ${st.set + 1}セット目` : '既出のチェック';
-    g.appendChild(h('button', { type: 'button', class: 'btn primary big', id: 'deckStartBtn', onclick: deckOpen }, `${pr.done ? '▶ 続きから' : '▶ はじめる'}（${what}）`));
+    g.appendChild(h('button', { type: 'button', class: 'btn primary big', id: 'deckStartBtn', onclick: deckOpen }, `${pr.done ? '▶ 続きから' : '▶ 始める'}（${what}）`));
   }
   top.appendChild(g);
   if (cur.old.ng.length && cur.old.i > 0) top.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, `既出で間に合わなかった語（${cur.old.ng.length}語）：${cur.old.ng.slice(0, 30).map(id => (wordById(id) || {}).word).filter(Boolean).join('、')}${cur.old.ng.length > 30 ? ' …' : ''}　→ 明日また出ます`));
@@ -7825,10 +7838,10 @@ function renderDeckMenu(root) {
   gp.appendChild(h('h2', null, '🚪 関門テスト'));
   const gate = state.deck.gate;
   if (gate && gate.ph !== 'done') {
-    gp.appendChild(h('p', null, `関門テストのとちゅうです（${gate.ph === 'test' ? `${gate.i} / ${gate.ids.length}語` : '補習'}）。`));
+    gp.appendChild(h('p', null, `関門テストの途中です（${gate.ph === 'test' ? `${gate.i} / ${gate.ids.length}語` : '補習'}）。`));
     gp.appendChild(h('button', { type: 'button', class: 'btn primary', id: 'deckGateBtn', onclick: () => deckGateStart(true) }, '▶ 関門の続き'));
   } else {
-    gp.appendChild(h('p', { style: 'margin:0 0 6px' }, `新出でクリアした語（今週の新出）が${cfg.gateN}語たまったら、その語だけを通しでテストします（${cfg.sec}秒基準）。合格した語は「既出」に上がり、まちがえた語は補習して次の関門へ。`));
+    gp.appendChild(h('p', { style: 'margin:0 0 6px' }, `新出でクリアした語（今週の新出）が${cfg.gateN}語たまったら、その語だけを通しでテストします（${cfg.sec}秒基準）。合格した語は「既出」に上がり、間違えた語は補習して次の関門へ。`));
     gp.appendChild(h('div', { class: 'progress-bg', style: 'margin:4px 0' }, h('div', { class: 'progress-fill', style: `width:${Math.min(100, Math.round(week / cfg.gateN * 100))}%` })));
     const gg = h('div', { class: 'control-group' });
     if (week >= cfg.gateN) gg.appendChild(h('button', { type: 'button', class: 'btn accent big', id: 'deckGateBtn', onclick: () => deckGateStart(false) }, `🚪 関門テストを受ける（${week}語）`));
@@ -7846,7 +7859,7 @@ function renderDeckMenu(root) {
   sp.appendChild(h('h2', null, '📊 単語の状態（すべての教材）'));
   sp.appendChild(deckMixBar(all));
   sp.appendChild(deckLegend(all));
-  sp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '未習得＝仕分けで×・遅かった語、未チェック＝まだ仕分けていない語。新出はこの2つから選びます（どちらを先に出すかは、下の「📚 新出をとる範囲」で変えられます）。既出は、定着の浅い語（今週・先週に上がった語）を多めに、古い語は間隔を少しずつのばして出します。既出でまちがえた語は、間隔が1日に戻ります。'));
+  sp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '未習得＝仕分けで×・遅かった語、未チェック＝まだ仕分けていない語。新出はこの2つから選びます（どちらを先に出すかは、下の「📚 新出をとる範囲」で変えられます）。既出は、定着の浅い語（今週・先週に上がった語）を多めに、古い語は間隔を少しずつ延ばして出します。既出で間違えた語は、間隔が1日に戻ります。'));
   root.appendChild(sp);
 
   // 範囲

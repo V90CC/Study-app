@@ -175,16 +175,16 @@ details summary{cursor:pointer;margin:4px 0}
 <div id="toast" class="toast hidden"></div>
 <script src="sync.js?v=1.11.0" data-app="rika"></script>
 <script src="study_kit.js?v=1.4.1"></script>
-<script src="rika_pack.js?v=1.2.0"></script>
+<script src="rika_pack.js?v=1.2.1"></script>
 <script src="nagare.js?v=1.4.0"></script>
 <script src="nagare/index.js?v=2026.12.21b"></script>
 <script>
-// 理科トレーナー v1.3.0（2026-12-22 物理・化学に「🧮 計算（高校）」：物理基礎13単元・化学基礎10単元（難関の組み合わせをふくむ）。rika_pack.js 1.2.0・study_kit.js 1.4.1。記録はそのまま）／v1.2.0（2026-12-22 大分類 物理・化学・生物・地学 → 用語／計算 → 単元の2段で選ぶ：study_kit.js 1.4.0・rika_pack.js 1.1.0・nagare.js 1.4.0。記録はそのまま）／v1.1.5（2026-12-21 用語データの版を上げただけ：出典の確認で直したデータ 2026.12.21b）／v1.1.4（2026-12-21 nagare.js 1.3.0：答え合わせのほかの選択肢を押すと用語カード）／v1.1.3（2026-12-21 nagare.js 1.2.0：まちがいの選択肢はその段の語だけ）／v1.1.2（2026-12-21 用語データの版を上げただけ）／v1.1.1（2026-12-20 図の色・文字のふちどり）／v1.1.0（2026-12-20 流れで覚える 理科の用語を追加）／v1.0.0：教材は rika_pack.js（数は毎回コードで作る）。画面・記録・復習は study_kit.js
+// 理科トレーナー v1.3.1（2026-12-23 波のグラフの目盛りの数字を線に重ならない位置に：rika_pack.js 1.2.1）／v1.3.0（2026-12-22 物理・化学に「🧮 計算（高校）」：物理基礎13単元・化学基礎10単元（難関の組み合わせをふくむ）。rika_pack.js 1.2.0・study_kit.js 1.4.1。記録はそのまま）／v1.2.0（2026-12-22 大分類 物理・化学・生物・地学 → 用語／計算 → 単元の2段で選ぶ：study_kit.js 1.4.0・rika_pack.js 1.1.0・nagare.js 1.4.0。記録はそのまま）／v1.1.5（2026-12-21 用語データの版を上げただけ：出典の確認で直したデータ 2026.12.21b）／v1.1.4（2026-12-21 nagare.js 1.3.0：答え合わせのほかの選択肢を押すと用語カード）／v1.1.3（2026-12-21 nagare.js 1.2.0：まちがいの選択肢はその段の語だけ）／v1.1.2（2026-12-21 用語データの版を上げただけ）／v1.1.1（2026-12-20 図の色・文字のふちどり）／v1.1.0（2026-12-20 流れで覚える 理科の用語を追加）／v1.0.0：教材は rika_pack.js（数は毎回コードで作る）。画面・記録・復習は study_kit.js
 (function () {
   if (!window.StudyKit || !window.RIKA_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か rika_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
   if (window.Nagare) Nagare.attach(RIKA_PACK, 'rika');   // 流れで覚える（nagare.js・nagare/、機能 'nagare'）
   window.__kitApp = StudyKit.start({
-    app: 'rika', title: '理科トレーナー', icon: '🔬', version: '1.3.0', len: 5, testLen: 10,
+    app: 'rika', title: '理科トレーナー', icon: '🔬', version: '1.3.1', len: 5, testLen: 10,
     groups: RIKA_PACK.groups,
     help: '<ul><li>まず上の大分類（🧲 物理・⚗️ 化学・🌱 生物・🌏 地学）を選び、その中で「📖 用語」か「🧮 計算」を選びます。単元は学年ごとにならんでいます。</li><li>物理・化学の「🧮 計算（高校）」は、物理基礎・化学基礎の計算です（最後の「難関 組み合わせ」は入試レベル）。「有効数字2桁」とある問題は、その桁にまるめて答えます（くわしい数を入れても○）。「× 10ⁿ」がついた答えは、その前の数（1以上10未満）を入れます。</li><li>「📖 用語」は、⚙「新しい機能」の「📖 流れで覚える」をオンにすると出ます。「画面の段」で 中学／高校／難関まで を切りかえます。</li><li>理科の計算問題です。数は毎回ちがいます。</li><li>小数の答えは、問題に書いてある位まで（四捨五入）。それより細かく入れても、四捨五入して合っていれば ⭕ です。</li><li>単位は書かなくてOK（入れる欄の右に出ています）。</li><li>💡ヒントを見てから正解しても ⭕ です。</li></ul>'
   });

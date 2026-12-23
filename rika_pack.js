@@ -1,5 +1,5 @@
 // =========================================================================
-// rika_pack.js v1.2.0（2026-12-22 高校 物理基礎・化学基礎の計算を「計算（高校）」タブに追加）／v1.1.0（2026-12-22 物理・化学・生物・地学の大分類に組みかえ）／v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
+// rika_pack.js v1.2.1（2026-12-23 波のグラフの目盛りの数字が波の線に重ならないようにした）／v1.2.0（2026-12-22 高校 物理基礎・化学基礎の計算を「計算（高校）」タブに追加）／v1.1.0（2026-12-22 物理・化学・生物・地学の大分類に組みかえ）／v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
 //  各問題は chk（問題に出した数）を持つ。test/test_rika.js が、chk から別の計算で答えを確かめる。
 //  数の答えは exact（正確な値）と dp（小数第何位まで）。四捨五入して合えば○（study_kit.js）。
 // =========================================================================
@@ -626,15 +626,16 @@
 
   // ---------------------------------------------------------------- 物理基礎 波
   function waveFig(lam, A, nLam) {
-    const W = 300, H = 150, x0 = 30, y0 = 75, sx = (W - 50) / (nLam * lam), sy = 45 / A;
+    const W = 300, H = 150, x0 = 30, y0 = 75, sx = (W - 72) / (nLam * lam), sy = 45 / A;
     const pts = []; for (let i = 0; i <= 120; i++) { const x = nLam * lam * i / 120; pts.push(`${(x0 + x * sx).toFixed(1)},${(y0 - A * Math.sin(2 * Math.PI * x / lam) * sy).toFixed(1)}`); }
-    const ticks = []; for (let k = 1; k <= nLam * 2; k++) { const x = x0 + k * lam / 2 * sx; ticks.push(`<line x1="${x.toFixed(1)}" y1="${y0 - 4}" x2="${x.toFixed(1)}" y2="${y0 + 4}" stroke="#64748b"/><text x="${x.toFixed(1)}" y="${y0 + 18}" text-anchor="middle" font-size="11" fill="#475569">${F(R(k * lam / 2, 3))}</text>`); }
+    // 目盛りの数字は波の線が通らない側に置く：線が下がりながら横切る所（k が奇数）は左下、上がりながら横切る所（k が偶数）は右下
+    const ticks = []; for (let k = 1; k <= nLam * 2; k++) { const x = x0 + k * lam / 2 * sx; ticks.push(`<line x1="${x.toFixed(1)}" y1="${y0 - 4}" x2="${x.toFixed(1)}" y2="${y0 + 4}" stroke="#64748b"/><text x="${(x + (k % 2 ? -3 : 3)).toFixed(1)}" y="${y0 + 15}" text-anchor="${k % 2 ? 'end' : 'start'}" font-size="11" fill="#475569">${F(R(k * lam / 2, 3))}</text>`); }
     return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:360px" role="img" aria-label="波の形">
       <line x1="${x0}" y1="${y0}" x2="${W - 12}" y2="${y0}" stroke="#64748b"/><line x1="${x0}" y1="14" x2="${x0}" y2="${H - 14}" stroke="#64748b"/>
       <line x1="${x0 - 3}" y1="${y0 - 45}" x2="${W - 12}" y2="${y0 - 45}" stroke="#cbd5e1" stroke-dasharray="3 3"/><line x1="${x0 - 3}" y1="${y0 + 45}" x2="${W - 12}" y2="${y0 + 45}" stroke="#cbd5e1" stroke-dasharray="3 3"/>
       <text x="16" y="${y0 - 41}" text-anchor="middle" font-size="11" fill="#475569">${F(A)}</text><text x="17" y="${y0 + 49}" text-anchor="middle" font-size="11" fill="#475569">−${F(A)}</text>
       <text x="16" y="${y0 + 4}" text-anchor="middle" font-size="11" fill="#475569">0</text>
-      ${ticks.join('')}<polyline points="${pts.join(' ')}" fill="none" stroke="#2563eb" stroke-width="2"/>
+      <polyline points="${pts.join(' ')}" fill="none" stroke="#60a5fa" stroke-width="2"/>${ticks.join('')}
       <text x="${W - 28}" y="${y0 - 6}" text-anchor="middle" font-size="11" fill="#475569">x〔m〕</text><text x="${x0 + 22}" y="14" text-anchor="middle" font-size="11" fill="#475569">y〔cm〕</text></svg>`;
   }
   function hsWave() {
@@ -1256,5 +1257,5 @@
       { name: '化学基礎 物質量と濃度', topics: ['hc-mol', 'hc-conc'] }, { name: '化学基礎 化学反応式の量的関係', topics: ['hc-react'] },
       { name: '化学基礎 酸と塩基', topics: ['hc-neut', 'hc-ph'] }, { name: '化学基礎 酸化還元', topics: ['hc-redox'] },
       { name: '難関 組み合わせ', topics: ['kc-excess', 'kc-back', 'kc-neutmix', 'kc-hydrate'] }]));
-  window.RIKA_PACK = { version: '1.2.0', groups, CATS, SAT, SOL, OX, AW, molar, atoms, sf, expOf };
+  window.RIKA_PACK = { version: '1.2.1', groups, CATS, SAT, SOL, OX, AW, molar, atoms, sf, expOf };
 })();

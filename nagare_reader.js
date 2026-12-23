@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.5.0（2026-12-22 理科は物理・化学・生物・地学の大分類で単元を選ぶ）／v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.5.1（2026-12-23 カードの「式・単位・例」に出ていた内部の印を消した）／v1.5.0（2026-12-22 理科は物理・化学・生物・地学の大分類で単元を選ぶ）／v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -157,7 +157,7 @@
     return `<h3>${esc(t.w)}</h3><div style="color:var(--sub);font-size:14px">${esc(t.y && t.y !== t.w ? t.y : '')}${t.yr ? '　' + esc(t.yr) + (/^\d+$/.test(t.yr) ? '年' : '') : ''}${other ? `　（${esc(SUBJ_OF[m.s] || '')} ${esc(homeU)} ${esc(m.t || '')}）` : ''}</div>
       <span class="tag ${t.lv}">${LVF[t.lv] || ''}</span>${t.k ? `<span class="tag">${esc(t.k)}</span>` : ''}${t.sure ? `<span class="tag">${esc(t.sure)}</span>` : ''}${(t.km || []).map(k => `<span class="tag">${esc(k)}</span>`).join('')}
       <dl><dt>説明</dt><dd>${rich(t.ex, u)}</dd>
-      ${t.fm ? `<dt>式・単位・例</dt><dd>${esc(t.fm)}</dd>` : ''}
+      ${t.fm ? `<dt>式・単位・例</dt><dd>${esc(plain(t.fm))}</dd>` : ''}
       ${t.cf && t.cf.length ? `<dt>まぎらわしい語</dt><dd class="cf">${t.cf.map(([w, id, info]) => `<span class="ot">${id && META[unitOf(id)] ? tbtn(id, w) : esc(w)}${info ? `<small>（${esc(info)}）</small>` : ''}</span>`).join('<span class="sep">／</span>')}</dd>` : ''}
       ${t.yk && t.yk.length ? `<dt>横のつながり</dt><dd>${t.yk.map(([w, id, note, s]) => `<div class="yk">${s === '←' ? '← ' : ''}${tbtn(id, w)}${s && s !== '←' ? `<small>（${esc(s)}）</small>` : ''}<small>　${esc(note)}</small></div>`).join('')}</dd>` : ''}
       ${view() !== 'chu' && u.s === 'J' ? `<dt>共通テストで字面通り出た回</dt><dd>${u.kc === false ? 'まだ調べていない' : t.kh && t.kh.length ? esc(t.kh.map(exName).join('、')) : 'なし（言い換えや因果で問われることがある）'}</dd>` : ''}

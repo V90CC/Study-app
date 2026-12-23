@@ -1,5 +1,5 @@
 // =========================================================================
-// rika_pack.js v1.2.1（2026-12-23 波のグラフの目盛りの数字が波の線に重ならないようにした）／v1.2.0（2026-12-22 高校 物理基礎・化学基礎の計算を「計算（高校）」タブに追加）／v1.1.0（2026-12-22 物理・化学・生物・地学の大分類に組みかえ）／v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
+// rika_pack.js v1.3.0（2026-12-23 解説の最後に答えの位まで丸めた数を足した・列の多い表をスマホの幅に・文字を漢字に）／v1.2.1（2026-12-23 波のグラフの目盛りの数字が波の線に重ならないようにした）／v1.2.0（2026-12-22 高校 物理基礎・化学基礎の計算を「計算（高校）」タブに追加）／v1.1.0（2026-12-22 物理・化学・生物・地学の大分類に組みかえ）／v1.0.0（2026-12-15）— 理科トレーナーの教材パック（計算問題。数は毎回コードで作る）
 //  各問題は chk（問題に出した数）を持つ。test/test_rika.js が、chk から別の計算で答えを確かめる。
 //  数の答えは exact（正確な値）と dp（小数第何位まで）。四捨五入して合えば○（study_kit.js）。
 // =========================================================================
@@ -10,9 +10,19 @@
   const int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const dpNote = dp => dp === 1 ? '（小数第2位を四捨五入して、小数第1位まで）' : dp === 2 ? '（小数第3位を四捨五入して、小数第2位まで）' : dp === 0 ? '（小数第1位を四捨五入して、整数で）' : '';
+  // 解説が細かい数で終わっているとき（＝ 1.667 N）、答えの位まで丸めた数（→ 1.7 N）を足す
+  function endStep(q) {
+    const f = q && q.kind === 'num' && q.fields.length === 1 ? q.fields[0] : null;
+    if (!f || f.sig || f.e != null || typeof f.exact !== 'number' || !q.steps || !q.steps.length) return q;
+    const v = R(f.exact, f.dp || 0), all = q.steps.join(' ').replace(/<[^>]+>/g, '');
+    const has = x => all.split(x).some((p, i, a) => i < a.length - 1 && !/[\d.]$/.test(p) && !/^[\d.]/.test(a[i + 1]));
+    if (Math.abs(v - f.exact) < 1e-9 || has(String(v)) || has(v.toFixed(f.dp || 0))) return q;
+    q.steps = q.steps.slice(0, -1).concat(`${q.steps[q.steps.length - 1]} → ${v.toFixed(f.dp || 0)}${f.unit ? ' ' + f.unit : ''}`);
+    return q;
+  }
   const Q = (o) => Object.assign({ kind: 'num' }, o);
   const fld = (exact, unit, dp, pre) => ({ exact, unit, dp: dp || 0, pre });
-  const tbl = (head, rows) => `<table class="htable"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const tbl = (head, rows) => `<table class="htable${head.length > 6 ? ' wide' : ''}"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 
   // ---------------------------------------------------------------- 中1 身のまわりの物質
   const MATS = [['アルミニウム', 2.70], ['鉄', 7.87], ['銅', 8.96], ['水', 1.00], ['エタノール', 0.79], ['氷', 0.92], ['金', 19.3], ['ガラス', 2.5]];
@@ -38,30 +48,30 @@
     const cand = [MATS[0], MATS[1], MATS[2], MATS[7]];
     const ans = int(0, cand.length - 1);
     const V = int(2, 20) * 2, m = R(cand[ans][1] * V, 1);
-    return { kind: 'choice', stem: `ある金属のかたまりは、体積 ${V} cm³、質量 ${F(m)} g でした。下の表から、この物質はどれと考えられますか。${tbl(['物質', '密度（g/cm³）'], cand.map(c => [c[0], c[1].toFixed(2)]))}`,
-      choices: cand.map(c => c[0]), ans, hint: 'まず密度（質量 ÷ 体積）を計算して、表とくらべる。', steps: [`密度 ＝ ${F(m)} ÷ ${V} ＝ ${F(R(m / V, 2))} g/cm³`, `表で近いのは ${cand[ans][0]}（${cand[ans][1].toFixed(2)}）`], chk: { t: 'which', m, V, list: cand.map(c => c[1]) } };
+    return { kind: 'choice', stem: `ある金属の塊は、体積 ${V} cm³、質量 ${F(m)} g でした。下の表から、この物質はどれと考えられますか。${tbl(['物質', '密度（g/cm³）'], cand.map(c => [c[0], c[1].toFixed(2)]))}`,
+      choices: cand.map(c => c[0]), ans, hint: 'まず密度（質量 ÷ 体積）を計算して、表と比べる。', steps: [`密度 ＝ ${F(m)} ÷ ${V} ＝ ${F(R(m / V, 2))} g/cm³`, `表で近いのは ${cand[ans][0]}（${cand[ans][1].toFixed(2)}）`], chk: { t: 'which', m, V, list: cand.map(c => c[1]) } };
   }
   function concentration() {
     const v = pick(['pct', 'solute', 'water', 'dilute']);
     if (v === 'pct') {
       const s = int(1, 12) * 5, w = int(4, 30) * 5;
-      return Q({ stem: `水 ${w} g に食塩 ${s} g をとかしました。この食塩水の質量パーセント濃度は何％ですか。${dpNote(1)}`, fields: [fld(s / (s + w) * 100, '％', 1)],
+      return Q({ stem: `水 ${w} g に食塩 ${s} g を溶かしました。この食塩水の質量パーセント濃度は何％ですか。${dpNote(1)}`, fields: [fld(s / (s + w) * 100, '％', 1)],
         hint: '濃度 ＝ 溶質 ÷（溶質 ＋ 溶媒）× 100。分母は「溶液全体」。', idea: '水だけで割らないのがポイント。', steps: [`溶液の質量 ＝ ${s} ＋ ${w} ＝ ${s + w} g`, `濃度 ＝ ${s} ÷ ${s + w} × 100 ＝ ${F(R(s / (s + w) * 100, 2))} → ${F(R(s / (s + w) * 100, 1))} ％`], chk: { t: 'conc', want: 'pct', s, w } });
     }
     if (v === 'solute') {
       const tot = int(2, 20) * 20, p = pick([2, 4, 5, 8, 10, 12, 15, 20, 25]);
-      return Q({ stem: `${p}％の砂糖水 ${tot} g には、砂糖が何 g とけていますか。`, fields: [fld(tot * p / 100, 'g', 1)],
+      return Q({ stem: `${p}％の砂糖水 ${tot} g には、砂糖が何 g 溶けていますか。`, fields: [fld(tot * p / 100, 'g', 1)],
         hint: '溶質 ＝ 溶液 × 濃度 ÷ 100', steps: [`${tot} × ${p} ÷ 100 ＝ ${F(tot * p / 100)} g`], chk: { t: 'conc', want: 'solute', tot, p } });
     }
     if (v === 'water') {
       const p = pick([5, 10, 20, 25]), s = int(1, 10) * p / 5 * 1;
       const tot = s * 100 / p;
-      return Q({ stem: `食塩 ${F(s)} g を使って ${p}％の食塩水をつくります。水は何 g 必要ですか。`, fields: [fld(tot - s, 'g', 1)],
+      return Q({ stem: `食塩 ${F(s)} g を使って ${p}％の食塩水を作ります。水は何 g 必要ですか。`, fields: [fld(tot - s, 'g', 1)],
         hint: 'まず「食塩水全体」が何 g になるかを求める（食塩 ÷ 濃度 × 100）。', steps: [`食塩水全体 ＝ ${F(s)} ÷ ${p} × 100 ＝ ${F(tot)} g`, `水 ＝ ${F(tot)} − ${F(s)} ＝ ${F(tot - s)} g`], chk: { t: 'conc', want: 'water', s, p } });
     }
     const p1 = pick([10, 12, 15, 20]), tot = int(2, 10) * 50, add = int(1, 8) * 50;
     return Q({ stem: `${p1}％の食塩水 ${tot} g に水 ${add} g を加えると、濃度は何％になりますか。${dpNote(1)}`, fields: [fld(tot * p1 / 100 / (tot + add) * 100, '％', 1)],
-      hint: '水を加えても、とけている食塩の量は変わらない。', steps: [`食塩 ＝ ${tot} × ${p1} ÷ 100 ＝ ${F(tot * p1 / 100)} g`, `全体 ＝ ${tot} ＋ ${add} ＝ ${tot + add} g`, `${F(tot * p1 / 100)} ÷ ${tot + add} × 100 ＝ ${F(R(tot * p1 / (tot + add), 2))} → ${F(R(tot * p1 / (tot + add), 1))} ％`], chk: { t: 'conc', want: 'dilute', p1, tot, add } });
+      hint: '水を加えても、溶けている食塩の量は変わらない。', steps: [`食塩 ＝ ${tot} × ${p1} ÷ 100 ＝ ${F(tot * p1 / 100)} g`, `全体 ＝ ${tot} ＋ ${add} ＝ ${tot + add} g`, `${F(tot * p1 / 100)} ÷ ${tot + add} × 100 ＝ ${F(R(tot * p1 / (tot + add), 2))} → ${F(R(tot * p1 / (tot + add), 1))} ％`], chk: { t: 'conc', want: 'dilute', p1, tot, add } });
   }
   const SOL = { '硝酸カリウム': { 20: 31.6, 40: 63.9, 60: 109.2 }, 'ミョウバン': { 20: 11.4, 40: 23.8, 60: 57.4 }, '塩化ナトリウム': { 20: 35.8, 40: 36.3, 60: 37.1 } };
   function solubility() {
@@ -69,14 +79,14 @@
     const [hi, lo] = pick([[60, 20], [60, 40], [40, 20]]);
     const w = pick([50, 100, 100, 200]);
     const v = pick(['cool', 'max']);
-    const table = tbl(['水の温度', '20℃', '40℃', '60℃'], [['100g の水にとける量（g）', s[20], s[40], s[60]]]);
+    const table = tbl(['水の温度', '20℃', '40℃', '60℃'], [['100g の水に溶ける量（g）', s[20], s[40], s[60]]]);
     if (v === 'max') {
-      return Q({ stem: `${hi}℃の水 ${w} g に、${name}は最大で何 g とけますか。${Math.abs(R(s[hi] * w / 100, 1) - s[hi] * w / 100) > 1e-9 ? dpNote(1) : ''}${table}`, fields: [fld(s[hi] * w / 100, 'g', 1)],
+      return Q({ stem: `${hi}℃の水 ${w} g に、${name}は最大で何 g 溶けますか。${Math.abs(R(s[hi] * w / 100, 1) - s[hi] * w / 100) > 1e-9 ? dpNote(1) : ''}${table}`, fields: [fld(s[hi] * w / 100, 'g', 1)],
         hint: '表は「水100g」のときの量。水の量に合わせて比で考える。', steps: [`${s[hi]} × ${w} ÷ 100 ＝ ${F(R(s[hi] * w / 100, 2))} g`], chk: { t: 'sol', want: 'max', S1: s[hi], w } });
     }
     const out = (s[hi] - s[lo]) * w / 100;
-    return Q({ stem: `${hi}℃の水 ${w} g に${name}をとけるだけとかし、${lo}℃まで冷やしました。出てくる結晶は何 g ですか。${dpNote(1)}${table}`, fields: [fld(out, 'g', 1)],
-      hint: `とけていた量（${hi}℃）− とけていられる量（${lo}℃）。水が ${w} g なら表の ${w / 100} 倍。`, idea: '冷やすと、とけきれなくなった分が結晶になる（再結晶）。',
+    return Q({ stem: `${hi}℃の水 ${w} g に${name}を溶けるだけ溶かし、${lo}℃まで冷やしました。出てくる結晶は何 g ですか。${dpNote(1)}${table}`, fields: [fld(out, 'g', 1)],
+      hint: `溶けていた量（${hi}℃）− 溶けていられる量（${lo}℃）。水が ${w} g なら表の ${w / 100} 倍。`, idea: '冷やすと、溶けきれなくなった分が結晶になる（再結晶）。',
       steps: [`水100g なら ${s[hi]} − ${s[lo]} ＝ ${F(R(s[hi] - s[lo], 1))} g`, `水 ${w} g なので × ${w / 100} → ${F(R(out, 2))} g`], chk: { t: 'sol', want: 'cool', S1: s[hi], S2: s[lo], w } });
   }
 
@@ -94,26 +104,26 @@
         hint: '音は「行って帰ってくる」。片道はその半分。', steps: [`往復 ＝ 340 × ${F(t)} ＝ ${F(340 * t)} m`, `片道 ＝ ${F(340 * t)} ÷ 2 ＝ ${F(340 * t / 2)} m`], chk: { t: 'sound', want: 'echo', tt: t } });
     }
     const sp = pick([330, 335, 340, 345, 1500]), t = pick([2, 3, 4, 5, 6]), d = sp * t;
-    return Q({ stem: `${d} m はなれた場所で鳴らした音が、${t} 秒後に聞こえました。音の速さは何 m/s ですか。`, fields: [fld(d / t, 'm/s')],
+    return Q({ stem: `${d} m 離れた場所で鳴らした音が、${t} 秒後に聞こえました。音の速さは何 m/s ですか。`, fields: [fld(d / t, 'm/s')],
       hint: '速さ ＝ 距離 ÷ 時間', steps: [`${d} ÷ ${t} ＝ ${F(d / t)} m/s`], chk: { t: 'sound', want: 'speed', d, tt: t } });
   }
   function hooke() {
-    const k = pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);   // 1N で何 cm のびるか
+    const k = pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5]);   // 1N で何 cm 伸びるか
     const v = pick(['len', 'force', 'total']);
     const f1 = pick([0.2, 0.4, 0.5, 1, 2]), x1 = R(k * f1, 2);
     if (v === 'len') {
       const f2 = pick([0.3, 0.6, 0.8, 1.2, 1.5, 2.5, 3]);
-      return Q({ stem: `ばねに ${F(f1)} N の力を加えると ${F(x1)} cm のびました。${F(f2)} N の力を加えると何 cm のびますか。`, fields: [fld(k * f2, 'cm', 1)],
-        hint: 'ばねののびは、加えた力に比例する（フックの法則）。', steps: [`1N あたり ${F(x1)} ÷ ${F(f1)} ＝ ${F(k)} cm`, `${F(k)} × ${F(f2)} ＝ ${F(R(k * f2, 2))} cm`], chk: { t: 'hooke', want: 'len', f1, x1, f2 } });
+      return Q({ stem: `ばねに ${F(f1)} N の力を加えると ${F(x1)} cm 伸びました。${F(f2)} N の力を加えると何 cm 伸びますか。`, fields: [fld(k * f2, 'cm', 1)],
+        hint: 'ばねの伸びは、加えた力に比例する（フックの法則）。', steps: [`1N あたり ${F(x1)} ÷ ${F(f1)} ＝ ${F(k)} cm`, `${F(k)} × ${F(f2)} ＝ ${F(R(k * f2, 2))} cm`], chk: { t: 'hooke', want: 'len', f1, x1, f2 } });
     }
     if (v === 'force') {
       const x2 = R(k * pick([0.3, 0.6, 1.2, 1.5, 2.5, 3]), 2);
-      return Q({ stem: `ばねに ${F(f1)} N の力を加えると ${F(x1)} cm のびました。このばねを ${F(x2)} cm のばすには、何 N の力が必要ですか。`, fields: [fld(x2 / k, 'N', 1)],
-        hint: 'のびと力は比例。1N で何 cm のびるかを先に。', steps: [`1N あたり ${F(k)} cm`, `${F(x2)} ÷ ${F(k)} ＝ ${F(R(x2 / k, 2))} N`], chk: { t: 'hooke', want: 'force', f1, x1, x2 } });
+      return Q({ stem: `ばねに ${F(f1)} N の力を加えると ${F(x1)} cm 伸びました。このばねを ${F(x2)} cm 伸ばすには、何 N の力が必要ですか。`, fields: [fld(x2 / k, 'N', 1)],
+        hint: '伸びと力は比例。1N で何 cm 伸びるかを先に。', steps: [`1N あたり ${F(k)} cm`, `${F(x2)} ÷ ${F(k)} ＝ ${F(R(x2 / k, 2))} N`], chk: { t: 'hooke', want: 'force', f1, x1, x2 } });
     }
     const L0 = int(6, 20), g = pick([50, 100, 150, 200, 300]);   // おもり g（100g = 1N）
-    return Q({ stem: `自然の長さが ${L0} cm のばねに、100 g のおもりをつるすと ${F(k)} cm のびます。${g} g のおもりをつるすと、ばね全体の長さは何 cm になりますか。`, fields: [fld(L0 + k * g / 100, 'cm', 1)],
-      hint: 'まず「のび」を求めて、自然の長さに足す。', steps: [`のび ＝ ${F(k)} × ${g / 100} ＝ ${F(R(k * g / 100, 2))} cm`, `長さ ＝ ${L0} ＋ ${F(R(k * g / 100, 2))} ＝ ${F(R(L0 + k * g / 100, 2))} cm`], chk: { t: 'hooke', want: 'total', L0, k, g } });
+    return Q({ stem: `自然の長さが ${L0} cm のばねに、100 g のおもりをつるすと ${F(k)} cm 伸びます。${g} g のおもりをつるすと、ばね全体の長さは何 cm になりますか。`, fields: [fld(L0 + k * g / 100, 'cm', 1)],
+      hint: 'まず「伸び」を求めて、自然の長さに足す。', steps: [`伸び ＝ ${F(k)} × ${g / 100} ＝ ${F(R(k * g / 100, 2))} cm`, `長さ ＝ ${L0} ＋ ${F(R(k * g / 100, 2))} ＝ ${F(R(L0 + k * g / 100, 2))} cm`], chk: { t: 'hooke', want: 'total', L0, k, g } });
   }
   function pressure() {
     const v = pick(['block', 'block', 'find']);
@@ -122,12 +132,12 @@
     if (v === 'block') {
       const [p, q] = pick([[a, b], [b, c], [a, c]]);
       const area = p * q / 10000, N = massG / 100;
-      return Q({ stem: `質量 ${massG} g の直方体（${a} cm × ${b} cm × ${c} cm）を、${p} cm × ${q} cm の面を下にして置きました。床が受ける圧力は何 Pa ですか。100 g の物体にはたらく重力を 1 N とします。${dpNote(0)}`, fields: [fld(N / area, 'Pa', 0)],
+      return Q({ stem: `質量 ${massG} g の直方体（${a} cm × ${b} cm × ${c} cm）を、${p} cm × ${q} cm の面を下にして置きました。床が受ける圧力は何 Pa ですか。100 g の物体に働く重力を 1 N とします。${dpNote(0)}`, fields: [fld(N / area, 'Pa', 0)],
         hint: '圧力（Pa）＝ 力（N）÷ 面積（m²）。cm² は 10000 で割ると m²。', idea: '単位を N と m² にそろえるのが大事。',
         steps: [`力 ＝ ${massG} ÷ 100 ＝ ${F(N)} N`, `面積 ＝ ${p} × ${q} ＝ ${p * q} cm² ＝ ${F(area)} m²`, `圧力 ＝ ${F(N)} ÷ ${F(area)} ＝ ${F(R(N / area, 2))} → ${F(R(N / area, 0))} Pa`], chk: { t: 'press', want: 'p', massG, p, q } });
     }
     const area = pick([0.01, 0.02, 0.04, 0.05, 0.1, 0.2]), P = pick([500, 1000, 1500, 2000, 2500, 3000]);
-    return Q({ stem: `${F(area)} m² の面に ${P} Pa の圧力がかかっています。面をおす力は何 N ですか。`, fields: [fld(P * area, 'N', 1)],
+    return Q({ stem: `${F(area)} m² の面に ${P} Pa の圧力がかかっています。面を押す力は何 N ですか。`, fields: [fld(P * area, 'N', 1)],
       hint: '力 ＝ 圧力 × 面積', steps: [`${P} × ${F(area)} ＝ ${F(R(P * area, 3))} N`], chk: { t: 'press', want: 'f', P, area } });
   }
 
@@ -174,21 +184,21 @@
       hint: `${X.name}：${X.ox} ＝ ${X.m}：${X.m + X.o}`, steps: [`${X.name}：${X.ox} ＝ ${X.m}：${X.m + X.o}`, `${F(metal)} × ${X.m + X.o} ÷ ${X.m} ＝ ${F(oxm)} g`], chk: { t: 'ox', want: 'ox', k, metal } });
     if (v === 'o2') return Q({ stem: `${X.name} ${F(metal)} g を完全に酸化させました。結びついた酸素は何 g ですか。（${ratio}）`, fields: [fld(oxy, 'g', 2)],
       hint: '比を使う：酸素 ＝ 金属 × （酸素の比 ÷ 金属の比）', steps: [`${F(metal)} × ${X.o} ÷ ${X.m} ＝ ${F(oxy)} g`], chk: { t: 'ox', want: 'o2', k, metal } });
-    if (v === 'metal') return Q({ stem: `${X.ox}を ${F(oxm)} g つくるには、${X.name}が何 g 必要ですか。（${ratio}）`, fields: [fld(metal, 'g', 2)],
+    if (v === 'metal') return Q({ stem: `${X.ox}を ${F(oxm)} g 作るには、${X.name}が何 g 必要ですか。（${ratio}）`, fields: [fld(metal, 'g', 2)],
       hint: `${X.name}：${X.ox} ＝ ${X.m}：${X.m + X.o}`, steps: [`${F(oxm)} × ${X.m} ÷ ${X.m + X.o} ＝ ${F(metal)} g`], chk: { t: 'ox', want: 'metal', k, oxm } });
     // 一部だけ反応
     const total = R(metal + X.m * pick([0.1, 0.2, 0.3, 0.4]), 2);
     const after = R(total + oxy, 2);
     return Q({ stem: `${X.name}の粉末 ${F(total)} g を加熱したところ、質量が ${F(after)} g になりました。まだ酸素と結びついていない${X.name}は何 g ですか。（${ratio}）`, fields: [fld(total - metal, 'g', 2)],
-      hint: 'ふえた質量 ＝ 結びついた酸素。そこから反応した金属を求める。', idea: '反応しなかった分 ＝ はじめの金属 − 反応した金属',
+      hint: '増えた質量 ＝ 結びついた酸素。そこから反応した金属を求める。', idea: '反応しなかった分 ＝ 最初の金属 − 反応した金属',
       steps: [`結びついた酸素 ＝ ${F(after)} − ${F(total)} ＝ ${F(oxy)} g`, `反応した${X.name} ＝ ${F(oxy)} × ${X.m} ÷ ${X.o} ＝ ${F(metal)} g`, `残り ＝ ${F(total)} − ${F(metal)} ＝ ${F(R(total - metal, 2))} g`], chk: { t: 'ox', want: 'left', k, total, after } });
   }
   function massLaw() {
     const v = pick(['co2', 'fes']);
     if (v === 'co2') {
       const before = R(int(600, 1200) / 10, 1), gas = R(int(3, 30) / 10 * pick([1, 0.5]) + 0.2, 1);
-      return Q({ stem: `炭酸水素ナトリウムとうすい塩酸を、ふたをしない容器で反応させました。反応前の全体の質量は ${F(before)} g、反応後は ${F(R(before - gas, 1))} g でした。発生して空気中に出ていった二酸化炭素は何 g ですか。`, fields: [fld(gas, 'g', 1)],
-        hint: '質量保存の法則：へった分 ＝ 出ていった気体', steps: [`${F(before)} − ${F(R(before - gas, 1))} ＝ ${F(gas)} g`], chk: { t: 'mass', want: 'co2', before, after: R(before - gas, 1) } });
+      return Q({ stem: `炭酸水素ナトリウムと薄い塩酸を、ふたをしない容器で反応させました。反応前の全体の質量は ${F(before)} g、反応後は ${F(R(before - gas, 1))} g でした。発生して空気中に出ていった二酸化炭素は何 g ですか。`, fields: [fld(gas, 'g', 1)],
+        hint: '質量保存の法則：減った分 ＝ 出ていった気体', steps: [`${F(before)} − ${F(R(before - gas, 1))} ＝ ${F(gas)} g`], chk: { t: 'mass', want: 'co2', before, after: R(before - gas, 1) } });
     }
     const u = pick([0.5, 1, 1.5, 2, 2.5, 3]), fe = R(7 * u, 1);
     return Q({ stem: `鉄と硫黄は 7：4 の質量の比で結びついて硫化鉄になります。鉄 ${F(fe)} g と過不足なく反応する硫黄は何 g ですか。`, fields: [fld(4 * u, 'g', 1)],
@@ -242,10 +252,10 @@
     const v = pick(['dT', 'J', 'W']);
     const g = pick([50, 100, 100, 150, 200]), dT = pick([1, 2, 3, 4, 5, 6, 8, 10]);
     const J = 4.2 * g * dT;
-    if (v === 'dT') { const P = pick([2, 3, 4, 5, 6, 8, 10, 12]), sec = pick([210, 300, 420, 600, 840]), JJ = P * sec; return Q({ stem: `${P} W の電熱線で水 ${g} g を ${sec} 秒あたためました。水の温度は何℃上がりますか。発生した熱はすべて水をあたためるのに使われ、水 1 g を 1℃上げるのに 4.2 J 必要とします。${dpNote(1)}`, fields: [fld(JJ / (4.2 * g), '℃', 1)], hint: 'まず熱量（J ＝ W × 秒）、それを「4.2 × 水の g」で割る。', steps: [`熱量 ＝ ${P} × ${sec} ＝ ${JJ} J`, `上がる温度 ＝ ${JJ} ÷ （4.2 × ${g}）＝ ${F(R(JJ / (4.2 * g), 2))} ℃`], chk: { t: 'heat', want: 'dT', P, sec, g } }); }
+    if (v === 'dT') { const P = pick([2, 3, 4, 5, 6, 8, 10, 12]), sec = pick([210, 300, 420, 600, 840]), JJ = P * sec; return Q({ stem: `${P} W の電熱線で水 ${g} g を ${sec} 秒温めました。水の温度は何℃上がりますか。発生した熱はすべて水を温めるのに使われ、水 1 g を 1℃上げるのに 4.2 J 必要とします。${dpNote(1)}`, fields: [fld(JJ / (4.2 * g), '℃', 1)], hint: 'まず熱量（J ＝ W × 秒）、それを「4.2 × 水の g」で割る。', steps: [`熱量 ＝ ${P} × ${sec} ＝ ${JJ} J`, `上がる温度 ＝ ${JJ} ÷ （4.2 × ${g}）＝ ${F(R(JJ / (4.2 * g), 2))} ℃`], chk: { t: 'heat', want: 'dT', P, sec, g } }); }
     if (v === 'J') return Q({ stem: `水 ${g} g の温度を ${dT}℃上げるのに必要な熱量は何 J ですか。水 1 g を 1℃上げるのに 4.2 J 必要とします。`, fields: [fld(J, 'J', 1)], hint: '熱量 ＝ 4.2 × 水の g × 上がった温度', steps: [`4.2 × ${g} × ${dT} ＝ ${F(R(J, 2))} J`], chk: { t: 'heat', want: 'J', g, dT } });
     const sec = pick([210, 300, 420, 600, 840]);
-    return Q({ stem: `ある電熱線で水 ${g} g を ${sec} 秒あたためると、温度が ${dT}℃上がりました。電熱線の電力は何 W ですか。熱はすべて水に使われ、水 1 g を 1℃上げるのに 4.2 J とします。${dpNote(1)}`, fields: [fld(J / sec, 'W', 1)], hint: '水がもらった熱量（J）÷ 時間（秒）＝ 電力（W）', steps: [`熱量 ＝ 4.2 × ${g} × ${dT} ＝ ${F(R(J, 2))} J`, `${F(R(J, 2))} ÷ ${sec} ＝ ${F(R(J / sec, 3))} W`], chk: { t: 'heat', want: 'W', g, dT, sec } });
+    return Q({ stem: `ある電熱線で水 ${g} g を ${sec} 秒温めると、温度が ${dT}℃上がりました。電熱線の電力は何 W ですか。熱はすべて水に使われ、水 1 g を 1℃上げるのに 4.2 J とします。${dpNote(1)}`, fields: [fld(J / sec, 'W', 1)], hint: '水がもらった熱量（J）÷ 時間（秒）＝ 電力（W）', steps: [`熱量 ＝ 4.2 × ${g} × ${dT} ＝ ${F(R(J, 2))} J`, `${F(R(J, 2))} ÷ ${sec} ＝ ${F(R(J / sec, 3))} W`], chk: { t: 'heat', want: 'W', g, dT, sec } });
   }
 
   // ---------------------------------------------------------------- 中2 天気
@@ -254,11 +264,11 @@
   function humidity() {
     const temps = Object.keys(SAT).map(Number);
     const v = pick(['hum', 'vap', 'dew', 'drop']);
-    if (v === 'hum') { const T = pick(temps.slice(2)), lo = pick(temps.filter(x => x < T)); const vap = SAT[lo]; return Q({ stem: `気温 ${T}℃ の空気 1 m³ に、水蒸気が ${vap} g ふくまれています。湿度は何％ですか。${dpNote(0)}${satTable()}`, fields: [fld(vap / SAT[T] * 100, '％', 0)], hint: '湿度 ＝ ふくまれる水蒸気量 ÷ その気温の飽和水蒸気量 × 100', steps: [`${vap} ÷ ${SAT[T]} × 100 ＝ ${F(R(vap / SAT[T] * 100, 2))} → ${F(R(vap / SAT[T] * 100, 0))} ％`], chk: { t: 'hum', want: 'hum', T, vap } }); }
-    if (v === 'vap') { const T = pick(temps.slice(1)), h = pick([40, 50, 60, 70, 80]); return Q({ stem: `気温 ${T}℃、湿度 ${h}％ の空気 1 m³ には、何 g の水蒸気がふくまれていますか。${dpNote(1)}${satTable()}`, fields: [fld(SAT[T] * h / 100, 'g', 1)], hint: '水蒸気量 ＝ 飽和水蒸気量 × 湿度 ÷ 100', steps: [`${SAT[T]} × ${h} ÷ 100 ＝ ${F(R(SAT[T] * h / 100, 2))} g`], chk: { t: 'hum', want: 'vap', T, h } }); }
-    if (v === 'dew') { const T = pick(temps.slice(2)), lo = pick(temps.filter(x => x < T)); return { kind: 'choice', stem: `気温 ${T}℃ の空気 1 m³ に ${SAT[lo]} g の水蒸気がふくまれています。この空気の露点は何℃ですか。${satTable()}`, choices: temps.filter(x => x <= T).map(x => x + '℃'), ans: temps.filter(x => x <= T).indexOf(lo), hint: '露点：ふくまれる水蒸気量が「ちょうど飽和水蒸気量」になる温度。表で同じ数をさがす。', steps: [`${SAT[lo]} g/m³ が飽和水蒸気量になるのは ${lo}℃`], chk: { t: 'hum', want: 'dew', vap: SAT[lo] } }; }
+    if (v === 'hum') { const T = pick(temps.slice(2)), lo = pick(temps.filter(x => x < T)); const vap = SAT[lo]; return Q({ stem: `気温 ${T}℃ の空気 1 m³ に、水蒸気が ${vap} g 含まれています。湿度は何％ですか。${dpNote(0)}${satTable()}`, fields: [fld(vap / SAT[T] * 100, '％', 0)], hint: '湿度 ＝ 含まれる水蒸気量 ÷ その気温の飽和水蒸気量 × 100', steps: [`${vap} ÷ ${SAT[T]} × 100 ＝ ${F(R(vap / SAT[T] * 100, 2))} → ${F(R(vap / SAT[T] * 100, 0))} ％`], chk: { t: 'hum', want: 'hum', T, vap } }); }
+    if (v === 'vap') { const T = pick(temps.slice(1)), h = pick([40, 50, 60, 70, 80]); return Q({ stem: `気温 ${T}℃、湿度 ${h}％ の空気 1 m³ には、何 g の水蒸気が含まれていますか。${dpNote(1)}${satTable()}`, fields: [fld(SAT[T] * h / 100, 'g', 1)], hint: '水蒸気量 ＝ 飽和水蒸気量 × 湿度 ÷ 100', steps: [`${SAT[T]} × ${h} ÷ 100 ＝ ${F(R(SAT[T] * h / 100, 2))} g`], chk: { t: 'hum', want: 'vap', T, h } }); }
+    if (v === 'dew') { const T = pick(temps.slice(2)), lo = pick(temps.filter(x => x < T)); return { kind: 'choice', stem: `気温 ${T}℃ の空気 1 m³ に ${SAT[lo]} g の水蒸気が含まれています。この空気の露点は何℃ですか。${satTable()}`, choices: temps.filter(x => x <= T).map(x => x + '℃'), ans: temps.filter(x => x <= T).indexOf(lo), hint: '露点：含まれる水蒸気量が「ちょうど飽和水蒸気量」になる温度。表で同じ数をさがす。', steps: [`${SAT[lo]} g/m³ が飽和水蒸気量になるのは ${lo}℃`], chk: { t: 'hum', want: 'dew', vap: SAT[lo] } }; }
     const T = pick(temps.slice(3)), lo = pick(temps.filter(x => x < T - 5)), vapT = pick(temps.filter(x => x > lo && x <= T)), V = pick([1, 2, 5, 10, 50, 100]);
-    return Q({ stem: `気温 ${T}℃、1 m³ あたり ${SAT[vapT]} g の水蒸気をふくむ空気 ${V} m³ を ${lo}℃ まで冷やしました。水滴になって出てくる水は何 g ですか。${dpNote(1)}${satTable()}`, fields: [fld((SAT[vapT] - SAT[lo]) * V, 'g', 1)], hint: '1 m³ あたり「ふくまれる量 − 冷やした温度の飽和水蒸気量」が水滴になる。', steps: [`1 m³ あたり ${SAT[vapT]} − ${SAT[lo]} ＝ ${F(R(SAT[vapT] - SAT[lo], 1))} g`, `${V} m³ で ${F(R((SAT[vapT] - SAT[lo]) * V, 2))} g`], chk: { t: 'hum', want: 'drop', vap: SAT[vapT], lo, V } });
+    return Q({ stem: `気温 ${T}℃、1 m³ あたり ${SAT[vapT]} g の水蒸気を含む空気 ${V} m³ を ${lo}℃ まで冷やしました。水滴になって出てくる水は何 g ですか。${dpNote(1)}${satTable()}`, fields: [fld((SAT[vapT] - SAT[lo]) * V, 'g', 1)], hint: '1 m³ あたり「含まれる量 − 冷やした温度の飽和水蒸気量」が水滴になる。', steps: [`1 m³ あたり ${SAT[vapT]} − ${SAT[lo]} ＝ ${F(R(SAT[vapT] - SAT[lo], 1))} g`, `${V} m³ で ${F(R((SAT[vapT] - SAT[lo]) * V, 2))} g`], chk: { t: 'hum', want: 'drop', vap: SAT[vapT], lo, V } });
   }
 
   // ---------------------------------------------------------------- 中3 運動とエネルギー
@@ -273,7 +283,7 @@
   function work() {
     const v = pick(['W', 'P', 'pulley', 'slope']);
     const g = pick([200, 500, 1000, 1500, 2000, 3000, 5000]), N = g / 100, h = pick([0.5, 1, 1.2, 1.5, 2, 3]);
-    if (v === 'W') return Q({ stem: `${g} g の物体を、ゆっくり ${F(h)} m 真上に持ち上げました。手がした仕事は何 J ですか。100 g の物体にはたらく重力を 1 N とします。`, fields: [fld(N * h, 'J', 1)], hint: '仕事（J）＝ 力（N）× 力の向きに動いた距離（m）', steps: [`力 ＝ ${F(N)} N`, `${F(N)} × ${F(h)} ＝ ${F(R(N * h, 2))} J`], chk: { t: 'work', want: 'W', g, h } });
+    if (v === 'W') return Q({ stem: `${g} g の物体を、ゆっくり ${F(h)} m 真上に持ち上げました。手がした仕事は何 J ですか。100 g の物体に働く重力を 1 N とします。`, fields: [fld(N * h, 'J', 1)], hint: '仕事（J）＝ 力（N）× 力の向きに動いた距離（m）', steps: [`力 ＝ ${F(N)} N`, `${F(N)} × ${F(h)} ＝ ${F(R(N * h, 2))} J`], chk: { t: 'work', want: 'W', g, h } });
     if (v === 'P') { const t = pick([2, 4, 5, 10, 20]); return Q({ stem: `${g} g の物体を ${F(h)} m 持ち上げるのに ${t} 秒かかりました。仕事率は何 W ですか。${dpNote(1)}`, fields: [fld(N * h / t, 'W', 1)], hint: '仕事率（W）＝ 仕事（J）÷ 時間（秒）', steps: [`仕事 ＝ ${F(N)} × ${F(h)} ＝ ${F(R(N * h, 2))} J`, `${F(R(N * h, 2))} ÷ ${t} ＝ ${F(R(N * h / t, 3))} W`], chk: { t: 'work', want: 'P', g, h, tt: t } }); }
     if (v === 'pulley') return Q({ stem: `動滑車を1つ使って、${g} g の物体を ${F(h)} m 持ち上げます。ひもを引く力は何 N で、ひもを何 m 引けばよいですか。滑車とひもの重さ・まさつは考えません。`, fields: [fld(N / 2, 'N', 1, '力'), fld(h * 2, 'm', 1, '引く長さ')], hint: '動滑車：力は半分、引く長さは2倍（仕事の大きさは同じ）。', steps: [`力 ＝ ${F(N)} ÷ 2 ＝ ${F(N / 2)} N`, `引く長さ ＝ ${F(h)} × 2 ＝ ${F(h * 2)} m`], chk: { t: 'work', want: 'pulley', g, h } });
     const L = h * pick([2, 2.5, 3, 4, 5]);
@@ -284,15 +294,15 @@
   function neutral() {
     const a = pick([5, 10, 10, 15, 20]), b = pick([4, 6, 8, 10, 12, 15, 20, 25]);
     const v = pick(['need', 'scale']);
-    if (v === 'need') { const a2 = pick([10, 15, 20, 25, 30, 40, 50]); return Q({ stem: `うすい塩酸 ${a} cm³ を中性にするのに、水酸化ナトリウム水溶液が ${b} cm³ 必要でした。同じ塩酸 ${a2} cm³ を中性にするには、同じ水酸化ナトリウム水溶液が何 cm³ 必要ですか。${dpNote(1)}`, fields: [fld(b * a2 / a, 'cm³', 1)], hint: '必要な量は、塩酸の量に比例する。', steps: [`${b} × ${a2} ÷ ${a} ＝ ${F(R(b * a2 / a, 2))} cm³`], chk: { t: 'neu', want: 'need', a, b, a2 } }); }
+    if (v === 'need') { const a2 = pick([10, 15, 20, 25, 30, 40, 50]); return Q({ stem: `薄い塩酸 ${a} cm³ を中性にするのに、水酸化ナトリウム水溶液が ${b} cm³ 必要でした。同じ塩酸 ${a2} cm³ を中性にするには、同じ水酸化ナトリウム水溶液が何 cm³ 必要ですか。${dpNote(1)}`, fields: [fld(b * a2 / a, 'cm³', 1)], hint: '必要な量は、塩酸の量に比例する。', steps: [`${b} × ${a2} ÷ ${a} ＝ ${F(R(b * a2 / a, 2))} cm³`], chk: { t: 'neu', want: 'need', a, b, a2 } }); }
     const k = pick([2, 3]);
-    return Q({ stem: `うすい塩酸 ${a} cm³ と水酸化ナトリウム水溶液 ${b} cm³ でちょうど中性になります。塩酸の濃さを ${k} 倍にしたものを ${a} cm³ 用意しました。中性にするのに同じ水酸化ナトリウム水溶液は何 cm³ 必要ですか。`, fields: [fld(b * k, 'cm³', 1)], hint: '塩酸が濃い ＝ 水素イオンが多い → 必要な水酸化ナトリウムも同じ倍率。', steps: [`${b} × ${k} ＝ ${b * k} cm³`], chk: { t: 'neu', want: 'scale', b, k } });
+    return Q({ stem: `薄い塩酸 ${a} cm³ と水酸化ナトリウム水溶液 ${b} cm³ でちょうど中性になります。塩酸の濃さを ${k} 倍にしたものを ${a} cm³ 用意しました。中性にするのに同じ水酸化ナトリウム水溶液は何 cm³ 必要ですか。`, fields: [fld(b * k, 'cm³', 1)], hint: '塩酸が濃い ＝ 水素イオンが多い → 必要な水酸化ナトリウムも同じ倍率。', steps: [`${b} × ${k} ＝ ${b * k} cm³`], chk: { t: 'neu', want: 'scale', b, k } });
   }
   function genetics() {
     const v = pick(['f2', 'f2n', 'test']);
     const traits = pick([['丸い種子', 'しわのある種子', 'A', 'a'], ['黄色の子葉', '緑色の子葉', 'B', 'b'], ['背が高い', '背が低い', 'T', 't']]);
     const [dom, rec, D, d] = traits;
-    if (v === 'f2') return { kind: 'choice', stem: `${dom}（${D}${D}）と${rec}（${d}${d}）をかけ合わせて子（${D}${d}）をつくり、その子どうしをかけ合わせて孫をつくりました。孫の「${dom}：${rec}」の数の比はどれに近くなりますか。`, choices: ['3：1', '1：1', '1：3', '2：1'], ans: 0, hint: `${D}${d} × ${D}${d} → ${D}${D}：${D}${d}：${d}${d} ＝ 1：2：1`, steps: [`${D}${D}：${D}${d}：${d}${d} ＝ 1：2：1`, `${D} があれば${dom}なので、${dom}：${rec} ＝ (1＋2)：1 ＝ 3：1`], chk: { t: 'gen', want: 'f2' } };
+    if (v === 'f2') return { kind: 'choice', stem: `${dom}（${D}${D}）と${rec}（${d}${d}）をかけ合わせて子（${D}${d}）を作り、その子どうしをかけ合わせて孫を作りました。孫の「${dom}：${rec}」の数の比はどれに近くなりますか。`, choices: ['3：1', '1：1', '1：3', '2：1'], ans: 0, hint: `${D}${d} × ${D}${d} → ${D}${D}：${D}${d}：${d}${d} ＝ 1：2：1`, steps: [`${D}${D}：${D}${d}：${d}${d} ＝ 1：2：1`, `${D} があれば${dom}なので、${dom}：${rec} ＝ (1＋2)：1 ＝ 3：1`], chk: { t: 'gen', want: 'f2' } };
     if (v === 'f2n') { const n = pick([400, 800, 1200, 2000, 3000, 6000]); return Q({ stem: `子（${D}${d}）どうしをかけ合わせて孫が ${n} 個できました。このうち${rec}は、およそ何個と考えられますか。`, fields: [fld(n / 4, '個')], hint: `孫の比は ${dom}：${rec} ＝ 3：1`, steps: [`${rec}は全体の 1/4`, `${n} ÷ 4 ＝ ${n / 4} 個`], chk: { t: 'gen', want: 'f2n', n } }); }
     const n = pick([200, 400, 600, 1000]);
     return Q({ stem: `${D}${d} の個体と ${d}${d} の個体をかけ合わせて、子が ${n} 個できました。このうち${dom}は、およそ何個と考えられますか。`, fields: [fld(n / 2, '個')], hint: `${D}${d} × ${d}${d} → ${D}${d}：${d}${d} ＝ 1：1`, steps: [`${D}${d}：${d}${d} ＝ 1：1`, `${n} ÷ 2 ＝ ${n / 2} 個`], chk: { t: 'gen', want: 'test', n } });
@@ -304,7 +314,7 @@
     if (v === 'combo') {
       const m = int(1, 4), t0 = int(20, 23), d = int(1, Math.min(2 * m - 1, t0 - 19)), t1 = t0 - d;
       return Q({ stem: `ある星が、午後${t0 - 12}時に真南に見えました。${m} か月後の午後${t1 - 12}時には、この星は真南から西へ何度の位置に見えますか。`, fields: [fld(30 * m - 15 * d, '度')],
-        hint: '1か月後の同じ時刻なら西へ 30°。時刻が1時間早いと、そこから東へ 15° もどる。', steps: [`${m} か月後の午後${t0 - 12}時なら 30 × ${m} ＝ ${30 * m}° 西`, `${d} 時間早いので 15 × ${d} ＝ ${15 * d}° もどる`, `${30 * m} − ${15 * d} ＝ ${30 * m - 15 * d}°`], chk: { t: 'star', want: 'combo', m, d } });
+        hint: '1か月後の同じ時刻なら西へ 30°。時刻が1時間早いと、そこから東へ 15° 戻る。', steps: [`${m} か月後の午後${t0 - 12}時なら 30 × ${m} ＝ ${30 * m}° 西`, `${d} 時間早いので 15 × ${d} ＝ ${15 * d}° 戻る`, `${30 * m} − ${15 * d} ＝ ${30 * m - 15 * d}°`], chk: { t: 'star', want: 'combo', m, d } });
     }
     if (v === 'hour') { const h = pick([1, 2, 3, 4, 5, 6, 7, 8]); return Q({ stem: `北の空の星は、北極星を中心に反時計回りに動いて見えます。${h} 時間で何度動きますか。`, fields: [fld(15 * h, '度')], hint: '1日（24時間）で 360°。1時間では 360 ÷ 24 ＝ 15°。', steps: [`15 × ${h} ＝ ${15 * h} 度`], chk: { t: 'star', want: 'hour', h } }); }
     if (v === 'month') { const m = pick([1, 2, 3, 4, 6]); return Q({ stem: `同じ時刻に見える星の位置は、${m} か月後には何度動いていますか（年周運動）。`, fields: [fld(30 * m, '度')], hint: '1年（12か月）で 360°。1か月で 30°。', steps: [`30 × ${m} ＝ ${30 * m} 度`], chk: { t: 'star', want: 'month', m } }); }
@@ -368,7 +378,7 @@
         return Q({ stem: `${start}一定の加速度 ${F(a)} m/s² で加速しました。${t} 秒後の速さは何 m/s ですか。`, fields: [fld(ans, 'm/s')], hint: 'v ＝ v₀ ＋ at', idea,
           steps: [`v ＝ v₀ ＋ at ＝ ${v0} ＋ ${F(a)} × ${t}`, `＝ ${F(ans)} m/s`], chk: { t: 'uam', want: 'v', v0, a, tt: t } }); }
       const ans = v0 * t + a * t * t / 2;
-      return Q({ stem: `${start}一定の加速度 ${F(a)} m/s² で加速しました。加速しはじめてから ${t} 秒間に進んだ距離は何 m ですか。`, fields: [fld(ans, 'm')], hint: 'x ＝ v₀t ＋ ½at²', idea,
+      return Q({ stem: `${start}一定の加速度 ${F(a)} m/s² で加速しました。加速し始めてから ${t} 秒間に進んだ距離は何 m ですか。`, fields: [fld(ans, 'm')], hint: 'x ＝ v₀t ＋ ½at²', idea,
         steps: [`x ＝ v₀t ＋ ½at² ＝ ${v0} × ${t} ＋ ½ × ${F(a)} × ${t}²`, `＝ ${F(v0 * t)} ＋ ${F(a * t * t / 2)} ＝ ${F(ans)} m`], chk: { t: 'uam', want: 'x', v0, a, tt: t } });
     }
     if (v === 'stop' || v === 'kmh') {
@@ -418,13 +428,13 @@
     const idea = '落下運動は、加速度 g（9.8 m/s²）の等加速度直線運動。';
     if (v === 'free') {
       const t = pick([1, 1.5, 2, 2.5, 3, 4, 5]);
-      return QS({ stem: `高い所から物体を静かにはなしました（自由落下）。${gNote}はなしてから ${sg(t, 2)} 秒後の速さと、それまでに落ちた距離を求めてください。`,
+      return QS({ stem: `高い所から物体を静かに放しました（自由落下）。${gNote}放してから ${sg(t, 2)} 秒後の速さと、それまでに落ちた距離を求めてください。`,
         fields: [sf(G9 * t, 'm/s', 2, '速さ'), sf(G9 * t * t / 2, 'm', 2, '距離')], hint: 'v ＝ gt、y ＝ ½gt²', idea,
         steps: [`v ＝ 9.8 × ${F(t)} ＝ ${ap(G9 * t, 2, 'm/s')}`, `y ＝ ½ × 9.8 × ${F(t)}² ＝ ${ap(G9 * t * t / 2, 2, 'm')}`], chk: { t: 'fall', want: 'free', tt: t } }, 2);
     }
     if (v === 'drop') {
       const t = pick([1, 2, 3, 4, 5]), h = G9 * t * t / 2;
-      return QS({ stem: `高さ ${F(R(h, 3))} m の所から物体を静かにはなしました。${gNote}地面に着くまでの時間と、着く直前の速さを求めてください。`,
+      return QS({ stem: `高さ ${F(R(h, 3))} m の所から物体を静かに放しました。${gNote}地面に着くまでの時間と、着く直前の速さを求めてください。`,
         fields: [sf(t, '秒', 2, '時間'), sf(G9 * t, 'm/s', 2, '速さ')], hint: '½gt² ＝ h から t を出し、v ＝ gt', idea,
         steps: [`½ × 9.8 × t² ＝ ${F(R(h, 3))} より t² ＝ ${F(t * t)}、t ＝ ${sg(t, 2)} 秒`, `v ＝ 9.8 × ${t} ＝ ${ap(G9 * t, 2, 'm/s')}`], chk: { t: 'fall', want: 'drop', h } }, 2);
     }
@@ -436,9 +446,9 @@
     }
     if (v === 'up2') {
       const v0 = pick([10, 12, 14, 15, 20, 25, 30]);
-      return QS({ stem: `物体を真上に ${v0} m/s で投げ上げました。${gNote}最高点の高さ（投げた所から）と、投げてから同じ高さにもどるまでの時間を求めてください。`,
-        fields: [sf(v0 * v0 / (2 * G9), 'm', 2, '高さ'), sf(2 * v0 / G9, '秒', 2, '時間')], hint: '上りと下りは同じ時間。もどるまで ＝ 最高点までの時間 × 2', idea: '投げ上げは、上向きを正とすると加速度 −g の等加速度運動。',
-        steps: [`h ＝ ${v0}² ÷ (2 × 9.8) ＝ ${ap(v0 * v0 / (2 * G9), 2, 'm')}`, `最高点まで ${v0} ÷ 9.8 秒、もどるまで その2倍 ＝ ${ap(2 * v0 / G9, 2, '秒')}`], chk: { t: 'fall', want: 'up2', v0 } }, 2);
+      return QS({ stem: `物体を真上に ${v0} m/s で投げ上げました。${gNote}最高点の高さ（投げた所から）と、投げてから同じ高さに戻るまでの時間を求めてください。`,
+        fields: [sf(v0 * v0 / (2 * G9), 'm', 2, '高さ'), sf(2 * v0 / G9, '秒', 2, '時間')], hint: '上りと下りは同じ時間。戻るまで ＝ 最高点までの時間 × 2', idea: '投げ上げは、上向きを正とすると加速度 −g の等加速度運動。',
+        steps: [`h ＝ ${v0}² ÷ (2 × 9.8) ＝ ${ap(v0 * v0 / (2 * G9), 2, 'm')}`, `最高点まで ${v0} ÷ 9.8 秒、戻るまで その2倍 ＝ ${ap(2 * v0 / G9, 2, '秒')}`], chk: { t: 'fall', want: 'up2', v0 } }, 2);
     }
     if (v === 'down') {
       const v0 = pick([2, 3, 4, 5, 6, 8, 10]), t = pick([1, 2, 3]);
@@ -447,7 +457,7 @@
         steps: [`v ＝ ${v0} ＋ 9.8 × ${t} ＝ ${ap(v0 + G9 * t, 2, 'm/s')}`, `y ＝ ${v0} × ${t} ＋ ½ × 9.8 × ${t}² ＝ ${ap(v0 * t + G9 * t * t / 2, 2, 'm')}`], chk: { t: 'fall', want: 'down', v0, tt: t } }, 2);
     }
     const vv = pick([7, 14, 21, 28]), h = vv * vv / (2 * G9);
-    return QS({ stem: `高さ ${F(R(h, 3))} m の所から物体を静かにはなしました。${gNote}地面に着く直前の速さは何 m/s ですか。`, fields: [sf(Math.sqrt(2 * G9 * h), 'm/s', 2)],
+    return QS({ stem: `高さ ${F(R(h, 3))} m の所から物体を静かに放しました。${gNote}地面に着く直前の速さは何 m/s ですか。`, fields: [sf(Math.sqrt(2 * G9 * h), 'm/s', 2)],
       hint: '時間がわからないときは v² ＝ 2gh', idea,
       steps: [`v² ＝ 2 × 9.8 × ${F(R(h, 3))} ＝ ${F(R(2 * G9 * h, 3))}`, `v ＝ ${ap(Math.sqrt(2 * G9 * h), 2, 'm/s')}`], chk: { t: 'fall', want: 'hv', h } }, 2);
   }
@@ -460,20 +470,20 @@
     const m = pick([0.5, 1, 1.5, 2, 3, 4, 5]);
     if (v === 'weight') {
       const mm = pick([0.5, 1.5, 2, 3, 5, 12, 25, 60]);
-      return QS({ stem: `質量 ${sg(mm, 2)} kg の物体にはたらく重力の大きさは何 N ですか。${gNote}`, fields: [sf(mm * G9, 'N', 2)], hint: 'W ＝ mg', idea: '質量（kg）と重さ（N）はちがう量。',
+      return QS({ stem: `質量 ${sg(mm, 2)} kg の物体に働く重力の大きさは何 N ですか。${gNote}`, fields: [sf(mm * G9, 'N', 2)], hint: 'W ＝ mg', idea: '質量（kg）と重さ（N）は違う量。',
         steps: [`W ＝ ${F(mm)} × 9.8 ＝ ${ap(mm * G9, 2, 'N')}`], chk: { t: 'force', want: 'weight', m: mm } }, 2);
     }
     if (v === 'spring') {
       const k = pick([20, 25, 40, 50, 80, 100, 200]), mm = pick([0.1, 0.2, 0.25, 0.5, 1]);
       const x = mm * G9 / k * 100;
-      return QS({ stem: `ばね定数 ${k} N/m のばねに、質量 ${sg(mm, 2)} kg のおもりをつるして静止させました。ばねののびは何 cm ですか。${gNote}`, fields: [sf(x, 'cm', 2)],
+      return QS({ stem: `ばね定数 ${k} N/m のばねに、質量 ${sg(mm, 2)} kg のおもりをつるして静止させました。ばねの伸びは何 cm ですか。${gNote}`, fields: [sf(x, 'cm', 2)],
         hint: 'つり合い：kx ＝ mg。x は m で出てくるので cm に直す。', idea: 'フックの法則 F ＝ kx（x は m 単位）。',
         steps: [`${k} × x ＝ ${F(mm)} × 9.8 ＝ ${F(R(mm * G9, 3))}`, `x ＝ ${F(R(mm * G9 / k, 5))} m ＝ ${ap(x, 2, 'cm')}`], chk: { t: 'force', want: 'spring', k, m: mm } }, 2);
     }
     if (v === 'springF') {
       const k = pick([10, 20, 25, 40, 50, 80, 100, 200, 250]), xc = pick([2, 4, 5, 8, 10, 12, 15, 20]);
       const f = k * xc / 100;
-      return Q({ stem: `あるばねを ${F(f)} N の力で引くと、${xc} cm のびました。このばねのばね定数は何 N/m ですか。`, fields: [fld(k, 'N/m')], hint: 'k ＝ F ÷ x（x は m に直す）', idea: 'フックの法則 F ＝ kx。',
+      return Q({ stem: `あるばねを ${F(f)} N の力で引くと、${xc} cm 伸びました。このばねのばね定数は何 N/m ですか。`, fields: [fld(k, 'N/m')], hint: 'k ＝ F ÷ x（x は m に直す）', idea: 'フックの法則 F ＝ kx。',
         steps: [`${xc} cm ＝ ${F(xc / 100)} m`, `k ＝ ${F(f)} ÷ ${F(xc / 100)} ＝ ${k} N/m`], chk: { t: 'force', want: 'springF', f, xc } });
     }
     if (v === 'slope') {
@@ -494,7 +504,7 @@
       if (mm === undefined) return hsForce();
       const fb = 1000 * V * 1e-6 * G9;
       if (!hang) return QS({ stem: `体積 ${V} cm³ の物体を、水の中に全部しずめました。物体が受ける浮力の大きさは何 N ですか。水の密度は 1.0 × 10³ kg/m³、${gNote}`, fields: [sf(fb, 'N', 2)],
-        hint: '浮力 ＝ ρVg（物体がおしのけた水の重さ）。体積は m³ に直す。', idea: 'アルキメデスの原理：浮力は、おしのけた液体の重さに等しい。',
+        hint: '浮力 ＝ ρVg（物体が押しのけた水の重さ）。体積は m³ に直す。', idea: 'アルキメデスの原理：浮力は、押しのけた液体の重さに等しい。',
         steps: [`${V} cm³ ＝ ${V} × 10⁻⁶ m³`, `F ＝ 1.0 × 10³ × ${V} × 10⁻⁶ × 9.8 ＝ ${ap(fb, 2, 'N')}`], chk: { t: 'force', want: 'buoy', V } }, 2);
       return QS({ stem: `質量 ${sg(mm, 2)} kg、体積 ${V} cm³ の物体を糸でつるし、水の中に全部しずめて静止させました。糸が引く力は何 N ですか。水の密度は 1.0 × 10³ kg/m³、${gNote}`, fields: [sf(mm * G9 - fb, 'N', 2)],
         hint: 'つり合い：糸の力 ＋ 浮力 ＝ 重力', idea: '浮力 ＝ ρVg。',
@@ -507,10 +517,10 @@
   }
   function hsEom() {
     const v = pick(['a', 'F', 'fric', 'push', 'lift', 'stop']);
-    const idea = '運動方程式 ma ＝ F（F は物体にはたらく力の合力）。';
+    const idea = '運動方程式 ma ＝ F（F は物体に働く力の合力）。';
     if (v === 'a' || v === 'F') {
       const m = pick([0.5, 1, 2, 4, 5, 8, 10]), a = pick([0.5, 1, 1.5, 2, 2.5, 3, 4, 5]), f = m * a;
-      if (v === 'a') return Q({ stem: `なめらかな水平面上で、質量 ${F(m)} kg の物体に水平に ${F(f)} N の力を加えつづけました。物体の加速度の大きさは何 m/s² ですか。`, fields: [fld(a, 'm/s²')], hint: 'a ＝ F ÷ m', idea,
+      if (v === 'a') return Q({ stem: `なめらかな水平面上で、質量 ${F(m)} kg の物体に水平に ${F(f)} N の力を加え続けました。物体の加速度の大きさは何 m/s² ですか。`, fields: [fld(a, 'm/s²')], hint: 'a ＝ F ÷ m', idea,
         steps: [`${F(m)} × a ＝ ${F(f)}`, `a ＝ ${F(a)} m/s²`], chk: { t: 'eom', want: 'a', m, f } });
       return Q({ stem: `質量 ${F(m)} kg の物体を、なめらかな水平面上で ${F(a)} m/s² の加速度で動かすには、水平に何 N の力を加えればよいですか。`, fields: [fld(f, 'N')], hint: 'F ＝ ma', idea,
         steps: [`F ＝ ${F(m)} × ${F(a)} ＝ ${F(f)} N`], chk: { t: 'eom', want: 'F', m, a } });
@@ -523,9 +533,9 @@
     }
     if (v === 'push') {
       const ma = pick([1, 2, 3, 4, 5]), mb = pick([1, 2, 3, 4, 6]), a = pick([0.5, 1, 1.5, 2, 3]), f = (ma + mb) * a;
-      return Q({ stem: `なめらかな水平面上に、質量 ${ma} kg の物体Aと ${mb} kg の物体Bをくっつけて置き、Aを水平に ${F(f)} N の力でおしました。AとBの加速度の大きさと、AがBをおす力の大きさを求めてください。`,
-        fields: [fld(a, 'm/s²', 0, '加速度'), fld(mb * a, 'N', 0, 'AがBをおす力')], hint: 'まずAとBを1つの物体（質量 ' + (ma + mb) + ' kg）と考える。次にBだけの運動方程式。', idea,
-        steps: [`全体：(${ma} ＋ ${mb}) × a ＝ ${F(f)} より a ＝ ${F(a)} m/s²`, `Bだけ：${mb} × ${F(a)} ＝ ${F(mb * a)} N（これがAがBをおす力）`], chk: { t: 'eom', want: 'push', ma, mb, f } });
+      return Q({ stem: `なめらかな水平面上に、質量 ${ma} kg の物体Aと ${mb} kg の物体Bをくっつけて置き、Aを水平に ${F(f)} N の力で押しました。AとBの加速度の大きさと、AがBを押す力の大きさを求めてください。`,
+        fields: [fld(a, 'm/s²', 0, '加速度'), fld(mb * a, 'N', 0, 'AがBを押す力')], hint: 'まずAとBを1つの物体（質量 ' + (ma + mb) + ' kg）と考える。次にBだけの運動方程式。', idea,
+        steps: [`全体：(${ma} ＋ ${mb}) × a ＝ ${F(f)} より a ＝ ${F(a)} m/s²`, `Bだけ：${mb} × ${F(a)} ＝ ${F(mb * a)} N（これがAがBを押す力）`], chk: { t: 'eom', want: 'push', ma, mb, f } });
     }
     if (v === 'lift') {
       const m = pick([0.5, 1, 2, 3, 5]), a = pick([0.2, 0.5, 1, 1.2, 2]), up = Math.random() < 0.6;
@@ -537,7 +547,7 @@
     }
     const v0 = pick([2, 3, 4, 5, 6, 7, 8, 10]), mu = pick([0.1, 0.2, 0.25, 0.4, 0.5]);
     const a = mu * G9, x = v0 * v0 / (2 * a);
-    return QS({ stem: `あらい水平面上を ${sg(v0, 2)} m/s ですべり出した物体が、やがて止まりました。動摩擦係数を ${sg(mu, 2)} とすると、止まるまでにすべった距離は何 m ですか。${gNote}`, fields: [sf(x, 'm', 2)],
+    return QS({ stem: `あらい水平面上を ${sg(v0, 2)} m/s で滑り出した物体が、やがて止まりました。動摩擦係数を ${sg(mu, 2)} とすると、止まるまでにすべった距離は何 m ですか。${gNote}`, fields: [sf(x, 'm', 2)],
       hint: '運動方程式から減速の加速度 a ＝ μ′g（質量は消える）。次に v² − v₀² ＝ −2ax。', idea,
       steps: [`ma ＝ μ′mg より a ＝ ${F(mu)} × 9.8 ＝ ${F(R(a, 3))} m/s²（減速）`, `0 − ${v0}² ＝ −2 × ${F(R(a, 3))} × x`, `x ＝ ${ap(x, 2, 'm')}`], chk: { t: 'eom', want: 'stop', v0, mu } }, 2);
   }
@@ -564,30 +574,30 @@
     }
     if (v === 'pe') {
       const m = pick([0.5, 1, 2, 3, 5, 10]), h = pick([1.5, 2, 3, 5, 8, 10, 20]);
-      return QS({ stem: `質量 ${sg(m, 2)} kg の物体が、床から ${sg(h, 2)} m の高さにあります。床を基準にした重力による位置エネルギーは何 J ですか。${gNote}`, fields: [sf(m * G9 * h, 'J', 2)], hint: 'U ＝ mgh', idea: '高さは基準面からはかる。',
+      return QS({ stem: `質量 ${sg(m, 2)} kg の物体が、床から ${sg(h, 2)} m の高さにあります。床を基準にした重力による位置エネルギーは何 J ですか。${gNote}`, fields: [sf(m * G9 * h, 'J', 2)], hint: 'U ＝ mgh', idea: '高さは基準面から測る。',
         steps: [`U ＝ ${F(m)} × 9.8 × ${F(h)} ＝ ${ap(m * G9 * h, 2, 'J')}`], chk: { t: 'energy', want: 'pe', m, h } }, 2);
     }
     if (v === 'cons') {
       const vv = pick([7, 14, 21, 2.8, 4.2, 5.6, 9.8]), h = R(vv * vv / (2 * G9), 3), up = Math.random() < 0.4;
-      if (up) return QS({ stem: `なめらかな面の下で、物体が ${F(vv)} m/s で動いています。この物体がなめらかな斜面をのぼると、何 m の高さまで上がりますか。${gNote}`, fields: [sf(vv * vv / (2 * G9), 'm', 2)],
+      if (up) return QS({ stem: `なめらかな面の下で、物体が ${F(vv)} m/s で動いています。この物体がなめらかな斜面を上ると、何 m の高さまで上がりますか。${gNote}`, fields: [sf(vv * vv / (2 * G9), 'm', 2)],
         hint: '力学的エネルギー保存：½mv² ＝ mgh（質量は消える）', idea: '摩擦がなければ、運動エネルギー ＋ 位置エネルギー は一定。',
         steps: [`½ × ${F(vv)}² ＝ 9.8 × h`, `h ＝ ${F(R(vv * vv, 4))} ÷ 19.6 ＝ ${ap(vv * vv / (2 * G9), 2, 'm')}`], chk: { t: 'energy', want: 'consUp', v: vv } }, 2);
-      return QS({ stem: `高さ ${F(h)} m の所から、物体がなめらかな斜面をすべり下りました。いちばん下での速さは何 m/s ですか。${gNote}`, fields: [sf(Math.sqrt(2 * G9 * h), 'm/s', 2)],
+      return QS({ stem: `高さ ${F(h)} m の所から、物体がなめらかな斜面を滑り下りました。いちばん下での速さは何 m/s ですか。${gNote}`, fields: [sf(Math.sqrt(2 * G9 * h), 'm/s', 2)],
         hint: '力学的エネルギー保存：mgh ＝ ½mv²（質量は消える）', idea: '摩擦がなければ、運動エネルギー ＋ 位置エネルギー は一定。',
         steps: [`9.8 × ${F(h)} ＝ ½ v²`, `v² ＝ ${F(R(2 * G9 * h, 4))}、v ＝ ${ap(Math.sqrt(2 * G9 * h), 2, 'm/s')}`], chk: { t: 'energy', want: 'cons', h } }, 2);
     }
     if (v === 'spring') {
       const k = pick([20, 40, 50, 100, 200, 400, 500]), xc = pick([2, 4, 5, 10, 20]), m = pick([0.25, 0.5, 1, 2, 4]);
       const E = k * (xc / 100) * (xc / 100) / 2;
-      if (Math.random() < 0.5 || !Number.isInteger(Math.sqrt(k / m) * xc)) return Q({ stem: `ばね定数 ${k} N/m のばねを ${xc} cm 縮めました。ばねにたくわえられた弾性エネルギーは何 J ですか。`, fields: [fld(E, 'J')], hint: 'U ＝ ½kx²（x は m）', idea: '弾性エネルギーは縮み（のび）の2乗に比例。',
+      if (Math.random() < 0.5 || !Number.isInteger(Math.sqrt(k / m) * xc)) return Q({ stem: `ばね定数 ${k} N/m のばねを ${xc} cm 縮めました。ばねに蓄えられた弾性エネルギーは何 J ですか。`, fields: [fld(E, 'J')], hint: 'U ＝ ½kx²（x は m）', idea: '弾性エネルギーは縮み（のび）の2乗に比例。',
         steps: [`${xc} cm ＝ ${F(xc / 100)} m`, `U ＝ ½ × ${k} × ${F(xc / 100)}² ＝ ${F(R(E, 5))} J`], chk: { t: 'energy', want: 'spring', k, xc } });
-      return Q({ stem: `なめらかな水平面上で、ばね定数 ${k} N/m のばねに質量 ${F(m)} kg の物体をおしつけ、ばねを ${xc} cm 縮めてから静かにはなしました。ばねからはなれた後の物体の速さは何 m/s ですか。`, fields: [fld(xc / 100 * Math.sqrt(k / m), 'm/s')],
+      return Q({ stem: `なめらかな水平面上で、ばね定数 ${k} N/m のばねに質量 ${F(m)} kg の物体を押し付け、ばねを ${xc} cm 縮めてから静かに放しました。ばねから離れた後の物体の速さは何 m/s ですか。`, fields: [fld(xc / 100 * Math.sqrt(k / m), 'm/s')],
         hint: '½kx² ＝ ½mv²', idea: 'ばねの弾性エネルギーが、そのまま運動エネルギーになる。',
         steps: [`½ × ${k} × ${F(xc / 100)}² ＝ ½ × ${F(m)} × v²`, `v² ＝ ${F(R(k * xc * xc / 1e4 / m, 6))}、v ＝ ${F(R(xc / 100 * Math.sqrt(k / m), 4))} m/s`], chk: { t: 'energy', want: 'springV', k, xc, m } });
     }
     let m, vv, x, f;
     for (;;) { m = pick([1, 2, 4, 5]); vv = int(2, 10); x = pick([1, 2, 4, 5, 8, 10]); f = m * vv * vv / (2 * x); if (Math.abs(R(f, 2) - f) < 1e-9) break; }
-    return Q({ stem: `なめらかな水平面上に静止している質量 ${m} kg の物体に、水平に ${F(f)} N の力を加えつづけて ${x} m 動かしました。このときの物体の速さは何 m/s ですか。`, fields: [fld(vv, 'm/s')],
+    return Q({ stem: `なめらかな水平面上に静止している質量 ${m} kg の物体に、水平に ${F(f)} N の力を加え続けて ${x} m 動かしました。このときの物体の速さは何 m/s ですか。`, fields: [fld(vv, 'm/s')],
       hint: '仕事と運動エネルギーの関係：された仕事 ＝ 運動エネルギーの変化', idea: 'Fx ＝ ½mv² − ½mv₀²',
       steps: [`仕事 ＝ ${F(f)} × ${x} ＝ ${F(f * x)} J`, `½ × ${m} × v² ＝ ${F(f * x)} より v² ＝ ${vv * vv}`, `v ＝ ${vv} m/s`], chk: { t: 'energy', want: 'wke', m, f, x } });
   }
@@ -675,9 +685,9 @@
         steps: [`λ ＝ ${closed ? 4 : 2} × ${F(L)} ＝ ${F(R((closed ? 4 : 2) * L, 4))} m`, `f ＝ 340 ÷ ${F(R((closed ? 4 : 2) * L, 4))} ＝ ${F(R(f, 2))} Hz`], chk: { t: 'wave', want: closed ? 'closed' : 'open', L } });
     }
     const f1 = pick([256, 300, 400, 440, 500, 512]), d = int(2, 8), hi = Math.random() < 0.5;
-    if (Math.random() < 0.5) return Q({ stem: `振動数 ${f1} Hz と ${f1 + d} Hz の音さを同時に鳴らしました。1秒間に聞こえるうなりの回数は何回ですか。`, fields: [fld(d, '回')], hint: 'うなりの回数 ＝ 振動数の差', idea: '少しだけちがう振動数の音を重ねると、強弱がくり返す。',
+    if (Math.random() < 0.5) return Q({ stem: `振動数 ${f1} Hz と ${f1 + d} Hz の音さを同時に鳴らしました。1秒間に聞こえるうなりの回数は何回ですか。`, fields: [fld(d, '回')], hint: 'うなりの回数 ＝ 振動数の差', idea: '少しだけ違う振動数の音を重ねると、強弱が繰り返す。',
       steps: [`${f1 + d} − ${f1} ＝ ${d} 回`], chk: { t: 'wave', want: 'beat', f1, f2: f1 + d } });
-    return Q({ stem: `振動数 ${f1} Hz の音さAと、振動数のわからない音さBを同時に鳴らすと、1秒間に ${d} 回のうなりが聞こえました。Bのほうが${hi ? '高い' : '低い'}音だとわかっているとき、Bの振動数は何 Hz ですか。`, fields: [fld(hi ? f1 + d : f1 - d, 'Hz')],
+    return Q({ stem: `振動数 ${f1} Hz の音さAと、振動数のわからない音さBを同時に鳴らすと、1秒間に ${d} 回のうなりが聞こえました。Bのほうが${hi ? '高い' : '低い'}音だと分かっているとき、Bの振動数は何 Hz ですか。`, fields: [fld(hi ? f1 + d : f1 - d, 'Hz')],
       hint: 'うなりの回数 ＝ |f_A − f_B|', idea: 'うなりの回数だけでは高いか低いかはわからない。',
       steps: [`|${f1} − f_B| ＝ ${d}`, `Bのほうが${hi ? '高い' : '低い'}ので f_B ＝ ${f1} ${hi ? '＋' : '−'} ${d} ＝ ${hi ? f1 + d : f1 - d} Hz`], chk: { t: 'wave', want: hi ? 'beatHi' : 'beatLo', f1, d } });
   }
@@ -742,20 +752,20 @@
     const m = pick([1, 2, 3, 4, 5]);
     if (v === 'down') {
       const mu = pick([0.25, 0.5]), a = G9 * (0.6 - 0.8 * mu), t = pick([1, 2, 3]);
-      return QS({ stem: `あらい斜面の上に物体を置いて静かにはなすと、すべり下りはじめました。${SL}動摩擦係数を ${sg(mu, 2)}、${gNote}物体の加速度の大きさと、はなしてから ${t} 秒後の速さを求めてください。`,
+      return QS({ stem: `あらい斜面の上に物体を置いて静かに放すと、滑り下り始めました。${SL}動摩擦係数を ${sg(mu, 2)}、${gNote}物体の加速度の大きさと、放してから ${t} 秒後の速さを求めてください。`,
         fields: [sf(a, 'm/s²', 2, '加速度'), sf(a * t, 'm/s', 2, '速さ')], hint: '斜面にそった向き：ma ＝ mg sinθ − μ′mg cosθ（垂直抗力は mg cosθ）', idea: '斜面の問題は、力を「斜面にそった向き」と「垂直な向き」に分ける。',
         steps: [`a ＝ g(sinθ − μ′cosθ) ＝ 9.8 × (0.60 − ${F(mu)} × 0.80)`, `＝ 9.8 × ${F(R(0.6 - 0.8 * mu, 3))} ＝ ${ap(a, 2, 'm/s²')}`, `v ＝ at ＝ ${F(R(a, 3))} × ${t} ＝ ${ap(a * t, 2, 'm/s')}`], chk: { t: 'hslope', want: 'down', mu, tt: t } }, 2);
     }
     if (v === 'up') {
       const mu = pick([0.25, 0.5]), v0 = pick([4, 5, 6, 7, 8, 10]), a = G9 * (0.6 + 0.8 * mu);
       return QS({ stem: `あらい斜面の下から、斜面にそって上向きに ${sg(v0, 2)} m/s で物体をすべらせました。${SL}動摩擦係数を ${sg(mu, 2)}、${gNote}物体が止まるまでに斜面にそって進む距離は何 m ですか。`,
-        fields: [sf(v0 * v0 / (2 * a), 'm', 2)], hint: 'のぼるときは、重力の成分も摩擦力も下向き。a ＝ g(sinθ ＋ μ′cosθ) で減速。', idea: '摩擦力はいつも運動と逆向き。',
+        fields: [sf(v0 * v0 / (2 * a), 'm', 2)], hint: '上るときは、重力の成分も摩擦力も下向き。a ＝ g(sinθ ＋ μ′cosθ) で減速。', idea: '摩擦力はいつも運動と逆向き。',
         steps: [`減速の加速度 ＝ 9.8 × (0.60 ＋ ${F(mu)} × 0.80) ＝ ${F(R(a, 3))} m/s²`, `0 − ${v0}² ＝ −2 × ${F(R(a, 3))} × x`, `x ＝ ${ap(v0 * v0 / (2 * a), 2, 'm')}`], chk: { t: 'hslope', want: 'up', mu, v0 } }, 2);
     }
     const mu = pick([0.2, 0.25, 0.3, 0.4, 0.5]), lo = Math.random() < 0.5;
     const f = m * G9 * (lo ? 0.6 - 0.8 * mu : 0.6 + 0.8 * mu);
-    return QS({ stem: `あらい斜面の上の質量 ${sg(m, 2)} kg の物体を、斜面にそって上向きの力で引いて静止させます。${SL}静止摩擦係数を ${sg(mu, 2)}、${gNote}物体が${lo ? 'すべり下りない最小の力' : 'すべり上がらない最大の力'}は何 N ですか。`,
-      fields: [sf(f, 'N', 2)], hint: lo ? '最小の力のとき、物体はすべり下りそう → 摩擦力は上向きで最大。' : '最大の力のとき、物体はすべり上がりそう → 摩擦力は下向きで最大。', idea: '最大摩擦力 ＝ μN、N ＝ mg cosθ',
+    return QS({ stem: `あらい斜面の上の質量 ${sg(m, 2)} kg の物体を、斜面にそって上向きの力で引いて静止させます。${SL}静止摩擦係数を ${sg(mu, 2)}、${gNote}物体が${lo ? '滑り下りない最小の力' : '滑り上がらない最大の力'}は何 N ですか。`,
+      fields: [sf(f, 'N', 2)], hint: lo ? '最小の力のとき、物体は滑り下りそう → 摩擦力は上向きで最大。' : '最大の力のとき、物体は滑り上がりそう → 摩擦力は下向きで最大。', idea: '最大摩擦力 ＝ μN、N ＝ mg cosθ',
       steps: [`mg sinθ ＝ ${F(m)} × 9.8 × 0.60 ＝ ${F(R(m * G9 * 0.6, 3))} N、最大摩擦力 ＝ ${F(mu)} × ${F(m)} × 9.8 × 0.80 ＝ ${F(R(mu * m * G9 * 0.8, 3))} N`, lo ? `F ＝ ${F(R(m * G9 * 0.6, 3))} − ${F(R(mu * m * G9 * 0.8, 3))} ＝ ${ap(f, 2, 'N')}` : `F ＝ ${F(R(m * G9 * 0.6, 3))} ＋ ${F(R(mu * m * G9 * 0.8, 3))} ＝ ${ap(f, 2, 'N')}`],
       chk: { t: 'hslope', want: lo ? 'holdLo' : 'holdHi', m, mu } }, 2);
   }
@@ -764,7 +774,7 @@
     if (v === 'atwood') {
       const m2 = pick([1, 2, 3, 4]), m1 = m2 + pick([1, 2, 3]);
       const a = (m1 - m2) * G9 / (m1 + m2), T = 2 * m1 * m2 * G9 / (m1 + m2);
-      return QS({ stem: `軽い定滑車に軽い糸をかけ、両端に質量 ${sg(m1, 2)} kg の物体Aと ${sg(m2, 2)} kg の物体Bをつるして静かにはなしました。${gNote}加速度の大きさと、糸が引く力の大きさを求めてください。`,
+      return QS({ stem: `軽い定滑車に軽い糸をかけ、両端に質量 ${sg(m1, 2)} kg の物体Aと ${sg(m2, 2)} kg の物体Bをつるして静かに放しました。${gNote}加速度の大きさと、糸が引く力の大きさを求めてください。`,
         fields: [sf(a, 'm/s²', 2, '加速度'), sf(T, 'N', 2, '糸の力')], hint: 'Aは下向き、Bは上向きに同じ大きさ a で動く。A：m₁a ＝ m₁g − T、B：m₂a ＝ T − m₂g', idea: '2つの物体は、それぞれ運動方程式を立てて連立する。',
         steps: [`A：${m1}a ＝ ${m1} × 9.8 − T、B：${m2}a ＝ T − ${m2} × 9.8`, `足して ${m1 + m2}a ＝ ${m1 - m2} × 9.8 より a ＝ ${ap(a, 2, 'm/s²')}`, `T ＝ ${m2} × (9.8 ＋ a) ＝ ${ap(T, 2, 'N')}`], chk: { t: 'pulley', want: 'atwood', m1, m2 } }, 2);
     }
@@ -772,7 +782,7 @@
     const mu = v === 'tablef' ? pick([0.1, 0.2, 0.25]) : 0;
     if (mu && m <= mu * M) return hkPulley();
     const a = (m - mu * M) * G9 / (M + m), T = M * (a + mu * G9);
-    return QS({ stem: `${mu ? 'あらい' : 'なめらかな'}水平な台の上の質量 ${sg(M, 2)} kg の物体Aに糸をつけ、台の端の軽い滑車を通して、質量 ${sg(m, 2)} kg の物体Bをつるしました。静かにはなすと動きはじめました。${mu ? `Aと台の動摩擦係数を ${sg(mu, 2)}、` : ''}${gNote}加速度の大きさと、糸が引く力の大きさを求めてください。`,
+    return QS({ stem: `${mu ? 'あらい' : 'なめらかな'}水平な台の上の質量 ${sg(M, 2)} kg の物体Aに糸をつけ、台の端の軽い滑車を通して、質量 ${sg(m, 2)} kg の物体Bをつるしました。静かに放すと動き始めました。${mu ? `Aと台の動摩擦係数を ${sg(mu, 2)}、` : ''}${gNote}加速度の大きさと、糸が引く力の大きさを求めてください。`,
       fields: [sf(a, 'm/s²', 2, '加速度'), sf(T, 'N', 2, '糸の力')], hint: mu ? `A：Ma ＝ T − μ′Mg、B：ma ＝ mg − T` : 'A：Ma ＝ T、B：ma ＝ mg − T', idea: '2つの物体は、それぞれ運動方程式を立てて連立する。',
       steps: mu ? [`A：${M}a ＝ T − ${F(mu)} × ${M} × 9.8、B：${m}a ＝ ${m} × 9.8 − T`, `足して ${M + m}a ＝ (${m} − ${F(mu * M)}) × 9.8 より a ＝ ${ap(a, 2, 'm/s²')}`, `T ＝ ${M} × (a ＋ ${F(mu)} × 9.8) ＝ ${ap(T, 2, 'N')}`]
         : [`A：${M}a ＝ T、B：${m}a ＝ ${m} × 9.8 − T`, `足して ${M + m}a ＝ ${m} × 9.8 より a ＝ ${ap(a, 2, 'm/s²')}`, `T ＝ ${M} × a ＝ ${ap(T, 2, 'N')}`],
@@ -782,14 +792,14 @@
     const v = pick(['slide', 'spring', 'after', 'heat']);
     if (v === 'slide') {
       const h = pick([0.5, 1, 1.5, 2, 2.5, 3]), mu = pick([0.2, 0.25, 0.4, 0.5]);
-      return QS({ stem: `高さ ${sg(h, 2)} m の所から、なめらかな斜面をすべり下りた物体が、そのままあらい水平面に入り、やがて止まりました。水平面との動摩擦係数を ${sg(mu, 2)} とすると、水平面をすべった距離は何 m ですか。`,
-        fields: [sf(h / mu, 'm', 2)], hint: 'はじめの位置エネルギー mgh が、全部 摩擦力のする仕事（μ′mg × 距離）で失われる。', idea: '摩擦があると力学的エネルギーは減る。減った分 ＝ 摩擦力がした（負の）仕事。',
+      return QS({ stem: `高さ ${sg(h, 2)} m の所から、なめらかな斜面を滑り下りた物体が、そのままあらい水平面に入り、やがて止まりました。水平面との動摩擦係数を ${sg(mu, 2)} とすると、水平面をすべった距離は何 m ですか。`,
+        fields: [sf(h / mu, 'm', 2)], hint: '最初の位置エネルギー mgh が、全部 摩擦力のする仕事（μ′mg × 距離）で失われる。', idea: '摩擦があると力学的エネルギーは減る。減った分 ＝ 摩擦力がした（負の）仕事。',
         steps: [`mgh ＝ μ′mg × d`, `d ＝ h ÷ μ′ ＝ ${F(h)} ÷ ${F(mu)} ＝ ${ap(h / mu, 2, 'm')}（質量にも g にもよらない）`], chk: { t: 'henergy', want: 'slide', h, mu } }, 2);
     }
     if (v === 'spring') {
       const k = pick([100, 200, 400, 500]), xc = pick([5, 10, 20]), m = pick([0.5, 1, 2]), mu = pick([0.2, 0.25, 0.5]);
       const d = k * (xc / 100) ** 2 / 2 / (mu * m * G9);
-      return QS({ stem: `ばね定数 ${k} N/m のばねに質量 ${sg(m, 2)} kg の物体をおしつけ、${xc} cm 縮めてから静かにはなしました。物体はばねからはなれたあと、あらい水平面をすべって止まりました。動摩擦係数を ${sg(mu, 2)}、${gNote}ばねからはなれたあとにすべった距離は何 m ですか（ばねがある所の床はなめらかとします）。`,
+      return QS({ stem: `ばね定数 ${k} N/m のばねに質量 ${sg(m, 2)} kg の物体を押し付け、${xc} cm 縮めてから静かに放しました。物体はばねから離れたあと、あらい水平面をすべって止まりました。動摩擦係数を ${sg(mu, 2)}、${gNote}ばねから離れたあとにすべった距離は何 m ですか（ばねがある所の床はなめらかとします）。`,
         fields: [sf(d, 'm', 2)], hint: '弾性エネルギー ½kx² が、摩擦力の仕事 μ′mg × d で全部なくなる。', idea: 'エネルギーの変化 ＝ 摩擦力がした仕事',
         steps: [`½kx² ＝ ½ × ${k} × ${F(xc / 100)}² ＝ ${F(R(k * (xc / 100) ** 2 / 2, 4))} J`, `${F(R(k * (xc / 100) ** 2 / 2, 4))} ＝ ${F(mu)} × ${F(m)} × 9.8 × d`, `d ＝ ${ap(d, 2, 'm')}`], chk: { t: 'henergy', want: 'spring', k, xc, m, mu } }, 2);
     }
@@ -797,14 +807,14 @@
       const h = pick([2, 2.5, 3, 4, 5]), mu = pick([0.2, 0.25, 0.4, 0.5]), L = pick([1, 1.5, 2, 2.5]);
       if (mu * L >= h) return hkEnergy();
       const vv = Math.sqrt(2 * G9 * (h - mu * L));
-      return QS({ stem: `高さ ${sg(h, 2)} m の所から、なめらかな斜面をすべり下りた物体が、長さ ${sg(L, 2)} m のあらい水平面（動摩擦係数 ${sg(mu, 2)}）を通りぬけました。${gNote}通りぬけた直後の速さは何 m/s ですか。`,
+      return QS({ stem: `高さ ${sg(h, 2)} m の所から、なめらかな斜面を滑り下りた物体が、長さ ${sg(L, 2)} m のあらい水平面（動摩擦係数 ${sg(mu, 2)}）を通りぬけました。${gNote}通りぬけた直後の速さは何 m/s ですか。`,
         fields: [sf(vv, 'm/s', 2)], hint: '½mv² ＝ mgh − μ′mgL', idea: 'エネルギーの変化 ＝ 摩擦力がした仕事',
         steps: [`½v² ＝ 9.8 × ${F(h)} − ${F(mu)} × 9.8 × ${F(L)} ＝ ${F(R(G9 * (h - mu * L), 4))}`, `v ＝ ${ap(vv, 2, 'm/s')}`], chk: { t: 'henergy', want: 'after', h, mu, L } }, 2);
     }
     const m = pick([0.5, 1, 2, 4, 5]), v0 = pick([4, 6, 8, 10, 12]), v1 = pick([0, 2, 3]);
     if (v1 >= v0) return hkEnergy();
     const Qj = m * (v0 * v0 - v1 * v1) / 2;
-    return Q({ stem: `質量 ${F(m)} kg の物体が、あらい水平面上を ${v0} m/s ですべり出し、しばらくすると速さが ${v1} m/s になりました。この間に摩擦によって発生した熱は何 J ですか。`, fields: [fld(Qj, 'J')],
+    return Q({ stem: `質量 ${F(m)} kg の物体が、あらい水平面上を ${v0} m/s で滑り出し、しばらくすると速さが ${v1} m/s になりました。この間に摩擦によって発生した熱は何 J ですか。`, fields: [fld(Qj, 'J')],
       hint: '減った運動エネルギーが熱になる。', idea: 'エネルギーは形を変えても全体では保存される。',
       steps: [`½ × ${F(m)} × ${v0}² − ½ × ${F(m)} × ${v1}²`, `＝ ${F(m * v0 * v0 / 2)} − ${F(m * v1 * v1 / 2)} ＝ ${F(Qj)} J`], chk: { t: 'henergy', want: 'heat', m, v0, v1 } });
   }
@@ -813,7 +823,7 @@
     if (v === 'water') {
       let m1, m2, T1, T2, T;
       for (;;) { m1 = pick([50, 100, 150, 200, 300]); m2 = pick([50, 100, 150, 200, 300]); T1 = int(10, 30); T2 = int(50, 90); T = (m1 * T1 + m2 * T2) / (m1 + m2); if (Math.abs(R(T, 1) - T) < 1e-9) break; }
-      return Q({ stem: `${T1} ℃ の水 ${m1} g と ${T2} ℃ の水 ${m2} g をまぜました。熱は外へにげないものとすると、まぜたあとの温度は何 ℃ ですか。`, fields: [fld(T, '℃')],
+      return Q({ stem: `${T1} ℃ の水 ${m1} g と ${T2} ℃ の水 ${m2} g を混ぜました。熱は外へにげないものとすると、混ぜたあとの温度は何 ℃ ですか。`, fields: [fld(T, '℃')],
         hint: '高温の水が失った熱 ＝ 低温の水が得た熱（熱量の保存）', idea: 'm₂c(T₂ − T) ＝ m₁c(T − T₁)',
         steps: [`${m2} × 4.2 × (${T2} − T) ＝ ${m1} × 4.2 × (T − ${T1})`, `${m2 * T2} − ${m2}T ＝ ${m1}T − ${m1 * T1}`, `T ＝ ${m1 * T1 + m2 * T2} ÷ ${m1 + m2} ＝ ${F(T)} ℃`], chk: { t: 'hheat', want: 'water', m1, m2, T1, T2 } });
     }
@@ -860,7 +870,7 @@
       const c = pick(COMP.slice(1));
       const at = atoms(c[1]);
       return Q({ stem: `${cn(c)} の${/[A-Z].*[A-Z]/.test(c[1]) && c[3] !== 's' ? '分子量' : c[3] === 's' && /Na|K|Ca|Mg|Al|Fe|Cu|Ag/.test(c[1]) ? '式量' : '分子量'}を求めてください。${awNote([c[1]])}`, fields: [fld(c[2], '')],
-        hint: '化学式にふくまれる原子の原子量を全部たす。', idea: '分子量・式量に単位はない（モル質量は同じ数に g/mol をつける）。',
+        hint: '化学式に含まれる原子の原子量を全部足す。', idea: '分子量・式量に単位はない（モル質量は同じ数に g/mol をつける）。',
         steps: [Object.entries(at).map(([e, n]) => `${AW[e]} × ${n}`).join(' ＋ '), `＝ ${F(c[2])}`], chk: { t: 'mol', want: 'M', f: c[1] } });
     }
     if (v === 'm2n' || v === 'm2V' || v === 'm2N') {
@@ -869,13 +879,13 @@
         steps: [`モル質量 ＝ ${F(c[2])} g/mol`, `n ＝ ${F(mv)} ÷ ${F(c[2])} ＝ ${ap(mv / c[2], 2, 'mol')}`], chk: { t: 'mol', want: 'm2n', f: c[1], m: mv, M: c[2] } }, 2);
       if (v === 'm2V') return QS({ stem: `${cn(c)} ${sg(mv, 3)} g は、標準状態で何 L ですか。${awNote([c[1]])}${STD}`, fields: [sf(mv / c[2] * VM, 'L', 2)], hint: 'まず物質量 n ＝ 質量 ÷ モル質量、体積 ＝ n × 22.4', idea,
         steps: [`n ＝ ${F(mv)} ÷ ${F(c[2])} ＝ ${nm(mv / c[2])} mol`, `V ＝ ${nm(mv / c[2])} × 22.4 ＝ ${ap(mv / c[2] * VM, 2, 'L')}`], chk: { t: 'mol', want: 'm2V', f: c[1], m: mv, M: c[2] } }, 2);
-      return QS({ stem: `${cn(c)} ${sg(mv, 3)} g にふくまれる${c[3] === 's' && /Na|K|Ca|Mg|Al|Fe|Cu|Ag/.test(c[1]) ? '組成式の単位（粒子）' : '分子'}の数はいくつですか。${awNote([c[1]])}${NAN}`, fields: [sf(mv / c[2] * NA, '個', 2)],
+      return QS({ stem: `${cn(c)} ${sg(mv, 3)} g に含まれる${c[3] === 's' && /Na|K|Ca|Mg|Al|Fe|Cu|Ag/.test(c[1]) ? '組成式の単位（粒子）' : '分子'}の数はいくつですか。${awNote([c[1]])}${NAN}`, fields: [sf(mv / c[2] * NA, '個', 2)],
         hint: 'まず物質量 n、粒子の数 ＝ n × 6.0×10²³', idea,
         steps: [`n ＝ ${F(mv)} ÷ ${F(c[2])} ＝ ${nm(mv / c[2])} mol`, `N ＝ ${nm(mv / c[2])} × 6.0 × 10²³ ＝ ${ap(mv / c[2] * NA, 2, '個')}`], chk: { t: 'mol', want: 'm2N', f: c[1], m: mv, M: c[2] } }, 2);
     }
     if (v === 'n2N') {
       const n = pick([0.1, 0.2, 0.25, 0.5, 1.5, 2, 2.5, 3, 4, 0.04, 0.02]), c = pick(COMP.filter(x => x[3] !== 's'));
-      return QS({ stem: `${cn(c)} ${sg(n, 2)} mol にふくまれる分子の数はいくつですか。${NAN}`, fields: [sf(n * NA, '個', 2)], hint: 'N ＝ n × 6.0×10²³', idea,
+      return QS({ stem: `${cn(c)} ${sg(n, 2)} mol に含まれる分子の数はいくつですか。${NAN}`, fields: [sf(n * NA, '個', 2)], hint: 'N ＝ n × 6.0×10²³', idea,
         steps: [`N ＝ ${F(n)} × 6.0 × 10²³ ＝ ${ap(n * NA, 2, '個')}`], chk: { t: 'mol', want: 'n2N', n } }, 2);
     }
     if (v === 'N2n') {
@@ -890,7 +900,7 @@
     }
     const c = pick([['水', 'H2O', 'H'], ['二酸化炭素', 'CO2', 'O'], ['アンモニア', 'NH3', 'H'], ['メタン', 'CH4', 'H'], ['グルコース', 'C6H12O6', 'C'], ['硫酸', 'H2SO4', 'O'], ['プロパン', 'C3H8', 'H'], ['エタノール', 'C2H5OH', 'H']]);
     const n = pick([0.1, 0.2, 0.25, 0.5, 1.5, 2]), k = atoms(c[1])[c[2]];
-    return QS({ stem: `${c[0]}（${fd(c[1])}）${sg(n, 2)} mol にふくまれる ${c[2]} 原子の数はいくつですか。${NAN}`, fields: [sf(n * k * NA, '個', 2)], hint: `${fd(c[1])} 1分子に ${c[2]} 原子は ${k} 個。`, idea,
+    return QS({ stem: `${c[0]}（${fd(c[1])}）${sg(n, 2)} mol に含まれる ${c[2]} 原子の数はいくつですか。${NAN}`, fields: [sf(n * k * NA, '個', 2)], hint: `${fd(c[1])} 1分子に ${c[2]} 原子は ${k} 個。`, idea,
       steps: [`${c[2]} 原子の物質量 ＝ ${F(n)} × ${k} ＝ ${F(R(n * k, 4))} mol`, `N ＝ ${F(R(n * k, 4))} × 6.0 × 10²³ ＝ ${ap(n * k * NA, 2, '個')}`], chk: { t: 'mol', want: 'atoms', f: c[1], el: c[2], n } }, 2);
   }
   const SOLID = [['塩化ナトリウム', 'NaCl', 58.5], ['水酸化ナトリウム', 'NaOH', 40], ['グルコース', 'C6H12O6', 180], ['塩化カリウム', 'KCl', 74.5], ['硝酸銀', 'AgNO3', 170]];
@@ -899,23 +909,23 @@
     const idea = 'モル濃度〔mol/L〕＝ 溶質の物質量〔mol〕÷ 溶液の体積〔L〕（溶媒の体積ではない）';
     if (v === 'molar' || v === 'need') {
       const s = pick(SOLID), c = pick([0.05, 0.1, 0.2, 0.25, 0.5, 1]), V = pick([100, 200, 250, 500, 1000]), m = Number(sg(c * V / 1000 * s[2], 3));
-      if (v === 'molar') return QS({ stem: `${cn(s)} ${sg(m, 3)} g を水にとかして、全体を ${V} mL にしました。この水溶液のモル濃度は何 mol/L ですか。${awNote([s[1]])}`, fields: [sf(m / s[2] / (V / 1000), 'mol/L', 2)],
+      if (v === 'molar') return QS({ stem: `${cn(s)} ${sg(m, 3)} g を水に溶かして、全体を ${V} mL にしました。この水溶液のモル濃度は何 mol/L ですか。${awNote([s[1]])}`, fields: [sf(m / s[2] / (V / 1000), 'mol/L', 2)],
         hint: 'まず溶質の物質量、次に体積を L に直して割る。', idea,
         steps: [`n ＝ ${F(m)} ÷ ${F(s[2])} ＝ ${nm(m / s[2])} mol`, `${V} mL ＝ ${F(V / 1000)} L`, `c ＝ ${nm(m / s[2])} ÷ ${F(V / 1000)} ＝ ${ap(m / s[2] / (V / 1000), 2, 'mol/L')}`], chk: { t: 'mconc', want: 'molar', f: s[1], m, V, M: s[2] } }, 2);
-      return QS({ stem: `${sg(c, 2)} mol/L の${s[0]}水溶液を ${V} mL つくるには、${s[0]}（${fd(s[1])}）が何 g 必要ですか。${awNote([s[1]])}`, fields: [sf(c * V / 1000 * s[2], 'g', 2)],
+      return QS({ stem: `${sg(c, 2)} mol/L の${s[0]}水溶液を ${V} mL 作るには、${s[0]}（${fd(s[1])}）が何 g 必要ですか。${awNote([s[1]])}`, fields: [sf(c * V / 1000 * s[2], 'g', 2)],
         hint: '必要な物質量 ＝ モル濃度 × 体積〔L〕、質量 ＝ 物質量 × モル質量', idea,
         steps: [`n ＝ ${F(c)} × ${F(V / 1000)} ＝ ${nm(c * V / 1000)} mol`, `m ＝ ${nm(c * V / 1000)} × ${F(s[2])} ＝ ${ap(c * V / 1000 * s[2], 2, 'g')}`], chk: { t: 'mconc', want: 'need', c, V, M: s[2], f: s[1] } }, 2);
     }
     if (v === 'dilute') {
       const c1 = pick([0.1, 0.5, 1, 2, 6]), V1 = pick([10, 20, 25, 50]), V2 = pick([100, 250, 500, 1000]);
-      return QS({ stem: `${sg(c1, 2)} mol/L の塩酸 ${V1} mL に水を加えて、全体を ${V2} mL にしました。うすめた塩酸のモル濃度は何 mol/L ですか。`, fields: [sf(c1 * V1 / V2, 'mol/L', 2)],
-        hint: 'うすめても溶質の物質量は変わらない。', idea: 'c₁V₁ ＝ c₂V₂（溶質の物質量が同じ）',
+      return QS({ stem: `${sg(c1, 2)} mol/L の塩酸 ${V1} mL に水を加えて、全体を ${V2} mL にしました。薄めた塩酸のモル濃度は何 mol/L ですか。`, fields: [sf(c1 * V1 / V2, 'mol/L', 2)],
+        hint: '薄めても溶質の物質量は変わらない。', idea: 'c₁V₁ ＝ c₂V₂（溶質の物質量が同じ）',
         steps: [`溶質 ＝ ${F(c1)} × ${F(V1 / 1000)} ＝ ${nm(c1 * V1 / 1000)} mol`, `c ＝ ${nm(c1 * V1 / 1000)} ÷ ${F(V2 / 1000)} ＝ ${ap(c1 * V1 / V2, 2, 'mol/L')}`], chk: { t: 'mconc', want: 'dilute', c1, V1, V2 } }, 2);
     }
     if (v === 'dilV') {
       const c1 = pick([1, 2, 5, 6, 10]), c2 = pick([0.1, 0.2, 0.5]), V2 = pick([100, 250, 500, 1000]);
-      return QS({ stem: `${sg(c1, 2)} mol/L の水酸化ナトリウム水溶液をうすめて、${sg(c2, 2)} mol/L の水溶液を ${V2} mL つくります。もとの水溶液は何 mL 必要ですか。`, fields: [sf(c2 * V2 / c1, 'mL', 2)],
-        hint: 'つくりたい水溶液にふくまれる溶質の物質量を先に求める。', idea: 'c₁V₁ ＝ c₂V₂',
+      return QS({ stem: `${sg(c1, 2)} mol/L の水酸化ナトリウム水溶液を薄めて、${sg(c2, 2)} mol/L の水溶液を ${V2} mL 作ります。もとの水溶液は何 mL 必要ですか。`, fields: [sf(c2 * V2 / c1, 'mL', 2)],
+        hint: '作りたい水溶液に含まれる溶質の物質量を先に求める。', idea: 'c₁V₁ ＝ c₂V₂',
         steps: [`必要な溶質 ＝ ${F(c2)} × ${F(V2 / 1000)} ＝ ${nm(c2 * V2 / 1000)} mol`, `V₁ ＝ ${nm(c2 * V2 / 1000)} ÷ ${F(c1)} ＝ ${nm(c2 * V2 / 1000 / c1)} L ＝ ${ap(c2 * V2 / c1, 2, 'mL')}`], chk: { t: 'mconc', want: 'dilV', c1, c2, V2 } }, 2);
     }
     const s = pick([['水酸化ナトリウム', 'NaOH', 40], ['塩化水素', 'HCl', 36.5], ['硫酸', 'H2SO4', 98], ['硝酸', 'HNO3', 63], ['塩化ナトリウム', 'NaCl', 58.5]]);
@@ -999,9 +1009,9 @@
     if (v === 'vinegar') {
       const Vt = int(60, 90) / 10;
       const c = 10 * 0.1 * Vt / 10;
-      return QS({ stem: `食酢を水で正確に10倍にうすめ、その 10.0 mL を 0.100 mol/L の水酸化ナトリウム水溶液で滴定すると、${Vt.toFixed(1)} mL でちょうど中和しました。もとの食酢にふくまれる酢酸（CH₃COOH）のモル濃度は何 mol/L ですか（食酢の酸は酢酸だけとします）。`, fields: [sf(c, 'mol/L', 3)],
-        hint: 'まずうすめた液の濃度を求め、それを10倍する。酢酸は1価、NaOHも1価。', idea: NEUT,
-        steps: [`うすめた液：1 × c′ × 10.0 ＝ 1 × 0.100 × ${Vt.toFixed(1)} より c′ ＝ ${nm(0.1 * Vt / 10)} mol/L`, `もとの食酢 ＝ ${nm(0.1 * Vt / 10)} × 10 ＝ ${ap(c, 3, 'mol/L')}`], chk: { t: 'neut', want: 'vinegar', Vt } }, 3);
+      return QS({ stem: `食酢を水で正確に10倍に薄め、その 10.0 mL を 0.100 mol/L の水酸化ナトリウム水溶液で滴定すると、${Vt.toFixed(1)} mL でちょうど中和しました。もとの食酢に含まれる酢酸（CH₃COOH）のモル濃度は何 mol/L ですか（食酢の酸は酢酸だけとします）。`, fields: [sf(c, 'mol/L', 3)],
+        hint: 'まず薄めた液の濃度を求め、それを10倍する。酢酸は1価、NaOHも1価。', idea: NEUT,
+        steps: [`薄めた液：1 × c′ × 10.0 ＝ 1 × 0.100 × ${Vt.toFixed(1)} より c′ ＝ ${nm(0.1 * Vt / 10)} mol/L`, `もとの食酢 ＝ ${nm(0.1 * Vt / 10)} × 10 ＝ ${ap(c, 3, 'mol/L')}`], chk: { t: 'neut', want: 'vinegar', Vt } }, 3);
     }
     const a = pick([ACID[0], ACID[1]]), ca = pick([0.1, 0.2, 0.5]), Va = pick([50, 100, 200, 250]);
     const m = a[2] * ca * Va / 1000 * 40;
@@ -1032,19 +1042,19 @@
     if (v === 'weak') {
       const a = int(0, 2), b = int(1, 3);
       const c = Math.pow(10, -a), al = Math.pow(10, -b);
-      return Q({ stem: `${sg(c, 2)} mol/L の酢酸水溶液の電離度が ${sg(al, 2)} のとき、pH を求めてください。`, fields: [fld(a + b, '')], hint: '[H⁺] ＝ 濃度 × 電離度', idea: '電離度：とけた酸のうち、電離したものの割合。酢酸は弱酸なので電離度が小さい。',
+      return Q({ stem: `${sg(c, 2)} mol/L の酢酸水溶液の電離度が ${sg(al, 2)} のとき、pH を求めてください。`, fields: [fld(a + b, '')], hint: '[H⁺] ＝ 濃度 × 電離度', idea: '電離度：溶けた酸のうち、電離したものの割合。酢酸は弱酸なので電離度が小さい。',
         steps: [`[H⁺] ＝ ${F(c)} × ${F(al)} ＝ ${ex10(a + b)} mol/L`, `pH ＝ ${a + b}`], chk: { t: 'ph', want: 'weak', c, al } });
     }
     if (v === 'dil') {
       const acid = Math.random() < 0.6, p = acid ? int(1, 3) : int(11, 13), k = int(1, 3);
       const q = acid ? p + k : p - k;
       if (acid ? q > 6 : q < 8) return hcPh();
-      return Q({ stem: `pH ${p} の${acid ? '塩酸' : '水酸化ナトリウム水溶液'}を、水で ${Math.pow(10, k)} 倍にうすめました。pH はいくつになりますか。`, fields: [fld(q, '')],
-        hint: acid ? '[H⁺] が 1/10 になるごとに pH は 1 大きくなる。' : '[OH⁻] が 1/10 になるごとに pH は 1 小さくなる（7 に近づく）。', idea: 'うすめると pH は 7 に近づく（7 はこえない）。',
+      return Q({ stem: `pH ${p} の${acid ? '塩酸' : '水酸化ナトリウム水溶液'}を、水で ${Math.pow(10, k)} 倍に薄めました。pH はいくつになりますか。`, fields: [fld(q, '')],
+        hint: acid ? '[H⁺] が 1/10 になるごとに pH は 1 大きくなる。' : '[OH⁻] が 1/10 になるごとに pH は 1 小さくなる（7 に近づく）。', idea: '薄めると pH は 7 に近づく（7 はこえない）。',
         steps: acid ? [`[H⁺] は 1/${Math.pow(10, k)} → pH は ${k} 大きくなる`, `pH ＝ ${p} ＋ ${k} ＝ ${q}`] : [`[OH⁻] は 1/${Math.pow(10, k)} → pOH は ${k} 大きくなり、pH は ${k} 小さくなる`, `pH ＝ ${p} − ${k} ＝ ${q}`], chk: { t: 'ph', want: acid ? 'dilA' : 'dilB', p, k } });
     }
     const p1 = int(1, 3), p2 = p1 + int(1, 3);
-    return Q({ stem: `pH ${p1} の塩酸を水でうすめて pH ${p2} にするには、何倍にうすめればよいですか。`, fields: [fld(Math.pow(10, p2 - p1), '倍')], hint: 'pH が 1 大きくなる ＝ [H⁺] が 1/10', idea,
+    return Q({ stem: `pH ${p1} の塩酸を水で薄めて pH ${p2} にするには、何倍に薄めればよいですか。`, fields: [fld(Math.pow(10, p2 - p1), '倍')], hint: 'pH が 1 大きくなる ＝ [H⁺] が 1/10', idea,
       steps: [`[H⁺]：${ex10(p1)} → ${ex10(p2)}`, `${Math.pow(10, p2 - p1)} 倍`], chk: { t: 'ph', want: 'times', p1, p2 } });
   }
   const OXN = [['KMnO4', 'Mn', 7], ['MnO2', 'Mn', 4], ['K2Cr2O7', 'Cr', 6], ['H2SO4', 'S', 6], ['SO2', 'S', 4], ['H2S', 'S', -2], ['HNO3', 'N', 5], ['NH3', 'N', -3], ['NO2', 'N', 4], ['CO2', 'C', 4],
@@ -1088,18 +1098,18 @@
         hint: 'どちらかが余る。足りないほう（全部反応するほう）で生じる量が決まる。', idea: '過不足のある反応：少ないほう（限定する物質）を基準に計算する。',
         steps: [...steps0, `H₂ ＝ ${nm(n2)} mol → ${nm(n2)} × 22.4 × 1000 ＝ ${ap(n2 * VM * 1000, 2, 'mL')}`], chk: { t: 'kex', want: 'h2', mg, c, V } }, 2);
       return QS({ stem: `${head}${mgEx ? '反応しないで余ったマグネシウムは何 g ですか。' : '反応しないで余った塩化水素は何 mol ですか。'}${awNote(['Mg'])}`, fields: [sf(mgEx ? (nMg - nH / 2) * 24 : nH - 2 * nMg, mgEx ? 'g' : 'mol', 2)],
-        hint: 'まず両方を mol に直し、係数の比 1 : 2 とくらべる。', idea: '過不足のある反応：少ないほう（限定する物質）を基準に計算する。',
+        hint: 'まず両方を mol に直し、係数の比 1 : 2 と比べる。', idea: '過不足のある反応：少ないほう（限定する物質）を基準に計算する。',
         steps: [...steps0, mgEx ? `余る Mg ＝ ${nm(nMg)} − ${nm(nH / 2)} ＝ ${nm(nMg - nH / 2)} mol → × 24 ＝ ${ap((nMg - nH / 2) * 24, 2, 'g')}` : `余る HCl ＝ ${nm(nH)} − ${nm(2 * nMg)} ＝ ${ap(nH - 2 * nMg, 2, 'mol')}`], chk: { t: 'kex', want: mgEx ? 'remMg' : 'remHCl', mg, c, V } }, 2);
     }
     if (v === 'gas') {
       let a, b; for (;;) { a = pick([10, 20, 30, 40, 50, 60]); b = pick([10, 20, 30, 40]); if (a !== 2 * b) break; }
       const rem = a > 2 * b ? a - 2 * b : b - a / 2, which = a > 2 * b ? '水素' : '酸素';
-      return Q({ stem: `水素 ${a} mL と酸素 ${b} mL をまぜて点火し、完全に反応させました（2H₂ ＋ O₂ → 2H₂O）。もとの温度・圧力にもどしたとき、残った気体は何 mL ですか。生じた水は液体で、体積は考えません。`, fields: [fld(rem, 'mL')],
+      return Q({ stem: `水素 ${a} mL と酸素 ${b} mL を混ぜて点火し、完全に反応させました（2H₂ ＋ O₂ → 2H₂O）。もとの温度・圧力に戻したとき、残った気体は何 mL ですか。生じた水は液体で、体積は考えません。`, fields: [fld(rem, 'mL')],
         hint: '同温・同圧では、体積の比 ＝ 物質量の比。H₂ : O₂ ＝ 2 : 1 で反応する。', idea: '過不足のある反応：少ないほうを基準に計算する。',
         steps: [`${b} mL の O₂ と反応する H₂ は ${2 * b} mL`, a > 2 * b ? `H₂ が余る：${a} − ${2 * b} ＝ ${rem} mL（残るのは${which}）` : `O₂ が余る：H₂ ${a} mL と反応する O₂ は ${a / 2} mL、${b} − ${a / 2} ＝ ${F(rem)} mL（残るのは${which}）`], chk: { t: 'kex', want: 'gas', a, b } });
     }
     const a = pick([10, 20, 30, 50]), b = 2 * a + pick([10, 20, 30, 40, 50]);
-    return Q({ stem: `メタン ${a} mL と酸素 ${b} mL をまぜて点火し、メタンを完全に燃やしました（CH₄ ＋ 2O₂ → CO₂ ＋ 2H₂O）。もとの温度・圧力にもどしたとき、気体は全部で何 mL ですか。生じた水は液体で、体積は考えません。`, fields: [fld(a + b - 2 * a, 'mL')],
+    return Q({ stem: `メタン ${a} mL と酸素 ${b} mL を混ぜて点火し、メタンを完全に燃やしました（CH₄ ＋ 2O₂ → CO₂ ＋ 2H₂O）。もとの温度・圧力に戻したとき、気体は全部で何 mL ですか。生じた水は液体で、体積は考えません。`, fields: [fld(a + b - 2 * a, 'mL')],
       hint: '残るのは、生じた CO₂ と、余った O₂。', idea: '同温・同圧では、体積の比 ＝ 係数の比。',
       steps: [`使われる O₂ ＝ ${2 * a} mL、余る O₂ ＝ ${b} − ${2 * a} ＝ ${b - 2 * a} mL`, `生じる CO₂ ＝ ${a} mL`, `合計 ${a} ＋ ${b - 2 * a} ＝ ${b - a} mL`], chk: { t: 'kex', want: 'ch4', a, b } });
   }
@@ -1108,7 +1118,7 @@
     if (v === 'mix') {
       const c1 = pick([0.1, 0.2]), V1 = pick([10, 20, 25]), c2 = pick([0.05, 0.1]), V2 = pick([10, 20]), c3 = pick([0.1, 0.2]);
       const V3 = (c1 * V1 + 2 * c2 * V2) / c3;
-      return QS({ stem: `${s3(c1)} mol/L の塩酸 ${V1}.0 mL と、${s3(c2)} mol/L の硫酸 ${V2}.0 mL をまぜた水溶液を、${s3(c3)} mol/L の水酸化ナトリウム水溶液で中和するには、何 mL 必要ですか。`, fields: [sf(V3, 'mL', 3)],
+      return QS({ stem: `${s3(c1)} mol/L の塩酸 ${V1}.0 mL と、${s3(c2)} mol/L の硫酸 ${V2}.0 mL を混ぜた水溶液を、${s3(c3)} mol/L の水酸化ナトリウム水溶液で中和するには、何 mL 必要ですか。`, fields: [sf(V3, 'mL', 3)],
         hint: '酸が2種類あるときは、出す H⁺ の物質量を足す（硫酸は2価）。', idea: '中和：H⁺ の物質量の合計 ＝ OH⁻ の物質量の合計',
         steps: [`H⁺ ＝ ${s3(c1)} × ${V1}/1000 ＋ 2 × ${s3(c2)} × ${V2}/1000 ＝ ${nm((c1 * V1 + 2 * c2 * V2) / 1000)} mol`, `V ＝ ${nm((c1 * V1 + 2 * c2 * V2) / 1000)} ÷ ${s3(c3)} × 1000 ＝ ${ap(V3, 3, 'mL')}`], chk: { t: 'kback', want: 'mix', c1, V1, c2, V2, c3 } }, 3);
     }
@@ -1136,7 +1146,7 @@
       if (Math.abs(R(Va, 1) - Va) < 1e-9 && Va >= 5 && Vb >= 5) break;
     }
     const cs = sg(c, 2);
-    return Q({ stem: `${cs} mol/L の塩酸 ${F(Va)} mL と ${cs} mol/L の水酸化ナトリウム水溶液 ${F(Vb)} mL をまぜました。まぜた水溶液の pH を求めてください（体積は足し算でよい。水のイオン積は 1.0 × 10⁻¹⁴ (mol/L)²）。`, fields: [fld(acid ? k : 14 - k, '')],
+    return Q({ stem: `${cs} mol/L の塩酸 ${F(Va)} mL と ${cs} mol/L の水酸化ナトリウム水溶液 ${F(Vb)} mL を混ぜました。混ぜた水溶液の pH を求めてください（体積は足し算でよい。水のイオン積は 1.0 × 10⁻¹⁴ (mol/L)²）。`, fields: [fld(acid ? k : 14 - k, '')],
       hint: '余った H⁺（または OH⁻）の物質量 ÷ 全体の体積 で濃度を出す。', idea: '中和しても余ったほうが pH を決める。',
       steps: [`H⁺ ＝ ${cs} × ${F(Va / 1000)} ＝ ${nm(c * Va / 1000)} mol、OH⁻ ＝ ${cs} × ${F(Vb / 1000)} ＝ ${nm(c * Vb / 1000)} mol`, `余る ${acid ? 'H⁺' : 'OH⁻'} ＝ ${nm(c * Math.abs(Va - Vb) / 1000)} mol、全体 ${F(Vt / 1000)} L → ${ex10(k)} mol/L`,
         acid ? `pH ＝ ${k}` : `[H⁺] ＝ ${ex10(14 - k)} mol/L、pH ＝ ${14 - k}`], chk: { t: 'kmix', want: acid ? 'acid' : 'base', Va, Vb, c } });
@@ -1150,30 +1160,30 @@
       if (v === 'avg') {
         const [a, b] = pick([[4, 1], [1, 1], [3, 1], [1, 3], [2, 3], [3, 2]]);
         const Mav = (a * M1 + b * M2) / (a + b);
-        return Q({ stem: `${p[0]}と${p[2]}を、物質量の比 ${a} : ${b} でまぜた気体の平均分子量を求めてください。${awNote([p[1], p[3]])}`, fields: [fld(Mav, '')],
+        return Q({ stem: `${p[0]}と${p[2]}を、物質量の比 ${a} : ${b} で混ぜた気体の平均分子量を求めてください。${awNote([p[1], p[3]])}`, fields: [fld(Mav, '')],
           hint: '平均分子量 ＝ 各成分の分子量 × その割合（mol の割合）の合計', idea: '空気（N₂ : O₂ ≒ 4 : 1）の平均分子量は約29。',
           steps: [`${fd(p[1])} ＝ ${F(M1)}、${fd(p[3])} ＝ ${F(M2)}`, `${F(M1)} × ${a}/${a + b} ＋ ${F(M2)} × ${b}/${a + b} ＝ ${F(R(Mav, 4))}`], chk: { t: 'khyd', want: 'avg', f1: p[1], f2: p[3], a, b } });
       }
       const x = pick([0.2, 0.25, 0.4, 0.5, 0.6, 0.75, 0.8]), Mav = x * M1 + (1 - x) * M2;
       if (Math.abs(R(Mav, 2) - Mav) > 1e-9) return kcHydrate();
-      return Q({ stem: `${p[0]}と${p[2]}の混合気体の平均分子量は ${F(R(Mav, 2))} でした。この混合気体にふくまれる${p[0]}は、物質量で何％ですか。${awNote([p[1], p[3]])}`, fields: [fld(x * 100, '％')],
+      return Q({ stem: `${p[0]}と${p[2]}の混合気体の平均分子量は ${F(R(Mav, 2))} でした。この混合気体に含まれる${p[0]}は、物質量で何％ですか。${awNote([p[1], p[3]])}`, fields: [fld(x * 100, '％')],
         hint: `${p[0]}の割合を x とすると、${F(M1)}x ＋ ${F(M2)}(1 − x) ＝ ${F(R(Mav, 2))}`, idea: '平均分子量 ＝ 各成分の分子量 × mol の割合 の合計',
         steps: [`${F(M1)}x ＋ ${F(M2)}(1 − x) ＝ ${F(R(Mav, 2))}`, `x ＝ (${F(R(Mav, 2))} − ${F(M2)}) ÷ (${F(M1)} − ${F(M2)}) ＝ ${F(x)} → ${F(x * 100)} ％`], chk: { t: 'khyd', want: 'frac', f1: p[1], f2: p[3], Mav: R(Mav, 2) } });
     }
     const h = pick(HYD), Mh = molar(h[1]), Ma = molar(h[2]);
     if (v === 'make') {
       const c = pick([0.05, 0.1, 0.2]), V = pick([100, 200, 250, 500]);
-      return QS({ stem: `${h[0]}（${fd(h[1])}）を使って、${sg(c, 2)} mol/L の${h[3]}水溶液を ${V} mL つくります。${h[0]}は何 g 必要ですか。${awNote([h[1]])}`, fields: [sf(c * V / 1000 * Mh, 'g', 2)],
-        hint: `水和物 1 mol から ${fd(h[2])} が 1 mol できる。水和物の式量は水和水もふくめる。`, idea: '水和物をとかすと、水和水は溶媒（水）の一部になる。',
+      return QS({ stem: `${h[0]}（${fd(h[1])}）を使って、${sg(c, 2)} mol/L の${h[3]}水溶液を ${V} mL 作ります。${h[0]}は何 g 必要ですか。${awNote([h[1]])}`, fields: [sf(c * V / 1000 * Mh, 'g', 2)],
+        hint: `水和物 1 mol から ${fd(h[2])} が 1 mol できる。水和物の式量は水和水も含める。`, idea: '水和物を溶かすと、水和水は溶媒（水）の一部になる。',
         steps: [`必要な ${fd(h[2])} ＝ ${F(c)} × ${F(V / 1000)} ＝ ${nm(c * V / 1000)} mol ＝ 水和物の物質量`, `${fd(h[1])} の式量 ＝ ${F(Mh)}`, `${nm(c * V / 1000)} × ${F(Mh)} ＝ ${ap(c * V / 1000 * Mh, 2, 'g')}`], chk: { t: 'khyd', want: 'make', f: h[1], c, V } }, 2);
     }
     const n = pick([0.02, 0.04, 0.05, 0.1, 0.2]), m = Number(sg(n * Mh, 3));
-    if (v === 'anh') return QS({ stem: `${h[0]}（${fd(h[1])}）${sg(m, 3)} g を加熱して、水和水を全部とりのぞきました。残った${h[3]}（${fd(h[2])}）は何 g ですか。${awNote([h[1]])}`, fields: [sf(m * Ma / Mh, 'g', 2)],
+    if (v === 'anh') return QS({ stem: `${h[0]}（${fd(h[1])}）${sg(m, 3)} g を加熱して、水和水を全部取り除きました。残った${h[3]}（${fd(h[2])}）は何 g ですか。${awNote([h[1]])}`, fields: [sf(m * Ma / Mh, 'g', 2)],
       hint: '物質量は変わらない：水和物 1 mol → 無水物 1 mol', idea: '質量の比 ＝ 式量の比（' + F(Ma) + ' : ' + F(Mh) + '）',
       steps: [`n ＝ ${F(m)} ÷ ${F(Mh)} ＝ ${nm(m / Mh)} mol`, `${nm(m / Mh)} × ${F(Ma)} ＝ ${ap(m * Ma / Mh, 2, 'g')}`], chk: { t: 'khyd', want: 'anh', f: h[1], fa: h[2], m } }, 2);
     const w = pick([50, 75, 100, 150, 200]);
     const pct = m * Ma / Mh / (m + w) * 100;
-    return QS({ stem: `${h[0]}（${fd(h[1])}）${sg(m, 3)} g を水 ${w} g にとかしました。この水溶液の、${h[3]}（${fd(h[2])}）としての質量パーセント濃度は何％ですか。${awNote([h[1]])}`, fields: [sf(pct, '％', 2)],
+    return QS({ stem: `${h[0]}（${fd(h[1])}）${sg(m, 3)} g を水 ${w} g に溶かしました。この水溶液の、${h[3]}（${fd(h[2])}）としての質量パーセント濃度は何％ですか。${awNote([h[1]])}`, fields: [sf(pct, '％', 2)],
       hint: '溶質は無水物の部分だけ。水和水は溶媒になる。溶液の質量は 水和物 ＋ 水。', idea: '水和物の中の無水物の質量 ＝ 水和物の質量 × 無水物の式量 ÷ 水和物の式量',
       steps: [`溶質 ＝ ${F(m)} × ${F(Ma)} ÷ ${F(Mh)} ＝ ${nm(m * Ma / Mh)} g`, `溶液 ＝ ${F(m)} ＋ ${w} ＝ ${F(R(m + w, 3))} g`, `${nm(m * Ma / Mh)} ÷ ${F(R(m + w, 3))} × 100 ＝ ${ap(pct, 2, '％')}`], chk: { t: 'khyd', want: 'pct', f: h[1], fa: h[2], m, w } }, 2);
   }
@@ -1219,14 +1229,14 @@
     if (need >= 0) { const i = q.stem.search(/<table|<svg/); const n = dpNote(need); q.stem = i < 0 ? q.stem + n : q.stem.slice(0, i) + n + q.stem.slice(i); }
     return q;
   }
-  const T = (id, name, gen, note) => ({ id, name, gen: (c, a) => fixDp(gen(c, a)), note });
+  const T = (id, name, gen, note) => ({ id, name, gen: (c, a) => endStep(fixDp(gen(c, a))), note });
   // v1.1.0（2026-12-22）：中1・中2・中3 のタブを、大分類（物理・化学・生物・地学）ごとの「計算」に組みかえた。
   //   単元の id（density など）は前と同じなので、記録はそのまま。前の版のタブ（r1〜r3）を開いていた設定は、最初の大分類を開く。
   const CATS = [['物理', '🧲'], ['化学', '⚗️'], ['生物', '🌱'], ['地学', '🌏']];
   const CI = Object.fromEntries(CATS);
   const TP = {
     density: T('density', '密度', density, '質量 ÷ 体積'), conc: T('conc', '質量パーセント濃度', concentration, '溶質 ÷ 溶液 × 100'), sol: T('sol', '溶解度と再結晶', solubility, '冷やすと出てくる結晶'),
-    sound: T('sound', '音の速さ', sound, '雷・こだま'), hooke: T('hooke', 'ばねののび', hooke, 'フックの法則'), press: T('press', '圧力', pressure, 'N ÷ m²'), quake: T('quake', '地震の計算', quake, 'P波・S波・初期微動継続時間'),
+    sound: T('sound', '音の速さ', sound, '雷・こだま'), hooke: T('hooke', 'ばねの伸び', hooke, 'フックの法則'), press: T('press', '圧力', pressure, 'N ÷ m²'), quake: T('quake', '地震の計算', quake, 'P波・S波・初期微動継続時間'),
     oxide: T('oxide', '酸化と質量の比', oxide, '銅 4：1、マグネシウム 3：2'), masslaw: T('masslaw', '質量保存・結びつく比', massLaw, '出ていった気体・鉄と硫黄'),
     ohm: T('ohm', 'オームの法則', ohm, 'V ＝ R × I'), series: T('series', '直列回路', series, '電流はどこも同じ'), parallel: T('parallel', '並列回路', parallel, '電圧はどこも同じ'), power: T('power', '電力・電力量・熱量', power, 'W ＝ V × A'), heat: T('heat', '水の温度上昇', heat, '4.2 J で 1g を 1℃'),
     humid: T('humid', '湿度・露点', humidity, '飽和水蒸気量の表'),
@@ -1238,8 +1248,8 @@
   const groups = [
     G('rk-phys', '物理', '光・音・力、電流、運動とエネルギーの計算', [
       { name: '中1 光・音・力', topics: ['sound', 'hooke', 'press'] }, { name: '中2 電流', topics: ['ohm', 'series', 'parallel', 'power', 'heat'] }, { name: '中3 運動とエネルギー', topics: ['speed', 'work'] }]),
-    G('rk-chem', '化学', '身のまわりの物質、化学変化、中和の計算', [
-      { name: '中1 身のまわりの物質', topics: ['density', 'conc', 'sol'] }, { name: '中2 化学変化と原子・分子', topics: ['oxide', 'masslaw'] }, { name: '中3 化学変化とイオン', topics: ['neutral'] }]),
+    G('rk-chem', '化学', '身の回りの物質、化学変化、中和の計算', [
+      { name: '中1 身の回りの物質', topics: ['density', 'conc', 'sol'] }, { name: '中2 化学変化と原子・分子', topics: ['oxide', 'masslaw'] }, { name: '中3 化学変化とイオン', topics: ['neutral'] }]),
     G('rk-bio', '生物', '遺伝の比の計算', [
       { name: '中3 生命の連続性', topics: ['genetics'] }]),
     G('rk-geo', '地学', '地震、天気、星の動きの計算', [
@@ -1249,13 +1259,13 @@
   const GH = (id, cat, note, sections) => ({ id, name: '計算（高校）', icon: '🧮', cat, catIcon: CI[cat], ord: 2, feature: 'rika', note, sections,
     topics: sections.flatMap(x => x.topics).map(k => TPH[k]) });
   groups.push(
-    GH('rk-phys-hs', '物理', '物理基礎の計算。数は毎回かわります。有効数字の指示がある問題は、その桁にまるめて答えます（くわしい数を入れても○）', [
+    GH('rk-phys-hs', '物理', '物理基礎の計算。数は毎回変わります。有効数字の指示がある問題は、その桁に丸めて答えます（詳しい数を入れても○）', [
       { name: '物理基礎 運動の表し方', topics: ['hp-uam', 'hp-rel', 'hp-fall'] }, { name: '物理基礎 力と運動', topics: ['hp-force', 'hp-eom'] },
       { name: '物理基礎 エネルギーと熱', topics: ['hp-energy', 'hp-heat'] }, { name: '物理基礎 波', topics: ['hp-wave'] }, { name: '物理基礎 電気', topics: ['hp-elec'] },
       { name: '難関 組み合わせ', topics: ['kp-slope', 'kp-pulley', 'kp-energy', 'kp-heatmix'] }]),
-    GH('rk-chem-hs', '化学', '化学基礎の計算。数は毎回かわります。有効数字の指示がある問題は、その桁にまるめて答えます（くわしい数を入れても○）', [
+    GH('rk-chem-hs', '化学', '化学基礎の計算。数は毎回変わります。有効数字の指示がある問題は、その桁に丸めて答えます（詳しい数を入れても○）', [
       { name: '化学基礎 物質量と濃度', topics: ['hc-mol', 'hc-conc'] }, { name: '化学基礎 化学反応式の量的関係', topics: ['hc-react'] },
       { name: '化学基礎 酸と塩基', topics: ['hc-neut', 'hc-ph'] }, { name: '化学基礎 酸化還元', topics: ['hc-redox'] },
       { name: '難関 組み合わせ', topics: ['kc-excess', 'kc-back', 'kc-neutmix', 'kc-hydrate'] }]));
-  window.RIKA_PACK = { version: '1.2.1', groups, CATS, SAT, SOL, OX, AW, molar, atoms, sf, expOf };
+  window.RIKA_PACK = { version: '1.3.0', groups, CATS, SAT, SOL, OX, AW, molar, atoms, sf, expOf };
 })();

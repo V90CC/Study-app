@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare.js v1.4.0（2026-12-22 理科を物理・化学・生物・地学の大分類で選ぶ）／v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
+// nagare.js v1.4.1（2026-12-23 カードの「式・単位・例」に内部の印 《C:…》 が出ていたのを消した）／v1.4.0（2026-12-22 理科を物理・化学・生物・地学の大分類で選ぶ）／v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
 // -------------------------------------------------------------------------
 //  ・データ：nagare/index.js（単元の表・中学の順・旧用語の引き継ぎ表）は <script> で先に読む。
 //    単元の中身 nagare/<単元>.js は、開くときに1つずつ読む（全部で約11MB。1単元は 30〜180KB）。
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
   if (window.Nagare) return;
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   const me = document.currentScript;
   const BASE = ((me && me.src) ? me.src.replace(/[^/]*$/, '') : '') + 'nagare/';
   const S = { units: {}, idx: null, terms: null, maps: {}, waits: {} };
@@ -194,8 +194,8 @@
     const back = cardHist.length ? `<button type="button" data-ncback>← 前のカードに戻る</button>` : '';
     return `<h3>${esc(t.w)}</h3><div class="ny">${esc(t.y && t.y !== t.w ? t.y : '')}${t.yr ? '　' + esc(t.yr) + (/^\d+$/.test(t.yr) ? '年' : '') : ''}　（${esc(SUB[u.s] || '')} ${esc(u.id)} ${esc(m.t || u.t || '')}）</div>
       <span class="ntag">${esc(LVNAME[t.lv] || '')}の段</span>${t.k ? `<span class="ntag">${esc(t.k)}</span>` : ''}
-      <dl><dt>説明</dt><dd>${esc(plain(t.ex))}</dd>${t.fm ? `<dt>式・単位・例</dt><dd>${esc(t.fm)}</dd>` : ''}${cfs ? `<dt>まぎらわしい語</dt><dd>${cfs}</dd>` : ''}</dl>
-      <div class="nbar">${back}<a href="${esc(readHref(u, '&t=' + encodeURIComponent(t.id)))}">📖 流れで読むで開く</a><button type="button" data-ncclose>閉じる</button></div>`;
+      <dl><dt>説明</dt><dd>${esc(plain(t.ex))}</dd>${t.fm ? `<dt>式・単位・例</dt><dd>${esc(plain(t.fm))}</dd>` : ''}${cfs ? `<dt>まぎらわしい語</dt><dd>${cfs}</dd>` : ''}</dl>
+      <div class="nbar">${back}<a href="${esc(readHref(u, '&t=' + encodeURIComponent(t.id)))}">📖 「流れで読む」で開く</a><button type="button" data-ncclose>閉じる</button></div>`;
   }
   function showCard(id, from) {
     cardCss();

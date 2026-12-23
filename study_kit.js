@@ -1,5 +1,5 @@
 // =========================================================================
-// study_kit.js v1.4.1（2026-12-22 有効数字の答えは 2.0 のように0も出す）／v1.4.0（2026-12-22 大分類）／v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
+// study_kit.js v1.5.0（2026-12-23 スマホの幅で横にはみ出さない・文字を漢字に）／v1.4.1（2026-12-22 有効数字の答えは 2.0 のように0も出す）／v1.4.0（2026-12-22 大分類）／v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
 // -------------------------------------------------------------------------
 //  各アプリ（理科トレーナー.html など）は「教材パック」（単元のならびと、問題を作る関数）を渡すだけ。
 //    StudyKit.start({ app:'rika', title, icon, groups:[{ id, name, icon, feature, note, topics:[{ id, name, note, gen(ctx) }] }] })
@@ -23,12 +23,14 @@
 //          cat のあるグループがあると、ホームは「大分類 → その中のグループ（タブ）→ 単元」の2段で選ぶ。cat のないグループは自分の名前の大分類になる。
 //          settings に cat（選んでいた大分類）・ctab（大分類ごとに最後に開いたグループ）を足す（端末ごとの見た目だけ。記録の形式は変えない）。
 //          前の版の tab（例 理科の 'r1'）が今のグループにないときは、最初の大分類の最初のグループを開く。
+//  ・v1.5：問題の画面の部品の幅（問題の数の点・コンボ・単位・図・表・長い選択肢）をスマホでもはみ出さないようにした（kitCss。どのトレーナーでも効く）。
+//          画面の文字を常用漢字にした（答える・次へ・結果・間違い など）。記録の形式は変えない。
 //  ・問題の形 kind：num（数を入れる）／choice（えらぶ）／order（ならべる）／text（ことばを入れる）／self（自分で○×）／ai（Claude で採点）
 // =========================================================================
 (function () {
   'use strict';
   if (window.StudyKit) return;
-  const KIT_VERSION = '1.4.1';
+  const KIT_VERSION = '1.5.0';
   const CP = 'tsubasa-common:v1:';
   const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
   const pad = n => String(n).padStart(2, '0');
@@ -197,8 +199,8 @@
     // ---------------------------------------------------------------- 画面
     const app = document.getElementById('app');
     function toast(msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2400); }
-    const YAY = ['せいかい！', 'ナイス！', 'クリティカルヒット！', 'その調子！', 'いいね！ 経験値アップ', 'お見事！'];
-    const OOPS = ['おしい！', 'ドンマイ！ ここで覚えればOK', 'つぎで取り返そう'];
+    const YAY = ['正解！', 'ナイス！', 'クリティカルヒット！', 'その調子！', 'いいね！ 経験値アップ', 'お見事！'];
+    const OOPS = ['惜しい！', 'ドンマイ！ ここで覚えればOK', '次で取り返そう'];
     const CHIP = { ok: ['OK', 'ok'], review: ['復習', 'rv'], todo: ['まだ', 'td'] };
     const chip = s => `<span class="chip ${CHIP[s][1]}">${CHIP[s][0]}</span>`;
     let S = null;
@@ -208,7 +210,7 @@
       const gs = groups(), st = readSettings(), sec = readSec();
       if (!gs.length) {
         app.innerHTML = `${header()}<div class="card"><h2>${esc(cfg.icon || '')} ${esc(cfg.title)}</h2>
-          <p>このトレーナーの機能が、いまはぜんぶオフです。</p>
+          <p>このトレーナーの機能が、今は全部オフです。</p>
           <p class="sub">ホーム（index.html）の右上 ⚙ →「🧪 新しい機能」で、使うものをオンにしてください。${cfg.offNote ? esc(cfg.offNote) : ''}</p>
           <a class="btn pri" href="index.html">🏠 ホームへ</a></div>`;
         return;
@@ -229,7 +231,7 @@
         const list = secn.topics.map(id => g.topics.find(x => x.id === id)).filter(Boolean);
         return `${secn.name ? `<div class="chhead">${esc(secn.name)}</div>` : ''}${list.map(x => {
           const r = obj(sec[x.id]), s = statusOf(x.id, sec);
-          const sub = r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, t) ? '・<b class="due">きょう復習</b>' : r.due ? `・つぎは ${r.due.slice(5).replace('-', '/')}` : ''}` : esc(x.note || '');
+          const sub = r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, t) ? '・<b class="due">きょう復習</b>' : r.due ? `・次は ${r.due.slice(5).replace('-', '/')}` : ''}` : esc(x.note || '');
           return `<button class="srow" data-topic="${esc(x.id)}">${chip(s)}<span class="grow"><span class="stitle">${esc(x.name)}</span><span class="sub">${sub}</span></span><span class="go">›</span></button>`;
         }).join('')}`;
       }).join('');
@@ -237,7 +239,7 @@
         <div class="card">
           <div class="row counts"><span>${chip('ok')} ${counts.ok}</span><span>${chip('review')} ${counts.review}</span><span>${chip('todo')} ${counts.todo}</span></div>
           ${due.length ? `<button class="btn pri wide" id="goReview">🔁 きょうの復習（${due.length}単元）</button>` : `<div class="sub">きょうの復習はありません。</div>`}
-          <button class="btn blue wide" id="goTest">📝 テスト（範囲をえらんで ${cfg.testLen || 10}問）</button>
+          <button class="btn blue wide" id="goTest">📝 テスト（範囲を選んで ${cfg.testLen || 10}問）</button>
         </div>
         ${cats ? `${cats.length > 1 ? `<div class="row tabs cats" role="group" aria-label="大分類">${cats.map(c => `<button class="tab cat ${c === cat ? 'on' : ''}" data-cat="${esc(c.name)}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}</div>` : ''}
           ${cat.gs.length > 1 ? `<div class="row tabs subtabs">${cat.gs.map(x => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</button>`).join('')}</div>` : ''}`
@@ -249,9 +251,9 @@
           <div class="row"><span class="sub grow">1回の問題数</span>${[3, 5, 8].map(n => `<button class="sel ${st.len === n ? 'on' : ''}" data-len="${n}">${n}問</button>`).join('')}</div>
           <details class="use"><summary class="sub">使い方</summary>${cfg.help || ''}
             <h3>記録と復習</h3><ul>
-            <li>単元をおすと ${st.len}問。まちがいが少なければ「OK」、多ければ「復習」になり、あしたもう一度出ます。</li>
+            <li>単元を押すと ${st.len}問。間違いが少なければ「OK」、多ければ「復習」になり、明日もう一度出ます。</li>
             <li>復習だった単元に合格すると、${intervals().slice(1).join('日後 → ')}日後 に もう一度だけ確かめます。</li>
-            <li>まちがえたら、数やことばを変えた問題がもう1問出ます（点には数えません）。</li>
+            <li>間違えたら、数や言葉を変えた問題がもう1問出ます（点には数えません）。</li>
             <li>記録はこの端末の中だけ（同期をオンにしていれば、ほかの端末とも合わせます）。</li></ul></details>
           <div class="sub" style="margin-top:6px">${esc(cfg.title)} v${esc(cfg.version || '')} ／ 部品 v${KIT_VERSION}</div>
         </div>`;
@@ -260,6 +262,15 @@
     }
     function header() {
       return `<div class="topbar"><a class="home-link" href="index.html">🏠 ホーム</a><h1 class="grow">${esc(cfg.icon || '')} ${esc(cfg.title)}</h1></div>`;
+    }
+    // v1.5 問題の画面の幅：スマホ（390px など）で横にはみ出さない。各 HTML の <style> のあとに入るので、どのトレーナーでも効く
+    function kitCss() {
+      if (document.getElementById('kit-css')) return;
+      const st = document.createElement('style'); st.id = 'kit-css';
+      st.textContent = '.topbar>.grow{min-width:0}.topbar .combo{white-space:nowrap;flex:none}.dots{flex-wrap:wrap}.dots i{flex:0 1 22px;min-width:8px}.post{white-space:nowrap}.choice{min-width:0;overflow-wrap:anywhere}.stem .htable{max-width:100%}' +
+        '.btn.wide.center{text-align:center}.toast{width:max-content;pointer-events:none}.res{gap:10px}.res>b{max-width:55%;overflow-wrap:anywhere}.dots i.r{outline-width:1px;outline-style:solid}' +
+        '@media (max-width:480px){.multi .mlabel{min-width:0;white-space:nowrap}.numin{flex:0 1 8.5em;min-width:4em}.dots i{flex-basis:14px}.stem .htable th,.stem .htable td{padding:5px 4px}.stem .htable.wide{font-size:11px}.stem .htable.wide th,.stem .htable.wide td{padding:4px 2px}.stem .htable.wide th:first-child,.stem .htable.wide td:first-child{white-space:normal}.qcard .fig{margin-left:-10px;margin-right:-10px;padding:8px 2px}}';
+      (document.head || document.documentElement).appendChild(st);
     }
     function catCss() {
       if (document.getElementById('kit-cat-css')) return;
@@ -286,12 +297,12 @@
       app.innerHTML = `${header()}<div class="card"><h2>📝 テストの範囲</h2><p class="sub">出したい単元にチェック。点は最初の答えだけで数えます（記録はふだんどおり残ります）。</p>
         ${(catList(gs) || [{ gs }]).flatMap(c => c.gs).map(g => `<label class="tch"><input type="checkbox" data-g="${esc(g.id)}"> ${esc(g.icon || '')} ${esc(gname(g))}</label>
           ${g.topics.filter(x => !x.noTest).map(x => `<label class="trow"><input type="checkbox" class="tt" data-g="${esc(g.id)}" value="${esc(x.id)}" ${on.has(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}`).join('')}
-        <div class="row" style="margin-top:10px">${[10, 20].map(n => `<button class="btn pri" data-n="${n}">${n}問ではじめる</button>`).join('')}<button class="btn ghost" id="back">もどる</button></div></div>`;
+        <div class="row" style="margin-top:10px">${[10, 20].map(n => `<button class="btn pri" data-n="${n}">${n}問で始める</button>`).join('')}<button class="btn ghost" id="back">戻る</button></div></div>`;
       app.querySelectorAll('input[data-g]:not(.tt)').forEach(c => c.onchange = () => app.querySelectorAll(`input.tt[data-g="${c.dataset.g}"]`).forEach(x => { x.checked = c.checked; }));
       document.getElementById('back').onclick = viewHome;
       app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
         const ids = [...app.querySelectorAll('input.tt:checked')].map(x => x.value);
-        if (!ids.length) { toast('単元を1つ以上えらんでください'); return; }
+        if (!ids.length) { toast('単元を1つ以上選んでください'); return; }
         try { localStorage.setItem(P + 'testrange', JSON.stringify(ids)); } catch (e) { /* 保存できなくてもテストはできる */ }
         startRun(ids, 'test', Number(b.dataset.n));
       });
@@ -334,30 +345,30 @@
       S.answered = false; S.qt0 = Date.now(); S.hint = false; S.sel = [];
       app.innerHTML = `<div class="topbar"><button class="btn ghost" id="quit">✕</button><div class="grow">${dots()}</div>${S.combo >= 2 ? `<span class="combo">🔥${S.combo}コンボ</span>` : ''}</div>
         <div class="card qcard">
-          <div class="sub">${S.mode === 'test' ? '📝 テスト・' : S.mode === 'review' ? '🔁 復習・' : ''}${esc(tp ? tp.name : '')}${q._retry ? ' <span class="retrytag">🔁 数・ことばを変えてもう1問（点には入りません）</span>' : ''}</div>
+          <div class="sub">${S.mode === 'test' ? '📝 テスト・' : S.mode === 'review' ? '🔁 復習・' : ''}${esc(tp ? tp.name : '')}${q._retry ? ' <span class="retrytag">🔁 数・言葉を変えてもう1問（点には入りません）</span>' : ''}</div>
           <div class="stem">${q.stem || ''}</div>
           ${q.fig ? `<div class="fig">${q.fig}</div>` : ''}
           <div id="ansArea">${answerUI(q)}</div>
           ${q.hint ? `<div class="hintrow"><button class="btn ghost" id="hintBtn">💡 ヒント</button></div><div id="hintBox" class="hintbox hidden">${q.hint}</div>` : ''}
           <div id="fb"></div>
         </div>`;
-      document.getElementById('quit').onclick = () => { if (confirm('とちゅうでやめますか？（ここまでの答えは記録に残ります）')) finishRun(true); };
+      document.getElementById('quit').onclick = () => { if (confirm('途中でやめますか？（ここまでの答えは記録に残ります）')) finishRun(true); };
       const hb = document.getElementById('hintBtn'); if (hb) hb.onclick = () => { document.getElementById('hintBox').classList.remove('hidden'); S.hint = true; hb.remove(); };
       bindAnswer(q);
     }
     function answerUI(q) {
       switch (q.kind) {
         case 'num': return `<div class="multi">${q.fields.map((f, i) => `<div class="mrow"><span class="mlabel">${f.pre || ''}</span><input class="numin" data-i="${i}" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="${esc(f.pre || '答え')}"><span class="post">${f.unit || ''}</span></div>`).join('')}
-          ${q.fields.some(f => f.dp) ? '' : ''}</div><button class="btn pri wide center" id="submit">こたえる</button>`;
+          ${q.fields.some(f => f.dp) ? '' : ''}</div><button class="btn pri wide center" id="submit">答える</button>`;
         case 'choice': return `<div class="choices">${q.choices.map((c, i) => `<button class="choice" data-c="${i}">${c}</button>`).join('')}</div>`;
         case 'order': {
           if (!q._shuf) { q._shuf = q.items.map((_, i) => i); if (q.items.length > 1) { let tries = 0; do { shuffle(q._shuf); tries++; } while (q._shuf.every((v, i) => v === i) && tries < 20); } }
-          return `<div class="sub">${esc(q.orderNote || 'おす順に下へならびます。ならんだものをおすと もどせます。')}</div>
+          return `<div class="sub">${esc(q.orderNote || '押す順に下へ並びます。並んだものを押すと 戻せます。')}</div>
             <div class="ordbox" id="ordAns"></div><div class="ordpool" id="ordPool">${q._shuf.map(i => `<button class="ochip" data-o="${i}">${q.items[i]}</button>`).join('')}</div>
-            <button class="btn pri wide center" id="submit" disabled>こたえる</button>`;
+            <button class="btn pri wide center" id="submit" disabled>答える</button>`;
         }
-        case 'text': return `<input class="ptext tin" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder || 'ここに入れる')}"><button class="btn pri wide center" id="submit">こたえる</button>`;
-        case 'self': return `<button class="btn blue wide center" id="reveal">答えを見る</button><div id="selfArea" class="hidden"><div class="expl">${q.answer || ''}</div><div class="row"><button class="btn pri grow" id="selfOk">⭕ 合っていた</button><button class="btn grow" id="selfNg">❌ ちがった</button></div></div>`;
+        case 'text': return `<input class="ptext tin" id="tin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(q.placeholder || 'ここに入れる')}"><button class="btn pri wide center" id="submit">答える</button>`;
+        case 'self': return `<button class="btn blue wide center" id="reveal">答えを見る</button><div id="selfArea" class="hidden"><div class="expl">${q.answer || ''}</div><div class="row"><button class="btn pri grow" id="selfOk">⭕ 合っていた</button><button class="btn grow" id="selfNg">❌ 違った</button></div></div>`;
         case 'ai': return cfg.aiUI ? cfg.aiUI(q) : '<div class="sub">この問題はまだ使えません</div>';
       }
       return '';
@@ -373,7 +384,7 @@
         app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => submit(q, Number(b.dataset.c)));
       } else if (q.kind === 'order') {
         const draw = () => {
-          document.getElementById('ordAns').innerHTML = S.sel.map((i, k) => `<button class="ochip on" data-k="${k}">${q.items[i]}</button>`).join('') || '<span class="sub">ここにならびます</span>';
+          document.getElementById('ordAns').innerHTML = S.sel.map((i, k) => `<button class="ochip on" data-k="${k}">${q.items[i]}</button>`).join('') || '<span class="sub">ここに並びます</span>';
           app.querySelectorAll('#ordPool .ochip').forEach(b => { b.disabled = S.sel.includes(Number(b.dataset.o)); });
           app.querySelectorAll('#ordAns [data-k]').forEach(b => b.onclick = () => { if (S.answered) return; S.sel.splice(Number(b.dataset.k), 1); draw(); });
           sub.disabled = S.sel.length !== q.items.length;
@@ -411,10 +422,10 @@
       const canRetry = !j.ok && !q._retry && S.mode !== 'test' && q.kind !== 'self' && q.kind !== 'ai';
       const fb = document.getElementById('fb');
       fb.innerHTML = `<div class="fb ${j.ok ? 'ok' : 'ng'}"><div class="fbh">${j.ok ? '⭕ ' + pick(YAY) : '❌ ' + pick(OOPS)}</div>
-        ${j.ok && q.kind !== 'self' ? '' : q.kind === 'self' || q.kind === 'ai' ? '' : `<div class="st">こたえ：<b>${answerText(q)}</b></div>`}
+        ${j.ok && q.kind !== 'self' ? '' : q.kind === 'self' || q.kind === 'ai' ? '' : `<div class="st">答え：<b>${answerText(q)}</b></div>`}
         ${q.note ? `<div class="rule">${q.note}</div>` : ''}
         ${q.steps && q.steps.length ? `<button class="btn ghost" id="exBtn">📖 解説</button><div id="ex" class="expl ${j.ok ? 'hidden' : ''}">${q.idea ? `<div class="idea">${q.idea}</div>` : ''}${q.steps.map(s => `<div class="st">${s}</div>`).join('')}</div>` : ''}
-        <div class="row actions">${canRetry ? `<button class="btn blue grow" id="retry">🔁 数・ことばを変えてもう1問</button>` : ''}<button class="btn pri grow" id="next">${last ? 'けっかを見る' : 'つぎへ'} →</button></div></div>`;
+        <div class="row actions">${canRetry ? `<button class="btn blue grow" id="retry">🔁 数・言葉を変えてもう1問</button>` : ''}<button class="btn pri grow" id="next">${last ? '結果を見る' : '次へ'} →</button></div></div>`;
       const ex = document.getElementById('exBtn'); if (ex) ex.onclick = () => document.getElementById('ex').classList.toggle('hidden');
       document.getElementById('next').onclick = next;
       const rt = document.getElementById('retry'); if (rt) rt.onclick = () => { const tp = topicById(q.topic); const nq = tp && genQ(tp, new Set([q.key])); if (!nq) { next(); return; } nq._retry = true; S.qs.splice(S.i + 1, 0, nq); next(); };
@@ -431,7 +442,7 @@
           S.ti++; S.log = []; S.qs = []; S.i = 0; S.used = new Set();
           const tpn = S.topics[S.ti], len = tpn.len ? Math.min(tpn.len, readSettings().len) : readSettings().len;
           for (let i = 0; i < len; i++) { const q = genQ(S.topics[S.ti], S.used); if (q) { S.qs.push(q); if (q.key) S.used.add(q.key); } }
-          toast(`${tp.name}：${okN}/${total} → つぎは ${S.topics[S.ti].name}`);
+          toast(`${tp.name}：${okN}/${total} → 次は ${S.topics[S.ti].name}`);
           showQ(); return;
         }
       }
@@ -452,17 +463,20 @@
         html = `<div class="card center"><h2>📝 テストの結果</h2><div class="big">${okN} / ${n}問（${pct}点）</div>
           <div class="msg">${pct >= 90 ? '🏆 すばらしい！' : pct >= 70 ? '✨ いい調子！' : pct >= 40 ? '💪 もう少し！' : '🌱 ここから伸びる！'}</div></div>
           <div class="card">${Object.entries(by).map(([id, b]) => `<div class="res"><span>${esc((topicById(id) || {}).name || id)}</span><b class="mono">${b.ok}/${b.n}</b></div>`).join('')}</div>
-          ${S.log.some(x => !x.ok) ? `<div class="card"><div class="sub">まちがえた問題</div>${S.log.filter(x => !x.ok).map(x => `<div class="res"><span class="grow">${x.q.short || stripTags(x.q.stem).slice(0, 40)}</span><b>${answerText(x.q)}</b></div>`).join('')}</div>` : ''}`;
+          ${S.log.some(x => !x.ok) ? `<div class="card"><div class="sub">間違えた問題</div>${S.log.filter(x => !x.ok).map(x => `<div class="res"><span class="grow">${wrongLine(x.q)}</span><b>${answerText(x.q)}</b></div>`).join('')}</div>` : ''}`;
       } else {
-        html = `<div class="card center"><h2>${S.mode === 'review' ? '🔁 復習の結果' : 'けっか'}</h2></div>
-          <div class="card">${S.results.map(r => `<div class="res"><span class="grow">${chip(r.rec.s)} ${esc(r.topic.name)}</span><b class="mono">${r.okN}/${r.total}</b></div>
-            <div class="sub" style="margin:-4px 0 6px">${r.rec.s === 'ok' ? (r.rec.due ? `合格！ ${r.rec.due.slice(5).replace('-', '/')} にもう一度だけ確かめます` : '合格！') : `あした（${r.rec.due.slice(5).replace('-', '/')}）にもう一度`}</div>`).join('') || '<div class="sub">記録はありません</div>'}</div>`;
+        html = `<div class="card center"><h2>${S.mode === 'review' ? '🔁 復習の結果' : '結果'}</h2></div>
+          <div class="card">${S.results.map(r => `<div class="res" style="border:0;padding-bottom:2px"><span class="grow">${chip(r.rec.s)} ${esc(r.topic.name)}</span><b class="mono">${r.okN}/${r.total}</b></div>
+            <div class="sub" style="padding:0 0 8px">${r.rec.s === 'ok' ? (r.rec.due ? `合格！ ${r.rec.due.slice(5).replace('-', '/')} にもう一度だけ確かめます` : '合格！') : `明日（${r.rec.due.slice(5).replace('-', '/')}）にもう一度`}</div>`).join('') || '<div class="sub">記録はありません</div>'}</div>`;
       }
       const again = S.mode === 'practice' && S.topics[0] ? S.topics[0].id : null;
-      app.innerHTML = `${header()}${html}${S.t10 ? '<a class="btn pri wide" href="index.html#t10" id="t10back" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">⏱ きょうの10分にもどる</a>' : ''}<div class="row"><button class="btn ${S.t10 ? '' : 'pri '}grow" id="home">一覧へ</button>${again ? '<button class="btn grow" id="again">もう一度</button>' : ''}</div>`;
+      app.innerHTML = `${header()}${html}${S.t10 ? '<a class="btn pri wide" href="index.html#t10" id="t10back" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">⏱ きょうの10分に戻る</a>' : ''}<div class="row"><button class="btn ${S.t10 ? '' : 'pri '}grow" id="home">一覧へ</button>${again ? '<button class="btn grow" id="again">もう一度</button>' : ''}</div>`;
       document.getElementById('home').onclick = viewHome;
       const ag = document.getElementById('again'); if (ag) ag.onclick = () => startRun([again], 'practice');
     }
+    /** テストの結果の「間違えた問題」の1行。short が答えそのもの（用語の問題）のときは、問題の文を出す（v1.5） */
+    const wrongLine = q => q.short && q.short !== answerText(q) ? q.short : esc(unesc(stripTags(String(q.stem || '').replace(/<div class="sub">.*?<\/div>/, ''))).trim().slice(0, 40));
+    const unesc = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, c) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[c]));
     const stripTags = s => String(s || '').replace(/<[^>]*>/g, '');
 
     try { const k = 'tsubasa-common:v1:recent'; let r = JSON.parse(localStorage.getItem(k) || '[]'); if (!Array.isArray(r)) r = []; const f = decodeURIComponent((location.pathname || '').split('/').pop() || ''); if (f) { r = r.filter(x => x && x.href !== f); r.unshift({ href: f, title: cfg.title, at: Date.now() }); localStorage.setItem(k, JSON.stringify(r.slice(0, 10))); } } catch (e) { /* 記録できなくても動く */ }
@@ -492,6 +506,7 @@
       startRun(ids, mode, undefined, { t10: true });
       return true;
     }
+    kitCss();
     viewHome();
     try { t10Start(); } catch (e) { console.error(e); }
     return { viewHome, startRun, t10Start, _state: () => S, readSec, readItems, dueTopics, groups, topicById, LS };

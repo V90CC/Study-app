@@ -2,6 +2,7 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.4.1 (2026-12-23) 理科の教材 rika_pack.js 1.3.0・用語データ 2026.12.23 を読む（?v= だけ）。
  *   v1.4.0 (2026-12-22) 息子の記録を、開くたび・画面に戻った時（1分以上たっていたら）・開いたままなら2分ごとに自動で受け取る
  *                      （前は「🔄 いまの記録を受け取る」を押すまで、最初に受け取った記録のままだった）。
  *   v1.3.2 (2026-12-22) rika_pack.js 1.2.0（高校の計算）を ?v=1.2.0 で読む。
@@ -26,7 +27,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.4.0';
+  const VERSION = '1.4.1';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -103,7 +104,7 @@
     ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
     ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
   // v1.3.1 古いファイルがブラウザに残らないように、版の変わったものは ?v= をつけて読む
-  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.2.0', 'nagare.js': '1.4.0', 'nagare/index.js': '2026.12.21b' };
+  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.3.0', 'nagare.js': '1.4.1', 'nagare/index.js': '2026.12.23' };
   let loading = null;
   function loadNames() {
     if (loading) return loading;

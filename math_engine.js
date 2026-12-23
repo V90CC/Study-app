@@ -1,4 +1,4 @@
-/* math_engine.js  v2.4.0  (2026-12-15)
+/* math_engine.js  v2.5.0  (2026-12-23)
  * Study Hub 数学：問題をつくる部分（画面には関係しない）。
  * もとは体系数学1第1章の試作の中に入っていた「core.js」です。Study Hub 共通の core.js と
  * 名前がぶつかるため、このファイル名に変え、中身を MathEngine の中に閉じこめました
@@ -17,6 +17,7 @@
  * ・v2.2：体系数学3巻（67節）の生成器を追加（元ファイルは math/src3/）。
  * ・v2.3：体系数学4巻（47節）の生成器を追加（元ファイルは math/src4/）。ベクトルの矢印の図（F.vec）、グラフの面積図、正規分布表。
  * ・v2.4：体系数学5巻（61節）の生成器を追加（元ファイルは math/src5/）。座標軸つきの図（axesFig：2次曲線・複素数平面など）。
+ * ・v2.5：本物のブラウザで全部の節を開いて確かめた直し。式の書き方（1x・+ −3・半角の -）を最後にそろえる（tidyAll）、常用漢字（src5/kanji.js）、半円のグラフ、線分図の字の重なり。
  */
 (function (root) {
 'use strict';
@@ -109,7 +110,7 @@ function render(n, html, ctx = {}) {
   switch (n.t) {
     case 'num': {
       let nd = n;
-      if ((ctx.side === 'R' || ctx.afterOp) && n.v.isNeg() && !n.signed) nd = { ...n, forceParen: true };   // 演算記号の直後の負の数は必ずかっこ
+      if ((ctx.side === 'R' || ctx.afterOp) && n.v.isNeg() && !n.signed) nd = { ...n, forceParen: true };   // 演算記号の直後の負の数は必ず括弧
       if (ctx.powBase && (n.v.isNeg() || (n.style === 'frac' && !n.v.isInt()))) nd = { ...n, forceParen: true, paren: true };
       return numText(nd, html);
     }
@@ -180,14 +181,14 @@ function subSteps(n, styleInfo) {
 const RULES = {
   addSame: '同符号の和 → 絶対値の和に、共通の符号をつける',
   addDiff: '異符号の和 → 絶対値の大きい方から小さい方を引き、絶対値の大きい方の符号をつける',
-  sub: 'ひき算は、ひく数の符号を変えてたし算になおす（−(−3)=+3）',
-  mulSame: '同符号のかけ算・わり算 → 答えは正（＋）',
-  mulDiff: '異符号のかけ算・わり算 → 答えは負（−）',
-  divFrac: '分数でわるときは、逆数をかける',
+  sub: '引き算は、引く数の符号を変えてたし算に直す（−(−3)=+3）',
+  mulSame: '同符号の掛け算・割り算 → 答えは正（＋）',
+  mulDiff: '異符号の掛け算・割り算 → 答えは負（−）',
+  divFrac: '分数で割るときは、逆数を掛ける',
   powEven: '(負の数)の偶数乗 → 正',
   powOdd: '(負の数)の奇数乗 → 負',
   powNeg: '−3² は「3² に − をつけたもの」。(−3)² とは別物',
-  order: '計算の順序：かっこの中 → 累乗 → ×÷ → +−',
+  order: '計算の順序：括弧の中 → 累乗 → ×÷ → +−',
   dist: '分配法則 a×(b+c)=a×b+a×c を使うと、計算が楽になる',
   sumTerms: '正の項どうし・負の項どうしをまとめてから計算する',
   abs: '絶対値 = 数直線上で、原点（0）からの距離（符号は考えない）',
@@ -287,7 +288,7 @@ UNIT_GENS.u1 = {
       const cat = pick([{ p: '収入', n: '支出', u: '円' }, { p: '東へ進む', n: '西へ進む', u: 'm' }, { p: '体重が増える', n: '体重が減る', u: 'kg' }, { p: '標高が上がる', n: '標高が下がる', u: 'm' }]);
       const a = ri(2, 9) * (cat.u === '円' ? 100 : 1), b = ri(2, 9) * (cat.u === '円' ? 100 : 1);
       return mkSimple('u1', 1, `「${cat.p}${a}${cat.u}」を +${a} と表すとき、「${cat.n}${b}${cat.u}」は何と表せますか。（数だけを入力）`, new Fr(-b), [],
-        { steps: [`反対の意味のことがらは、符号を反対にして表します。${cat.p} が + なら、${cat.n} は −。`] });
+        { steps: [`反対の意味の事柄は、符号を反対にして表します。${cat.p} が + なら、${cat.n} は −。`] });
     }
     if (t === 2) {
       const b = ri(2, 12);
@@ -410,7 +411,7 @@ UNIT_GENS.u3 = {
     const node = kind === 'frac' ? fnode(v) : I(v.n);
     const ans = new Fr(v.d, v.n);
     return mkSimple('u3', 2, `次の数の逆数を答えなさい。<div class="big">${toHTML(node)}</div>`, ans, [],
-      { steps: ['逆数 = かけて 1 になる数。分子と分母を入れかえます（符号は同じ）。整数は 分母が 1 の分数と考えます。'], meta: { type: 'recip', ascii: toAscii(node) } });
+      { steps: ['逆数 = 掛けて 1 になる数。分子と分母を入れ替えます（符号は同じ）。整数は 分母が 1 の分数と考えます。'], meta: { type: 'recip', ascii: toAscii(node) } });
   },
   3() {
     for (;;) {
@@ -469,8 +470,8 @@ UNIT_GENS.u4 = {
 
 const UNITS = [
   { id: 'u1', no: 1, title: '正の数と負の数', sub: '数の大小・絶対値' },
-  { id: 'u2', no: 2, title: '加法と減法', sub: 'たし算・ひき算' },
-  { id: 'u3', no: 3, title: '乗法と除法', sub: 'かけ算・わり算・累乗・逆数' },
+  { id: 'u2', no: 2, title: '加法と減法', sub: 'たし算・引き算' },
+  { id: 'u3', no: 3, title: '乗法と除法', sub: '掛け算・割り算・累乗・逆数' },
   { id: 'u4', no: 4, title: '四則の混じった計算', sub: '計算の順序・分配法則' },
 ];
 function genProblem(unitId, level) {
@@ -510,7 +511,7 @@ const MINUS = '−';
 const nstr = v => (v < 0 ? MINUS : '') + Math.abs(v);                 // 整数
 function decPlaces(fr) { let d = fr.d, k = 0; while (d % 10 === 0 || d % 2 === 0 || d % 5 === 0) { if (d === 1) break; if (d % 10 === 0) d /= 10; else if (d % 2 === 0) d /= 2; else d /= 5; k++; } return d === 1 ? Math.min(Math.max(k, 1), 6) : -1; }
 const fh = (fr, style) => { fr = fr instanceof Fr ? fr : new Fr(fr); if (style === 'dec' && !fr.isInt()) { const k = decPlaces(fr); if (k > 0) return valHTML(fr, 'dec', k); } return valHTML(fr, 'frac'); };   // 分数を縦書き（style 'dec' なら小数）
-const par = fr => (fr instanceof Fr ? fr : new Fr(fr)).isNeg() ? `(${fh(fr)})` : fh(fr);   // 負ならかっこ
+const par = fr => (fr instanceof Fr ? fr : new Fr(fr)).isNeg() ? `(${fh(fr)})` : fh(fr);   // 負なら括弧
 const F_ = (n, d = 1) => new Fr(n, d);
 const ri0 = (a, b, not) => { let x; do { x = ri(a, b); } while (not && not.includes(x)); return x; };
 const pickN = (arr, k) => shuffle(arr).slice(0, k);
@@ -646,12 +647,12 @@ function Fig(o = {}) {
   F.P = (n, x, y, show = true, dir) => { F.pts[n] = [x, y]; if (show) { F.cmds.push({ t: 'pl', n, dir }); lab(n, 'pt'); } return F; };
   F.Q = (n, xy, show = true, dir) => F.P(n, xy[0], xy[1], show, dir);
   F.seg = (a, b, st) => { F.cmds.push({ t: 'seg', a, b, st }); return F; };
-  F.ray = (a, b, k1 = 0.25, k2 = 0.25, st) => { F.cmds.push({ t: 'ray', a, b, k1, k2, st }); return F; };   // a→b を両側に少しのばした線
+  F.ray = (a, b, k1 = 0.25, k2 = 0.25, st) => { F.cmds.push({ t: 'ray', a, b, k1, k2, st }); return F; };   // a→b を両側に少し延ばした線
   F.poly = (ns, st) => { for (let i = 0; i < ns.length; i++) F.seg(ns[i], ns[(i + 1) % ns.length], st); return F; };
   F.fillPoly = (ns, color) => { F.cmds.unshift({ t: 'fill', ns, color }); return F; };
   F.circ = (c, r, st) => { F.cmds.push({ t: 'circ', c, r, st }); F.ext.push([F.pts[c][0] - r, F.pts[c][1] - r], [F.pts[c][0] + r, F.pts[c][1] + r]); return F; };
   F.ell = (c, rx, ry, st, half) => { F.cmds.push({ t: 'ell', c, rx, ry, st, half }); F.ext.push([F.pts[c][0] - rx, F.pts[c][1] - ry], [F.pts[c][0] + rx, F.pts[c][1] + ry]); return F; };
-  F.sector = (c, r, a0, a1, st) => { F.cmds.unshift({ t: 'sector', c, r, a0, a1, st }); F.ext.push([F.pts[c][0] - r, F.pts[c][1] - r], [F.pts[c][0] + r, F.pts[c][1] + r]); return F; };
+  F.sector = (c, r, a0, a1, st) => { F.cmds.unshift({ t: 'sector', c, r, a0, a1, st }); for (let i = 0; i <= 24; i++) F.ext.push([F.pts[c][0] + r * Math.cos(d2r(a0 + (a1 - a0) * i / 24)), F.pts[c][1] + r * Math.sin(d2r(a0 + (a1 - a0) * i / 24))]); return F; };   // v2.5：おうぎ形のある所だけで大きさを決める（前は円全体ぶんの場所をとり、小さく見えた）
   /** 角の印。a-o-b の角（reflex なら大きいほう）。label：文字（'64°'・'x' など）。v：その角の大きさ（検算用） */
   F.ang = (a, o2, b, label, v, opt = {}) => { F.cmds.push({ t: 'ang', li: F.labels.length, a, o: o2, b, label, color: opt.color || (opt.ans ? FC.ask : FC.given), reflex: !!opt.reflex, r: opt.r }); if (label) lab(label, 'ang'); if (v !== undefined) F.claims.push({ k: 'ang', p: [a, o2, b], v, reflex: !!opt.reflex, ans: !!opt.ans, lab: label || '' }); return F; };
   F.right = (a, o2, b) => { F.cmds.push({ t: 'rt', a, o: o2, b }); F.claims.push({ k: 'ang', p: [a, o2, b], v: 90 }); return F; };
@@ -837,7 +838,7 @@ const termsOf = p => p.terms().map(t => new P([[P.k(t.e), t.v]]));
 /** 多項式の列を符号つきでつなぐ（3x − 2 + 5x …） */
 function sumH(list) { list = list.filter(q => !q.isZero()); let s = ''; list.forEach((q, i) => { const h = q.html(); if (i === 0) s = h; else s += h.startsWith(MINUS) ? ` ${MINUS} ${h.slice(1)}` : ` + ${h}`; }); return s || '0'; }
 const eqs = (...xs) => xs.map((x, i) => (i ? '= ' : '') + x);   // ["式", "= 式", …]
-const pn = v => v < 0 ? `(${MINUS}${-v})` : String(v);           // 負の数はかっこつき
+const pn = v => v < 0 ? `(${MINUS}${-v})` : String(v);           // 負の数は括弧つき
 const cpre = n => n === 1 ? '' : n === -1 ? MINUS : nstr(n);       // 係数（1 は書かない）
 /** 1次方程式 Lp = Rp（x の1次式）の解き方の途中式 */
 function solveLin(Lp, Rp, v = 'x') {
@@ -856,7 +857,7 @@ function elim(a, b, r1, c, d, r2, nx = '<i>x</i>', ny = '<i>y</i>') {
   if (m1 !== 1) out.push(`① × ${par(m1)}：${line(a * m1, b * m1, r1 * m1)}`);
   if (m2 !== 1) out.push(`② × ${par(m2)}：${line(c * m2, d * m2, r2 * m2)}`);
   const kx = a * m1 - c * m2, kr = r1 * m1 - r2 * m2, X = F_(kr, kx);
-  out.push(`ひいて ${ny} を消す：${P.v('x', kx).html().replace('<i>x</i>', nx)} = ${nstr(kr)}`);
+  out.push(`引いて ${ny} を消す：${P.v('x', kx).html().replace('<i>x</i>', nx)} = ${nstr(kr)}`);
   out.push(`${nx} = ${fh(X)}`);
   const Y = F_(r1).sub(F_(a).mul(X)).div(F_(b));
   out.push(`①に代入：${a === 1 ? par(X) : a === -1 ? MINUS + par(X) : nstr(a) + ' × ' + par(X)} + ${cpre(b) === '' ? '' : cpre(b) === MINUS ? MINUS : nstr(b) + ' × '}${ny} = ${nstr(r1)}　→　${ny} = ${fh(Y)}`);
@@ -902,7 +903,7 @@ gen('T1A-2-1',
       const right = P.v('x', c, n);
       const expr = `${Array(n).fill('x').join(' × ')} × ${par(c)}`;
       return qChoice('次の式を、×の記号を使わずに表しなさい。', polyOpt(right),
-        [P.v('x', c * n), P.v('x', -c, n), P.v('x', c, n + 1), P.v('x', c, n - 1)].map(polyOpt), { expr, idea: '同じ文字の積は、かけた個数を指数にして表す。', steps: [`数 ${par(c)} を前に出す`, `<i>x</i> を ${n} 個かける → <i>x</i><sup>${n}</sup>`, `= ${right.html()}`], verifyOpt: o => o.poly.eq(right) });
+        [P.v('x', c * n), P.v('x', -c, n), P.v('x', c, n + 1), P.v('x', c, n - 1)].map(polyOpt), { expr, idea: '同じ文字の積は、掛けた個数を指数にして表す。', steps: [`数 ${par(c)} を前に出す`, `<i>x</i> を ${n} 個掛ける → <i>x</i><sup>${n}</sup>`, `= ${right.html()}`], verifyOpt: o => o.poly.eq(right) });
     }
     const a = ri(2, 9);
     const right = txtOpt(`${fracHTML('<i>x</i>', a)}`);
@@ -929,7 +930,7 @@ gen('T1A-2-2',
     const expr = `(${A.html()}) ${MINUS} (${Bp.html()})`;
     return qChoice('次の計算をしなさい。', polyOpt(right),
       [A.add(Bp), P.lin(a - c, b + d), P.lin(a + c, b - d), P.lin(a - c, d - b)].map(polyOpt),
-      { expr, idea: 'ひく式は、かっこをはずすと各項の符号が変わる。そのあと同類項をまとめる。', steps: eqs(expr, sumH([...termsOf(A), ...termsOf(Bp.neg())]), sumH([P.v('x', a), P.v('x', -c), P.c(b), P.c(-d)]), right.html()), verifyOpt: o => sameByEval(e => o.poly.eval(e), e => A.eval(e).sub(Bp.eval(e))) && o.poly.eq(right) });
+      { expr, idea: '引く式は、括弧を外すと各項の符号が変わる。そのあと同類項をまとめる。', steps: eqs(expr, sumH([...termsOf(A), ...termsOf(Bp.neg())]), sumH([P.v('x', a), P.v('x', -c), P.c(b), P.c(-d)]), right.html()), verifyOpt: o => sameByEval(e => o.poly.eval(e), e => A.eval(e).sub(Bp.eval(e))) && o.poly.eq(right) });
   },
   () => {   // k(ax+by) + m(cx+dy)
     const k = nz(-4, 5), m = nz(-4, 5), A = linPoly2(), Bp = linPoly2();
@@ -938,7 +939,7 @@ gen('T1A-2-2',
     const expr = `${k === 1 ? '' : k === -1 ? MINUS : nstr(k)}(${A.html()}) ${m < 0 ? MINUS : '+'} ${Math.abs(m) === 1 ? '' : Math.abs(m)}(${Bp.html()})`;
     return qChoice('次の計算をしなさい。', polyOpt(right),
       [A.scale(k).add(Bp.scale(-m)), A.scale(k).add(Bp), A.add(Bp.scale(m)), A.scale(k).add(Bp.scale(m)).add(P.v('y', 2 * sgn()))].map(polyOpt),
-      { expr, idea: '分配法則でかっこをはずし、x どうし・y どうしをまとめる。', steps: eqs(expr, sumH([...termsOf(A.scale(k)), ...termsOf(Bp.scale(m))]), sumH([P.v('x', A.coef('x').mul(F_(k))), P.v('x', Bp.coef('x').mul(F_(m))), P.v('y', A.coef('y').mul(F_(k))), P.v('y', Bp.coef('y').mul(F_(m)))]), right.html()), verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e), e => A.eval(e).mul(F_(k)).add(Bp.eval(e).mul(F_(m)))) });
+      { expr, idea: '分配法則で括弧を外し、x どうし・y どうしをまとめる。', steps: eqs(expr, sumH([...termsOf(A.scale(k)), ...termsOf(Bp.scale(m))]), sumH([P.v('x', A.coef('x').mul(F_(k))), P.v('x', Bp.coef('x').mul(F_(m))), P.v('y', A.coef('y').mul(F_(k))), P.v('y', Bp.coef('y').mul(F_(m)))]), right.html()), verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e), e => A.eval(e).mul(F_(k)).add(Bp.eval(e).mul(F_(m)))) });
   },
   () => {   // 分数の式  (x+a)/p − (x−b)/q
     const p = pick([2, 3, 4]), q = pick([2, 3, 4, 6].filter(z => z !== p)), a = nz(-5, 5), b = nz(-5, 5);
@@ -949,7 +950,7 @@ gen('T1A-2-2',
     const rightTxt = right; // 分数の係数で表示
     return qChoice('次の計算をしなさい。', polyOpt(rightTxt),
       [A.scale(F_(1, p)).add(Bp.scale(F_(1, q))), A.sub(Bp).scale(F_(1, L)), A.scale(F_(1, p)).sub(P.lin(1, -b).scale(F_(1, q))), A.scale(F_(q, L)).sub(Bp.scale(F_(1, L)))].map(polyOpt),
-      { expr, idea: `分母を ${L} にそろえる（通分）。ひく式の分子にはかっこをつけてから計算する。`, steps: eqs(expr, fracHTML(`${cpre(L / p)}(${A.html()}) ${MINUS} ${cpre(L / q)}(${Bp.html()})`, L), fracHTML(sumH([...termsOf(A.scale(L / p)), ...termsOf(Bp.scale(-L / q))]), L), fracHTML(A.scale(L / p).sub(Bp.scale(L / q)).html(), L), right.html()), verifyOpt: o => o.poly.eq(right) });
+      { expr, idea: `分母を ${L} にそろえる（通分）。引く式の分子には括弧をつけてから計算する。`, steps: eqs(expr, fracHTML(`${cpre(L / p)}(${A.html()}) ${MINUS} ${cpre(L / q)}(${Bp.html()})`, L), fracHTML(sumH([...termsOf(A.scale(L / p)), ...termsOf(Bp.scale(-L / q))]), L), fracHTML(A.scale(L / p).sub(Bp.scale(L / q)).html(), L), right.html()), verifyOpt: o => o.poly.eq(right) });
   });
 
 // --- 単項式の乗法と除法 ---
@@ -960,7 +961,7 @@ gen('T1A-2-3',
     const right = A.mul(Bp);
     return qChoice('次の計算をしなさい。', polyOpt(right),
       [A.mul(Bp).scale(-1), A.add(Bp), P.v('x', a * b, 1).mul(P.v('y')), A.mul(Bp).mul(P.v('x'))].map(polyOpt),
-      { expr: `${A.html()} × ${Bp.terms()[0].v.isNeg() ? '(' + Bp.html() + ')' : Bp.html()}`, idea: '係数どうし、文字どうしをかける。同じ文字は指数をたす。', steps: [`係数：${par(a)} × ${par(b)} = ${nstr(a * b)}`, `文字：同じ文字は指数をたす`, `= ${right.html()}`], verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e), e => A.eval(e).mul(Bp.eval(e))) });
+      { expr: `${A.html()} × ${Bp.terms()[0].v.isNeg() ? '(' + Bp.html() + ')' : Bp.html()}`, idea: '係数どうし、文字どうしを掛ける。同じ文字は指数を足す。', steps: [`係数：${par(a)} × ${par(b)} = ${nstr(a * b)}`, `文字：同じ文字は指数を足す`, `= ${right.html()}`], verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e), e => A.eval(e).mul(Bp.eval(e))) });
   },
   () => {   // ax^2y ÷ bx
     const b = nz(-5, 5), k = nz(-6, 6), a = b * k;
@@ -968,7 +969,7 @@ gen('T1A-2-3',
     const right = P.v('x', k).mul(P.v('y'));
     return qChoice('次の計算をしなさい。', polyOpt(right),
       [P.v('x', -k).mul(P.v('y')), P.v('x', k, 2).mul(P.v('y')), P.v('y', k), P.v('x', a * b).mul(P.v('y'))].map(polyOpt),
-      { expr: `${A.html()} ÷ ${b < 0 ? '(' + D.html() + ')' : D.html()}`, idea: 'わり算は分数の形にして、係数どうし・文字どうしで約分する。', steps: eqs(fracHTML(A.html(), D.html()), `${fh(F_(a, b))}<i>xy</i>`.replace(/^1<i>/, '<i>').replace(/^−1<i>/, MINUS + '<i>'), right.html()).slice(0, 1).concat([`係数：${nstr(a)} ÷ ${par(b)} = ${nstr(k)}、文字：<i>x</i><sup>2</sup><i>y</i> ÷ <i>x</i> = <i>xy</i>`, `= ${right.html()}`]), verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e).mul(D.eval(e)), e => A.eval(e)) });
+      { expr: `${A.html()} ÷ ${b < 0 ? '(' + D.html() + ')' : D.html()}`, idea: '割り算は分数の形にして、係数どうし・文字どうしで約分する。', steps: eqs(fracHTML(A.html(), D.html()), `${fh(F_(a, b))}<i>xy</i>`.replace(/^1<i>/, '<i>').replace(/^−1<i>/, MINUS + '<i>'), right.html()).slice(0, 1).concat([`係数：${nstr(a)} ÷ ${par(b)} = ${nstr(k)}、文字：<i>x</i><sup>2</sup><i>y</i> ÷ <i>x</i> = <i>xy</i>`, `= ${right.html()}`]), verifyOpt: o => o.poly.eq(right) && sameByEval(e => o.poly.eval(e).mul(D.eval(e)), e => A.eval(e)) });
   },
   () => {   // (−ax)^2
     const a = sgn() * ri(2, 5);
@@ -976,7 +977,7 @@ gen('T1A-2-3',
     const right = A.mul(A);
     return qChoice('次の計算をしなさい。', polyOpt(right),
       [P.v('x', -a * a, 2), P.v('x', 2 * a, 2), P.v('x', a, 2), P.v('x', 2 * a)].map(polyOpt),
-      { expr: `(${A.html()})<sup>2</sup>`, idea: 'かっこの中を2回かける。係数も2乗する（負の数の2乗は正）。', steps: eqs(`(${A.html()}) × (${A.html()})`, `${par(a)}<sup>2</sup> × <i>x</i><sup>2</sup>`, right.html()), verifyOpt: o => o.poly.eq(right) });
+      { expr: `(${A.html()})<sup>2</sup>`, idea: '括弧の中を2回掛ける。係数も2乗する（負の数の2乗は正）。', steps: eqs(`(${A.html()}) × (${A.html()})`, `${par(a)}<sup>2</sup> × <i>x</i><sup>2</sup>`, right.html()), verifyOpt: o => o.poly.eq(right) });
   });
 
 // --- 式の値 ---
@@ -986,7 +987,7 @@ gen('T1A-2-4',
     const f = P.v('x', a, 2).add(P.v('x', nz(-5, 5))).add(P.c(b));
     const ans = f.eval({ x: F_(x) });
     return qNum(`<i>x</i> = ${nstr(x)} のとき、次の式の値を求めなさい。`, ans, { expr: f.html(),
-      idea: 'x に数を代入する。負の数はかっこをつけて代入する。', steps: eqs(subst(f, { x: F_(x) }), sumH(f.terms().map(t => P.c(t.v.mul(F_(Math.pow(x, t.e[2])))))), fh(ans)), verify: v => v.eq([...f.m].reduce((s, [k, c]) => { const e = Number(k.split(',')[2]); return s.add(c.mul(F_(Math.pow(x, e)))); }, F_(0))) });
+      idea: 'x に数を代入する。負の数は括弧をつけて代入する。', steps: eqs(subst(f, { x: F_(x) }), sumH(f.terms().map(t => P.c(t.v.mul(F_(Math.pow(x, t.e[2])))))), fh(ans)), verify: v => v.eq([...f.m].reduce((s, [k, c]) => { const e = Number(k.split(',')[2]); return s.add(c.mul(F_(Math.pow(x, e)))); }, F_(0))) });
   },
   () => {
     const x = nz(-4, 4), y = nz(-4, 4);
@@ -1005,7 +1006,7 @@ gen('T1A-2-5',
     const lhs = P.v('x', a).add(P.v('y', b));
     return qChoice(`等式 ${lhs.html()} = ${nstr(c)} を <i>y</i> について解いたものはどれですか。`, { html: `<i>y</i> = ${right.html()}`, key: 'P' + right.html(), poly: right },
       [P.c(F_(c, b)).add(P.v('x', F_(a, b))), P.c(F_(c - a, b)), P.c(F_(-c, b)).sub(P.v('x', F_(a, b))), P.c(c).sub(P.v('x', a))].map(p => ({ html: `<i>y</i> = ${p.html()}`, key: 'P' + p.html(), poly: p })),
-      { idea: 'y の項だけを左辺に残し（ほかは移項）、y の係数で両辺をわる。', steps: [`${lhs.html()} = ${nstr(c)}`, `${P.v('y', b).html()} = ${P.c(c).sub(P.v('x', a)).html()}　（${P.v('x', a).html()} を移項）`, `<i>y</i> = ${right.html()}　（両辺を ${nstr(b)} でわる）`], verifyOpt: o => { for (let i = 0; i < 4; i++) { const x = F_([-3, 1, 4, 7][i]); const y = o.poly.eval({ x });   /* x は決めた4つ（ランダムだと、まれに全部 0 になって別の式も通ってしまう） */ if (!F_(a).mul(x).add(F_(b).mul(y)).eq(F_(c))) return false; } return true; } });
+      { idea: 'y の項だけを左辺に残し（ほかは移項）、y の係数で両辺を割る。', steps: [`${lhs.html()} = ${nstr(c)}`, `${P.v('y', b).html()} = ${P.c(c).sub(P.v('x', a)).html()}　（${P.v('x', a).html()} を移項）`, `<i>y</i> = ${right.html()}　（両辺を ${nstr(b)} で割る）`], verifyOpt: o => { for (let i = 0; i < 4; i++) { const x = F_([-3, 1, 4, 7][i]); const y = o.poly.eval({ x });   /* x は決めた4つ（ランダムだと、まれに全部 0 になって別の式も通ってしまう） */ if (!F_(a).mul(x).add(F_(b).mul(y)).eq(F_(c))) return false; } return true; } });
   },
   () => {   // 連続する整数・偶数の表し方
     const t = ri(1, 3);
@@ -1015,9 +1016,9 @@ gen('T1A-2-5',
         ['3<i>n</i>', '3<i>n</i> + 2', '<i>n</i> + 3', '3<i>n</i> + 1'].map(txtOpt), { idea: 'たし算して、同類項をまとめる。', steps: ['<i>n</i> + (<i>n</i> + 1) + (<i>n</i> + 2)', '= 3<i>n</i> + 3', '= 3(<i>n</i> + 1)　→ 3の倍数になる'], verifyOpt: o => o.key === 'T3<i>n</i> + 3' });
     }
     if (t === 2) return qChoice('<i>n</i> を整数とするとき、奇数を表す式はどれですか。', txtOpt('2<i>n</i> + 1'),
-      ['2<i>n</i>', '<i>n</i> + 1', '3<i>n</i>', '<i>n</i><sup>2</sup>'].map(txtOpt), { idea: '2でわると1あまる数が奇数。', steps: ['偶数は 2<i>n</i>（2の倍数）', '奇数は 2<i>n</i> + 1（偶数より1大きい）'], verifyOpt: o => o.key === 'T2<i>n</i> + 1' });
-    return qChoice('十の位の数が <i>a</i>，一の位の数が <i>b</i> の2けたの自然数を表す式はどれですか。', txtOpt('10<i>a</i> + <i>b</i>'),
-      ['<i>ab</i>', '<i>a</i> + <i>b</i>', '10<i>b</i> + <i>a</i>', '10(<i>a</i> + <i>b</i>)'].map(txtOpt), { idea: '十の位の数は 10 が何個あるか、と考える。', steps: ['たとえば 47 = 10 × 4 + 7', '十の位 <i>a</i>，一の位 <i>b</i> なら 10 × <i>a</i> + <i>b</i> = 10<i>a</i> + <i>b</i>'], verifyOpt: o => o.key === 'T10<i>a</i> + <i>b</i>' });
+      ['2<i>n</i>', '<i>n</i> + 1', '3<i>n</i>', '<i>n</i><sup>2</sup>'].map(txtOpt), { idea: '2で割ると1余る数が奇数。', steps: ['偶数は 2<i>n</i>（2の倍数）', '奇数は 2<i>n</i> + 1（偶数より1大きい）'], verifyOpt: o => o.key === 'T2<i>n</i> + 1' });
+    return qChoice('十の位の数が <i>a</i>，一の位の数が <i>b</i> の2桁の自然数を表す式はどれですか。', txtOpt('10<i>a</i> + <i>b</i>'),
+      ['<i>ab</i>', '<i>a</i> + <i>b</i>', '10<i>b</i> + <i>a</i>', '10(<i>a</i> + <i>b</i>)'].map(txtOpt), { idea: '十の位の数は 10 が何個あるか、と考える。', steps: ['例えば 47 = 10 × 4 + 7', '十の位 <i>a</i>，一の位 <i>b</i> なら 10 × <i>a</i> + <i>b</i> = 10<i>a</i> + <i>b</i>'], verifyOpt: o => o.key === 'T10<i>a</i> + <i>b</i>' });
   });
 
 // --- 方程式とその解 ---
@@ -1045,7 +1046,7 @@ gen('T1A-3-2',
     const e = L.eval({ x: F_(s) }).sub(Rr.eval({ x: F_(s) }));
     const R = Rr.add(P.c(e));
     const expr = `${a === -1 ? MINUS : a === 1 ? '' : nstr(a)}(${P.lin(1, b).html()}) = ${c === -1 ? MINUS : c === 1 ? '' : nstr(c)}(${P.lin(1, -dd).html()})${e.n === 0 ? '' : (e.isNeg() ? ' ' + MINUS + ' ' : ' + ') + Math.abs(e.n)}`;
-    return qNum('次の方程式を解きなさい。', F_(s), { pre: '<i>x</i> =', expr, idea: 'かっこをはずしてから移項する。', steps: [`かっこをはずす：${L.html()} = ${R.html()}`, ...solveLin(L, R)], verify: eqCheck(L, R) });
+    return qNum('次の方程式を解きなさい。', F_(s), { pre: '<i>x</i> =', expr, idea: '括弧を外してから移項する。', steps: [`括弧を外す：${L.html()} = ${R.html()}`, ...solveLin(L, R)], verify: eqCheck(L, R) });
   },
   () => {   // 分数の係数 (x+a)/p = (x−b)/q  → 解は整数
     for (let k = 0; k < 40; k++) {
@@ -1054,7 +1055,7 @@ gen('T1A-3-2',
       const s = nz(-9, 9); if ((s + a) % p) continue;
       const b = s - q * (s + a) / p; if (b === 0 || Math.abs(b) > 15) continue;
       const L = P.lin(1, a).scale(F_(1, p)), R = P.lin(1, -b).scale(F_(1, q));
-      return qNum('次の方程式を解きなさい。', F_(s), { pre: '<i>x</i> =', expr: `${fracHTML(P.lin(1, a).html(), p)} = ${fracHTML(P.lin(1, -b).html(), q)}`, idea: `両辺に ${lcm(p, q)} をかけて分母をはらう。`, steps: [`両辺に ${lcm(p, q)} をかける：${cpre(lcm(p, q) / p)}(${P.lin(1, a).html()}) = ${cpre(lcm(p, q) / q)}(${P.lin(1, -b).html()})`, `${L.scale(lcm(p, q)).html()} = ${R.scale(lcm(p, q)).html()}`, ...solveLin(L.scale(lcm(p, q)), R.scale(lcm(p, q)))], verify: eqCheck(L, R) });
+      return qNum('次の方程式を解きなさい。', F_(s), { pre: '<i>x</i> =', expr: `${fracHTML(P.lin(1, a).html(), p)} = ${fracHTML(P.lin(1, -b).html(), q)}`, idea: `両辺に ${lcm(p, q)} を掛けて分母をはらう。`, steps: [`両辺に ${lcm(p, q)} を掛ける：${cpre(lcm(p, q) / p)}(${P.lin(1, a).html()}) = ${cpre(lcm(p, q) / q)}(${P.lin(1, -b).html()})`, `${L.scale(lcm(p, q)).html()} = ${R.scale(lcm(p, q)).html()}`, ...solveLin(L.scale(lcm(p, q)), R.scale(lcm(p, q)))], verify: eqCheck(L, R) });
     }
     return null;
   },
@@ -1073,10 +1074,10 @@ gen('T1A-3-3',
     const p = pick([80, 100, 120, 150]), q = pick([50, 60, 70, 90]), n = ri(8, 15), x = ri(2, n - 2);
     const total = p * x + q * (n - x);
     const A = pick(['ポーション', '星のかけら', 'メダル']), Bn = pick(['薬草', 'あめ', 'カード']);
-    return qNum(`1個 ${p} ゴールドの${A}と、1個 ${q} ゴールドの${Bn}をあわせて ${n} 個買ったら、代金は ${total} ゴールドでした。${A}は何個買いましたか。`, F_(x),
-      { post: ' 個', idea: `${A}の個数を x として、代金の合計で方程式をつくる。`,
+    return qNum(`1個 ${p} ゴールドの${A}と、1個 ${q} ゴールドの${Bn}を合わせて ${n} 個買ったら、代金は ${total} ゴールドでした。${A}は何個買いましたか。`, F_(x),
+      { post: ' 個', idea: `${A}の個数を x として、代金の合計で方程式を作る。`,
         steps: [`${A}を x 個とすると、${Bn}は (${n} − x) 個`, `${p}x + ${q}(${n} − x) = ${total}`, `${p}x + ${q * n} − ${q}x = ${total}`, `${p - q}x = ${total - q * n}`, `x = ${x}`],
-        hint: { text: `${A}を x 個とすると、${Bn}は (${n} − x) 個。表にして、代金の合計の式をつくろう。`, html: htable(['', A, Bn, '合計'], [['個数', 'x', `${n} − x`, n], ['代金', `${p}x`, `${q}(${n} − x)`, total]]) }, verify: v => v.isInt() && v.n >= 0 && v.n <= n && p * v.n + q * (n - v.n) === total });
+        hint: { text: `${A}を x 個とすると、${Bn}は (${n} − x) 個。表にして、代金の合計の式を作ろう。`, html: htable(['', A, Bn, '合計'], [['個数', 'x', `${n} − x`, n], ['代金', `${p}x`, `${q}(${n} − x)`, total]]) }, verify: v => v.isInt() && v.n >= 0 && v.n <= n && p * v.n + q * (n - v.n) === total });
   },
   () => {   // 速さ（追いつく）
     const v1 = pick([60, 70, 80]), v2 = pick([180, 200, 240, 300]), t0 = pick([10, 12, 15, 20]);
@@ -1092,10 +1093,10 @@ gen('T1A-3-3',
     const per1 = ri(3, 5), per2 = per1 + ri(1, 2), n = ri(5, 12), over = ri(2, 9);
     const total = per1 * n + over, short = per2 * n - total;
     if (short <= 0) return null;
-    return qNum(`スライムのシールを何人かに配ります。1人に ${per1} 枚ずつ配ると ${over} 枚あまり、${per2} 枚ずつ配ると ${short} 枚たりません。人数は何人ですか。`, F_(n),
+    return qNum(`スライムのシールを何人かに配ります。1人に ${per1} 枚ずつ配ると ${over} 枚余り、${per2} 枚ずつ配ると ${short} 枚足りません。人数は何人ですか。`, F_(n),
       { post: ' 人', idea: '人数を x として、シールの枚数を2通りに表して等しくする。',
         steps: [`人数を x 人とすると、シールの枚数は ${per1}x + ${over} とも ${per2}x − ${short} とも表せる`, `${per1}x + ${over} = ${per2}x − ${short}`, `${per1}x − ${per2}x = −${short} − ${over}`, `${nstr(per1 - per2)}x = ${nstr(-short - over)}`, `x = ${n}`],
-        hint: Object.assign({ text: `シールの枚数を2通りに表そう。${per1}枚ずつ → ${per1}x + ${over}、${per2}枚ずつ → ${per2}x − ${short}` }, Bars([{ label: '全部', segs: [{ v: total, text: 'シールの枚数', color: FC.aux }] }, { label: `${per1}枚ずつ`, segs: [{ v: per1 * n, text: `${per1}×x` }, { v: over, text: `${over}`, color: FC.given }] }, { label: `${per2}枚ずつ`, segs: [{ v: per2 * n, text: `${per2}×x` }] }], { braces: [{ row: 1, from: per1 * n, to: total, text: `あまり${over}` }, { row: 2, from: total, to: per2 * n, text: `たりない${short}`, below: true, color: FC.hl }] })), verify: v => F_(per1).mul(v).add(F_(over)).eq(F_(per2).mul(v).sub(F_(short))) });
+        hint: Object.assign({ text: `シールの枚数を2通りに表そう。${per1}枚ずつ → ${per1}x + ${over}、${per2}枚ずつ → ${per2}x − ${short}` }, Bars([{ label: '全部', segs: [{ v: total, text: 'シールの枚数', color: FC.aux }] }, { label: `${per1}枚ずつ`, segs: [{ v: per1 * n, text: `${per1}×x` }, { v: over, color: FC.given }] }, { label: `${per2}枚ずつ`, segs: [{ v: per2 * n, text: `${per2}×x` }] }], { braces: [{ row: 1, from: per1 * n, to: total, text: `余り${over}` }, { row: 2, from: total, to: per2 * n, text: `足りない${short}`, below: true, color: FC.hl }] })), verify: v => F_(per1).mul(v).add(F_(over)).eq(F_(per2).mul(v).sub(F_(short))) });
   });
 
 // --- 連立方程式 ---
@@ -1108,7 +1109,7 @@ gen('T1A-3-4',
       const L1 = P.v('x', a).add(P.v('y', b)), L2 = P.v('x', c).add(P.v('y', d));
       const r1 = a * x + b * y, r2 = c * x + d * y;
       return qMulti('次の連立方程式を解きなさい。', [{ label: '<i>x</i>', answer: F_(x) }, { label: '<i>y</i>', answer: F_(y) }],
-        { expr: `<div>${L1.html()} = ${nstr(r1)}</div><div>${L2.html()} = ${nstr(r2)}</div>`, idea: 'どちらかの文字の係数をそろえて、たすかひくかして消す（加減法）。', steps: ['上の式を①、下の式を②とする', ...elim(a, b, r1, c, d, r2)], verify: simulCheck([L1, P.c(r1)], [L2, P.c(r2)]) });
+        { expr: `<div>${L1.html()} = ${nstr(r1)}</div><div>${L2.html()} = ${nstr(r2)}</div>`, idea: 'どちらかの文字の係数をそろえて、たすか引くかして消す（加減法）。', steps: ['上の式を①、下の式を②とする', ...elim(a, b, r1, c, d, r2)], verify: simulCheck([L1, P.c(r1)], [L2, P.c(r2)]) });
     }
     return null;
   },
@@ -1133,7 +1134,7 @@ gen('T1A-3-5',
       const A = pick(['ゼリー', 'クッキー', 'グミ']), Bn = pick(['ジュース', 'プリン', 'アイス']);
       return qMulti(`${A} ${a1} 個と${Bn} ${b1} 個で ${t1} 円、${A} ${a2} 個と${Bn} ${b2} 個で ${t2} 円でした。${A}1個と${Bn}1個の値段を求めなさい。`,
         [{ label: A, answer: F_(pa), post: ' 円' }, { label: Bn, answer: F_(pb), post: ' 円' }],
-        { idea: `${A}1個を x 円、${Bn}1個を y 円として、代金の式を2つつくる。`,
+        { idea: `${A}1個を x 円、${Bn}1個を y 円として、代金の式を2つ作る。`,
           steps: [`① ${sumH([P.v('x', a1), P.v('y', b1)])} = ${t1}`, `② ${sumH([P.v('x', a2), P.v('y', b2)])} = ${t2}`, ...elim(a1, b1, t1, a2, b2, t2)],
           hint: { text: `${A}1個を x 円、${Bn}1個を y 円として、2つの買い方の代金をそれぞれ式にしよう。`, html: htable(['', A, Bn, '代金'], [['1つ目', `${a1} 個`, `${b1} 個`, `${t1} 円`], ['2つ目', `${a2} 個`, `${b2} 個`, `${t2} 円`]]) }, verify: ([x, y]) => F_(a1).mul(x).add(F_(b1).mul(y)).eq(F_(t1)) && F_(a2).mul(x).add(F_(b2).mul(y)).eq(F_(t2)) });
     }
@@ -1143,9 +1144,9 @@ gen('T1A-3-5',
     for (let k = 0; k < 40; k++) {
       const v1 = pick([60, 70, 80]), v2 = pick([150, 160, 200]), t1 = ri(5, 20), t2 = ri(3, 15);
       const D = v1 * t1 + v2 * t2, T = t1 + t2;
-      return qMulti(`家から ${D} m はなれた駅まで行くのに、はじめは分速 ${v1} m で歩き、とちゅうから分速 ${v2} m で走ったら、全部で ${T} 分かかりました。歩いた時間と走った時間を求めなさい。`,
+      return qMulti(`家から ${D} m 離れた駅まで行くのに、はじめは分速 ${v1} m で歩き、途中から分速 ${v2} m で走ったら、全部で ${T} 分かかりました。歩いた時間と走った時間を求めなさい。`,
         [{ label: '歩いた時間', answer: F_(t1), post: ' 分' }, { label: '走った時間', answer: F_(t2), post: ' 分' }],
-        { idea: '時間の合計と、道のりの合計で式を2つつくる。道のり ＝ 速さ × 時間。',
+        { idea: '時間の合計と、道のりの合計で式を2つ作る。道のり ＝ 速さ × 時間。',
           steps: [`歩いた時間を x 分、走った時間を y 分とする`, `① x + y = ${T}（時間）`, `② ${v1}x + ${v2}y = ${D}（道のり）`, ...elim(1, 1, T, v1, v2, D)],
           hint: Object.assign({ text: `時間：x + y = ${T}。道のり：(分速 × 時間) の合計が ${D} m。` }, Bars([{ label: '道のり', segs: [{ v: v1 * t1, text: `分速${v1}×x` }, { v: v2 * t2, text: `分速${v2}×y`, color: FC.given }] }], { braces: [{ row: 0, from: 0, to: D, text: `${D} m`, below: true }] })), verify: ([x, y]) => x.add(y).eq(F_(T)) && F_(v1).mul(x).add(F_(v2).mul(y)).eq(F_(D)) });
     }
@@ -1156,7 +1157,7 @@ gen('T1A-3-5',
 const ineqOpts = ['&lt;', '&gt;'];
 gen('T1A-4-1',
   () => {
-    const k = nz(-6, 6), c = nz(-9, 9), op = pick(['×', '÷', '+', '−']);
+    const op = pick(['×', '÷', '+', '−']), c = nz(-9, 9); let k = nz(-6, 6); if (op === '÷' && Math.abs(k) === 1) k *= 2;   // ÷1 の分数（a/1）は出さない
     const co = v => v === 1 ? '' : v === -1 ? MINUS : nstr(v);
     let rev = false, txt;
     if (op === '×') { rev = k < 0; txt = `${co(k)}<i>a</i> □ ${co(k)}<i>b</i>`; }
@@ -1172,7 +1173,7 @@ gen('T1A-4-1',
       if (o.key in always) return always[o.key];
       return !always['T&lt;'] && !always['T&gt;'] && !always['T='];
     };
-    return qChoice(`<i>a</i> &lt; <i>b</i> のとき、□ にあてはまる記号はどれですか。`, txtOpt(right), [txtOpt(right === '&lt;' ? '&gt;' : '&lt;'), txtOpt('='), txtOpt('どちらともいえない')], { expr: txt, idea: '同じ数をたす・ひく → 向きはそのまま。負の数をかける・わる → 向きが逆になる。', steps: (() => { const v1 = op === '÷' ? F_(1, k) : F_(f(1)), v2 = op === '÷' ? F_(2, k) : F_(f(2)); return [`たとえば <i>a</i> = 1，<i>b</i> = 2 で確かめる`, `${fh(v1)} と ${fh(v2)} → ${v1.sub(v2).isNeg() ? '&lt;' : '&gt;'}`, rev ? '負の数をかけた（わった）ので、向きが逆になる' : '向きはそのまま']; })(), verifyOpt });
+    return qChoice(`<i>a</i> &lt; <i>b</i> のとき、□ にあてはまる記号はどれですか。`, txtOpt(right), [txtOpt(right === '&lt;' ? '&gt;' : '&lt;'), txtOpt('='), txtOpt('どちらともいえない')], { expr: txt, idea: '同じ数を足す・引く → 向きはそのまま。負の数を掛ける・わる → 向きが逆になる。', steps: (() => { const v1 = op === '÷' ? F_(1, k) : F_(f(1)), v2 = op === '÷' ? F_(2, k) : F_(f(2)); return [`例えば <i>a</i> = 1，<i>b</i> = 2 で確かめる`, `${fh(v1)} と ${fh(v2)} → ${v1.sub(v2).isNeg() ? '&lt;' : '&gt;'}`, rev ? '負の数を掛けた（わった）ので、向きが逆になる' : '向きはそのまま']; })(), verifyOpt });
   });
 
 function ineqText(dir, v) { return `<i>x</i> ${dir} ${fh(v)}`; }
@@ -1185,8 +1186,8 @@ gen('T1A-4-2',
     const right = txtOpt(ineqText(rd, F_(s)));
     const test = (d, v, xx) => d === '&gt;' ? xx > v : d === '&lt;' ? xx < v : d === '≧' ? xx >= v : xx <= v;
     return qChoice('次の不等式を解きなさい。', right, [txtOpt(ineqText(flip[rd], F_(s))), txtOpt(ineqText(rd, F_(-s))), txtOpt(ineqText(flip[rd], F_(-s))), txtOpt(ineqText(rd, F_(s + 1)))],
-      { expr: `${L.html()} ${dir} ${nstr(c)}`, idea: '方程式と同じように解く。ただし負の数でわるときは不等号の向きを変える。',
-        steps: [`${P.v('x', a).html()} ${dir} ${nstr(c)} ${b < 0 ? '+ ' + (-b) : MINUS + ' ' + b}　（${nstr(b)} を移項）`.replace(/ [+−] 0　.*$/, ''), `${P.v('x', a).html()} ${dir} ${nstr(c - b)}`, `<i>x</i> ${rd} ${nstr(s)}　（両辺を ${nstr(a)} でわる${a < 0 ? '。負の数なので向きが逆' : ''}）`],
+      { expr: `${L.html()} ${dir} ${nstr(c)}`, idea: '方程式と同じように解く。ただし負の数で割るときは不等号の向きを変える。',
+        steps: [`${P.v('x', a).html()} ${dir} ${nstr(c)} ${b < 0 ? '+ ' + (-b) : MINUS + ' ' + b}　（${nstr(b)} を移項）`.replace(/ [+−] 0　.*$/, ''), `${P.v('x', a).html()} ${dir} ${nstr(c - b)}`, `<i>x</i> ${rd} ${nstr(s)}　（両辺を ${nstr(a)} で割る${a < 0 ? '。負の数なので向きが逆' : ''}）`],
         verifyOpt: o => { const m = o.html.match(/(&gt;|&lt;|≧|≦) (.+)$/); const v = Number(m[2].replace(/<[^>]+>/g, '').replace(MINUS, '-')); for (let xx = -15; xx <= 15; xx++) { const orig = test(dir, c, a * xx + b); if (orig !== test(m[1], v, xx)) return false; } return true; } });
   });
 
@@ -1197,7 +1198,7 @@ gen('T1A-4-3',
     const ans = Math.floor((budget - base * q) / p);
     if (ans < 1) return null;
     return qNum(`${budget} 円以内で、${q} 円のノートを ${base} 冊と、1個 ${p} 円の変身ベルトのシールをできるだけ多く買います。シールは最大何個買えますか。`, F_(ans),
-      { post: ' 個', idea: 'シールの個数を x として「代金 ≦ 予算」の不等式をつくり、あてはまるいちばん大きい整数を答える。',
+      { post: ' 個', idea: 'シールの個数を x として「代金 ≦ 予算」の不等式を作り、あてはまるいちばん大きい整数を答える。',
         steps: [`${q} × ${base} + ${p}x ≦ ${budget}`, `${p}x ≦ ${budget - base * q}`, `x ≦ ${fh(F_(budget - base * q, p))}`, `いちばん大きい整数は ${ans}`],
         hint: Object.assign({ text: `ノート代とシール代の合計が ${budget} 円以内（≦）になればよい。` }, Bars([{ label: '代金', segs: [{ v: base * q, text: 'ノート', color: FC.given }, { v: p * ans, text: `${p}×x` }, { v: budget - base * q - p * ans, text: '', dash: true, color: FC.aux }] }], { braces: [{ row: 0, from: 0, to: budget, text: `${budget}円以内`, below: true }] })), verify: v => v.isInt() && base * q + p * v.n <= budget && base * q + p * (v.n + 1) > budget });
   });
@@ -1233,7 +1234,7 @@ gen('T1A-5-1',
       { idea: 'x を決めると y がただ1つに決まるとき「y は x の関数」。', steps: ['身長が同じでも、体重は人によっていろいろ', '→ y がただ1つに決まらないので、関数ではない'], verifyOpt: o => o.key === 'T身長 <i>x</i> cm の人の体重 <i>y</i> kg' });
     const lo = ri(-5, 0), hi = ri(2, 7);
     let cnt = 0; for (let x = lo; x <= hi; x++) cnt++;
-    return qNum(`変数 <i>x</i> の変域が ${nstr(lo)} ≦ <i>x</i> ≦ ${hi} のとき、<i>x</i> がとる整数の値は何個ありますか。`, F_(hi - lo + 1), { post: ' 個', idea: '変域の両はしの数も入る（≦ なので）。', steps: [`${Array.from({ length: hi - lo + 1 }, (_, i) => nstr(lo + i)).join('，')}`, `${hi - lo + 1} 個`], verify: v => v.eq(F_(cnt)) });
+    return qNum(`変数 <i>x</i> の変域が ${nstr(lo)} ≦ <i>x</i> ≦ ${hi} のとき、<i>x</i> がとる整数の値は何個ありますか。`, F_(hi - lo + 1), { post: ' 個', idea: '変域の両端の数も入る（≦ なので）。', steps: [`${Array.from({ length: hi - lo + 1 }, (_, i) => nstr(lo + i)).join('，')}`, `${hi - lo + 1} 個`], verify: v => v.eq(F_(cnt)) });
   });
 
 gen('T1A-5-2',
@@ -1308,10 +1309,10 @@ gen('T1A-5-6',
 gen('T1A-5-7',
   () => {   // 水そう
     const v0 = pick([10, 20, 30, 40]), r = pick([2, 3, 4, 5]), t = ri(5, 20);
-    return qNum(`水が ${v0} L 入っている水そうに、毎分 ${r} L ずつ水を入れます。水の量が ${v0 + r * t} L になるのは、入れはじめてから何分後ですか。`, F_(t),
+    return qNum(`水が ${v0} L 入っている水そうに、毎分 ${r} L ずつ水を入れます。水の量が ${v0 + r * t} L になるのは、入れ初めてから何分後ですか。`, F_(t),
       { post: ' 分後', idea: 'x 分後の水の量 y を式で表してから、y に数を代入する。',
         steps: [`y = ${r}x + ${v0}`, `${v0 + r * t} = ${r}x + ${v0}`, `${r}x = ${r * t}`, `x = ${t}`],
-        hint: { text: `1分ごとに ${r} L ずつふえる。x 分後は ${v0} + ${r} × x（L）。`, html: htable(['x（分）', 0, 1, 2, 3, '…', 'x'], [['水の量（L）', v0, v0 + r, v0 + 2 * r, v0 + 3 * r, '…', `${v0} + ${r}x`]]) }, verify: v => F_(r).mul(v).add(F_(v0)).eq(F_(v0 + r * t)) });
+        hint: { text: `1分ごとに ${r} L ずつ増える。x 分後は ${v0} + ${r} × x（L）。`, html: htable(['x（分）', 0, 1, 2, 3, '…', 'x'], [['水の量（L）', v0, v0 + r, v0 + 2 * r, v0 + 3 * r, '…', `${v0} + ${r}x`]]) }, verify: v => F_(r).mul(v).add(F_(v0)).eq(F_(v0 + r * t)) });
   },
   () => {   // ろうそく
     const h = pick([18, 20, 24, 30]), r = pick([F_(1, 2), F_(2, 3), F_(1), F_(3, 2)]);
@@ -1356,7 +1357,7 @@ gen('T1G-1-4',
     const r = ri(3, 12), arcCoef = ri(1, 2 * r - 1);   // 弧 = arcCoef π
     const ang = F_(arcCoef * 360, 2 * r);
     if (!ang.isInt()) return null;
-    return qNum(`半径 ${r} cm，弧の長さ ${arcCoef}π cm のおうぎ形の中心角を求めなさい。`, ang, { post: deg, fig: figSector(r, ang.n, { askAng: true, arc: `${arcCoef}π cm` }),
+    return qNum(`半径 ${r} cm，弧の長さ ${arcCoef}π cm のおうぎ形の中心角を求めなさい。`, ang, { post: deg, fig: figSector(r, ang.n, { askAng: true, arc: `${arcCoef === 1 ? '' : arcCoef}π cm` }),
       idea: '中心角を x° として、弧の長さの式 2πr × x/360 に当てはめる。', steps: [`2π × ${r} × ${fracHTML('x', 360)} = ${arcCoef}π`, `x = ${arcCoef} × 360 ÷ ${2 * r} = ${fh(ang)}`], verify: v => F_(2 * r).mul(v).eq(F_(arcCoef * 360)) });
   });
 
@@ -1415,7 +1416,7 @@ gen('T1G-2-1',
   });
 out('T1G-2-2', '空間での位置関係は図を見て答えるため');
 gen('T1G-2-3',
-  () => {   // 回転体の体積（図形を直線 ℓ のまわりに1回転）
+  () => {   // 回転体の体積（図形を直線 ℓ の周りに1回転）
     const tri = ri(0, 1) === 1, r = ri(2, 6), h = ri(2, 9);
     const F = Fig({ aria: '回転させる図形の図', h: 200 });
     F.P('O', 0, 0, false).P('R', r, 0, false).P('T', 0, h, false).P('L1', 0, -0.9, false).P('L2', 0, h + 0.9, false);
@@ -1423,7 +1424,7 @@ gen('T1G-2-3',
     F.seg('L1', 'L2', 'dash').text(-0.5, h + 0.7, 'ℓ', FC.aux).right('R', 'O', 'T').len('O', 'R', `${r} cm`, r).len('O', 'T', `${h} cm`, h);
     const V = tri ? F_(r * r * h, 3) : F_(r * r * h);
     return qNum(`図の${tri ? '直角三角形' : '長方形'}を、直線 ℓ を軸として1回転させてできる立体の体積を求めなさい。（π の前の数を入力）`, V, { post: 'π cm<sup>3</sup>', fig: F.done(),
-      idea: tri ? '直角三角形を、直角をはさむ辺のまわりに回すと円錐になる。' : '長方形を、1辺のまわりに回すと円柱になる。',
+      idea: tri ? '直角三角形を、直角を挟む辺の周りに回すと円錐になる。' : '長方形を、1辺の周りに回すと円柱になる。',
       steps: tri ? [`底面の半径 ${r} cm、高さ ${h} cm の円錐`, `${fracHTML(1, 3)} × π × ${r}<sup>2</sup> × ${h} = ${fh(V)}π`] : [`底面の半径 ${r} cm、高さ ${h} cm の円柱`, `π × ${r}<sup>2</sup> × ${h} = ${r * r * h}π`],
       hint: '回したときに、軸からいちばん遠い点がえがく円が底面になる。', verify: v => v.mul(F_(tri ? 3 : 1)).eq(F_(r * r * h)) });
   });
@@ -1488,7 +1489,7 @@ gen('T1G-3-1',
     const ans = (mark === 'ur' || mark === 'dl') ? a : 180 - a;
     return qNum('図で ℓ // m のとき、∠<i>x</i> の大きさを求めなさい。', F_(ans),
       { fig: figParallel(a, mark, ans), post: deg, idea: '平行線では、同位角・錯角が等しい。一直線は 180°。',
-        steps: mark === 'ur' ? [`∠x は ${a}° の同位角`, `∠x = ${a}°`] : mark === 'dl' ? [`∠x は ${a}° の同位角の対頂角（${a}° の錯角と同じ大きさ）`, `∠x = ${a}°`] : [`${a}° の同位角は ${a}°`, `∠x は、その角ととなり合っていて、合わせて一直線（180°）`, `∠x = 180° − ${a}° = ${180 - a}°`],
+        steps: mark === 'ur' ? [`∠x は ${a}° の同位角`, `∠x = ${a}°`] : mark === 'dl' ? [`∠x は ${a}° の同位角の対頂角（${a}° の錯角と同じ大きさ）`, `∠x = ${a}°`] : [`${a}° の同位角は ${a}°`, `∠x は、その角と隣り合っていて、合わせて一直線（180°）`, `∠x = 180° − ${a}° = ${180 - a}°`],
         verify: v => { // 下の交点の4つの角：同位角 a，その対頂角 a，となり 180−a（直線の角を足して 360 になるかでも確かめる）
           const angs = { ur: a, dl: a, ul: 180 - a, dr: 180 - a }; return v.eq(F_(angs[mark])) && angs.ur + angs.ul + angs.dr + angs.dl === 360; } });
   },
@@ -1497,7 +1498,7 @@ gen('T1G-3-1',
     const T = triASA(b, 180 - a - b), F = Fig({ aria: '三角形の外角の図', h: 190 });
     F.Q('A', T.A, false).Q('B', T.B, false).Q('C', T.C, false).Q('D', [1.45, 0], false).poly(['A', 'B', 'C']).seg('C', 'D');
     F.ang('B', 'A', 'C', a + deg, a).ang('C', 'B', 'A', b + deg, b).ang('A', 'C', 'D', 'x', a + b, { ans: true });
-    return qNum(`三角形の2つの内角が ${a}${deg} と ${b}${deg} のとき、残りの角の外角は何度ですか。`, F_(a + b), { post: deg, fig: F.done(), idea: '三角形の外角は、そのとなりにない2つの内角の和に等しい。',
+    return qNum(`三角形の2つの内角が ${a}${deg} と ${b}${deg} のとき、残りの角の外角は何度ですか。`, F_(a + b), { post: deg, fig: F.done(), idea: '三角形の外角は、その隣にない2つの内角の和に等しい。',
       steps: [`x = ${a}° + ${b}° = ${a + b}°`, `（確かめ：残りの内角は 180° − ${a}° − ${b}° = ${180 - a - b}°、外角は 180° − ${180 - a - b}° = ${a + b}°）`], verify: v => F_(180).sub(F_(180 - a - b)).eq(v) });
   });
 
@@ -1512,13 +1513,13 @@ gen('T1G-3-2',
     for (let i = 0; i < n; i++) F.Q('V' + i, V(i), false);
     F.poly([...Array(n)].map((_, i) => 'V' + i));
     let fig = null, hint = null;
-    if (what === '内角の和') { for (let i = 2; i < n - 1; i++) F.seg('V0', 'V' + i, 'dash'); hint = { text: `1つの頂点から対角線をひくと、三角形が ${n - 2} 個できる。`, html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } }; }
+    if (what === '内角の和') { for (let i = 2; i < n - 1; i++) F.seg('V0', 'V' + i, 'dash'); hint = { text: `1つの頂点から対角線を引くと、三角形が ${n - 2} 個できる。`, html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } }; }
     else { F.claim({ k: 'circ', c: 'Oc', p: [...Array(n)].map((_, i) => 'V' + i) }); F.P('Oc', 0, 0, false);
       if (what === '1つの内角') F.ang('V1', 'V0', 'V' + (n - 1), 'x', ans, { ans: true });
       else { F.Q('E', add2(V(0), mul2(add2(V(0), mul2(V(1), -1)), 0.7)), false).seg('V0', 'E', 'dash').ang('E', 'V0', 'V' + (n - 1), 'x', ans, { ans: true }); }
       fig = F.done(); }
     return qNum(`${what === '内角の和' ? '' : '正'}${nm}角形の${what}を求めなさい。`, F_(ans), { post: deg, fig, hint, idea: 'n角形の内角の和 ＝ 180° × (n − 2)。外角の和はいつも 360°。',
-      steps: what === '内角の和' ? [`三角形 ${n - 2} 個分`, `180° × (${n} − 2) = ${180 * (n - 2)}°`] : what === '1つの内角' ? [`内角の和：180° × (${n} − 2) = ${180 * (n - 2)}°`, `正${nm}角形なので ${n} でわる：${180 * (n - 2)}° ÷ ${n} = ${ans}°`] : [`外角の和は 360°`, `正${nm}角形なので ${n} でわる：360° ÷ ${n} = ${ans}°`],
+      steps: what === '内角の和' ? [`三角形 ${n - 2} 個分`, `180° × (${n} − 2) = ${180 * (n - 2)}°`] : what === '1つの内角' ? [`内角の和：180° × (${n} − 2) = ${180 * (n - 2)}°`, `正${nm}角形なので ${n} で割る：${180 * (n - 2)}° ÷ ${n} = ${ans}°`] : [`外角の和は 360°`, `正${nm}角形なので ${n} で割る：360° ÷ ${n} = ${ans}°`],
       verify: v => { const sumIn = 360 * n / 2 - 360; /* 三角形に分けた別の数え方：中の1点から n 個の三角形 − 中心の360° */ return what === '内角の和' ? v.eq(F_(sumIn)) : what === '1つの内角' ? v.eq(F_(sumIn, n)) : v.add(F_(sumIn, n)).eq(F_(180)); } });
   },
   () => {   // 内角の和から何角形か
@@ -1554,11 +1555,11 @@ gen('T1G-3-3',
     const given = ['AB = DE，BC = EF，CA = FD', 'AB = DE，BC = EF，∠B = ∠E', 'BC = EF，∠B = ∠E，∠C = ∠F'][t];
     const fig = figTwoTri([{ sides: [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2], ['CA', 3], ['FD', 3]] }, { sides: [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2]], angs: [['B', 0], ['E', 0]] }, { sides: [['BC', 2], ['EF', 2]], angs: [['B', 0], ['E', 0], ['C', 1], ['F', 1]] }][t]);
     return qChoice(`△ABC と △DEF で、${given} のとき、2つの三角形は合同です。使った合同条件はどれですか。`, txtOpt(CONG[t]),
-      [...CONG.filter((_, i) => i !== t), '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の合同条件は3つ：3組の辺／2組の辺とその間の角／1組の辺とその両端の角。', steps: [`わかっていること：${given}`, ['3組の辺がすべて等しい。', '2組の辺と、その2辺にはさまれた角（∠B と ∠E）が等しい。', '1組の辺（BC と EF）と、その両端の角が等しい。'][t], `→ ${CONG[t]}`], verifyOpt: o => o.key === 'T' + CONG[t] });
+      [...CONG.filter((_, i) => i !== t), '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の合同条件は3つ：3組の辺／2組の辺とその間の角／1組の辺とその両端の角。', steps: [`分かっていること：${given}`, ['3組の辺がすべて等しい。', '2組の辺と、その2辺に挟まれた角（∠B と ∠E）が等しい。', '1組の辺（BC と EF）と、その両端の角が等しい。'][t], `→ ${CONG[t]}`], verifyOpt: o => o.key === 'T' + CONG[t] });
   },
   () => {   // 合同とはいえないもの
     return qChoice('次のうち、△ABC ≡ △DEF といえないものはどれですか。', txtOpt('∠A = ∠D，∠B = ∠E，∠C = ∠F'),
-      ['AB = DE，BC = EF，CA = FD', 'AB = DE，∠A = ∠D，∠B = ∠E', 'AB = DE，AC = DF，∠A = ∠D'].map(txtOpt), { idea: '合同条件には、少なくとも1組の辺が等しいことが必要。', steps: ['3つの角が等しいだけでは、形は同じでも大きさがちがう（相似）かもしれない。'], verifyOpt: o => o.key === 'T∠A = ∠D，∠B = ∠E，∠C = ∠F' });
+      ['AB = DE，BC = EF，CA = FD', 'AB = DE，∠A = ∠D，∠B = ∠E', 'AB = DE，AC = DF，∠A = ∠D'].map(txtOpt), { idea: '合同条件には、少なくとも1組の辺が等しいことが必要。', steps: ['3つの角が等しいだけでは、形は同じでも大きさが違う（相似）かもしれない。'], verifyOpt: o => o.key === 'T∠A = ∠D，∠B = ∠E，∠C = ∠F' });
   });
 out('T1G-3-4', '証明を書く単元のため（あとでAI採点で）');
 
@@ -1574,7 +1575,7 @@ gen('T1G-4-1',
   () => {
     const t = ri(1, 2);
     if (t === 1) { const top = 2 * ri(10, 70), b = (180 - top) / 2; return qNum(`頂角が ${top}${deg} の二等辺三角形の底角を求めなさい。`, F_(b), { post: deg, fig: figIso(b, false), idea: '二等辺三角形の2つの底角は等しい。三角形の内角の和は 180°。',
-      steps: [`2つの底角の和：180° − ${top}° = ${180 - top}°`, `底角は等しいので 2 でわる：${180 - top}° ÷ 2 = ${b}°`], verify: v => v.mul(F_(2)).add(F_(top)).eq(F_(180)) }); }
+      steps: [`2つの底角の和：180° − ${top}° = ${180 - top}°`, `底角は等しいので 2 で割る：${180 - top}° ÷ 2 = ${b}°`], verify: v => v.mul(F_(2)).add(F_(top)).eq(F_(180)) }); }
     const base = ri(20, 80); return qNum(`底角が ${base}${deg} の二等辺三角形の頂角を求めなさい。`, F_(180 - 2 * base), { post: deg, fig: figIso(base, true), idea: '二等辺三角形の2つの底角は等しい。三角形の内角の和は 180°。',
       steps: [`底角は2つとも ${base}°`, `頂角 = 180° − ${base}° × 2 = ${180 - 2 * base}°`], verify: v => v.add(F_(2 * base)).eq(F_(180)) });
   },
@@ -1584,8 +1585,8 @@ gen('T1G-4-1',
     F.P('B', -1, 0).P('C', 1, 0).P('A', 0, Math.tan(d2r(base))).P('D', 1.7, 0, false).poly(['A', 'B', 'C']).seg('C', 'D').ticks('A', 'B').ticks('A', 'C');
     F.ang('B', 'A', 'C', top + '°', top).ang('A', 'C', 'D', 'x', 180 - base, { ans: true });
     F.claim({ k: 'len2', p: [['A', 'B'], ['A', 'C']] });
-    return qNum(`AB = AC の二等辺三角形 ABC で、頂角 ∠A = ${top}${deg} です。辺 BC を C の側にのばしたときにできる外角 ∠<i>x</i> を求めなさい。`, F_(180 - base), { post: deg, fig: F.done(),
-      idea: '底角は等しい。外角 ＝ となりの内角を 180° からひいた角（となりにない2つの内角の和）。',
+    return qNum(`AB = AC の二等辺三角形 ABC で、頂角 ∠A = ${top}${deg} です。辺 BC を C の側に延ばしたときにできる外角 ∠<i>x</i> を求めなさい。`, F_(180 - base), { post: deg, fig: F.done(),
+      idea: '底角は等しい。外角 ＝ 隣の内角を 180° から引いた角（隣にない2つの内角の和）。',
       steps: [`底角：(180° − ${top}°) ÷ 2 = ${base}°`, `x = 180° − ${base}° = ${180 - base}°`, `（確かめ：${top}° + ${base}° = ${180 - base}°）`], verify: v => v.add(F_(base)).eq(F_(180)) });
   });
 const RCONG = ['斜辺と1つの鋭角がそれぞれ等しい', '斜辺と他の1辺がそれぞれ等しい'];
@@ -1595,7 +1596,7 @@ gen('T1G-4-2',
     const given = t === 0 ? '∠C = ∠F = 90°，AB = DE，∠A = ∠D' : '∠C = ∠F = 90°，AB = DE，BC = EF';
     const fig = figTwoTri({ right: true, sides: t === 0 ? [['AB', 1], ['DE', 1]] : [['AB', 1], ['DE', 1], ['BC', 2], ['EF', 2]], angs: t === 0 ? [['A', 0], ['D', 0]] : [] });
     return qChoice(`△ABC と △DEF で、${given} のとき、使える直角三角形の合同条件はどれですか。`, txtOpt(RCONG[t]),
-      [RCONG[1 - t], '2組の辺とその間の角がそれぞれ等しい', '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '直角三角形の合同条件：斜辺と1つの鋭角／斜辺と他の1辺。', steps: ['直角三角形では、斜辺（直角の向かいの辺）が等しいかをまず見る。', `わかっていること：${given}`, t === 0 ? '斜辺 AB = DE と、鋭角 ∠A = ∠D' : '斜辺 AB = DE と、他の1辺 BC = EF', `→ ${RCONG[t]}`], verifyOpt: o => o.key === 'T' + RCONG[t] });
+      [RCONG[1 - t], '2組の辺とその間の角がそれぞれ等しい', '3つの角がそれぞれ等しい'].map(txtOpt), { fig, idea: '直角三角形の合同条件：斜辺と1つの鋭角／斜辺と他の1辺。', steps: ['直角三角形では、斜辺（直角の向かいの辺）が等しいかをまず見る。', `分かっていること：${given}`, t === 0 ? '斜辺 AB = DE と、鋭角 ∠A = ∠D' : '斜辺 AB = DE と、他の1辺 BC = EF', `→ ${RCONG[t]}`], verifyOpt: o => o.key === 'T' + RCONG[t] });
   });
 gen('T1G-4-3',
   () => {
@@ -1606,8 +1607,8 @@ gen('T1G-4-3',
     Fg.ang('D', 'A', 'B', A + deg, A);
     if (what === '∠B') Fg.ang('A', 'B', 'C', 'x', ans, { ans: true }); else Fg.ang('B', 'C', 'D', 'x', ans, { ans: true });
     Fg.claim({ k: 'par', p: [['A', 'D'], ['B', 'C']] }).claim({ k: 'par', p: [['A', 'B'], ['D', 'C']] });
-    return qNum(`平行四辺形 ABCD で ∠A = ${A}${deg} のとき、${what} を求めなさい。`, F_(ans), { post: deg, fig: Fg.done(), idea: '平行四辺形の対角は等しく、となり合う角の和は 180°（AD // BC の同側内角）。',
-      steps: what === '∠B' ? [`∠A と ∠B はとなり合う角`, `∠B = 180° − ${A}° = ${180 - A}°`] : [`∠A と ∠C は向かい合う角（対角）`, `∠C = ∠A = ${A}°`], verify: v => { const ang = { A, B: 180 - A, C: A, D: 180 - A }; return ang.A + ang.B + ang.C + ang.D === 360 && v.eq(F_(ang[what[1]])); } });
+    return qNum(`平行四辺形 ABCD で ∠A = ${A}${deg} のとき、${what} を求めなさい。`, F_(ans), { post: deg, fig: Fg.done(), idea: '平行四辺形の対角は等しく、隣り合う角の和は 180°（AD // BC の同側内角）。',
+      steps: what === '∠B' ? [`∠A と ∠B は隣り合う角`, `∠B = 180° − ${A}° = ${180 - A}°`] : [`∠A と ∠C は向かい合う角（対角）`, `∠C = ∠A = ${A}°`], verify: v => { const ang = { A, B: 180 - A, C: A, D: 180 - A }; return ang.A + ang.B + ang.C + ang.D === 360 && v.eq(F_(ang[what[1]])); } });
   },
   () => qChoice('四角形 ABCD が平行四辺形になるとは限らないものはどれですか。', txtOpt('AB // DC，AD = BC'),
     ['AB // DC，AB = DC', '2本の対角線がそれぞれの中点で交わる', 'AB = DC，AD = BC'].map(txtOpt), { idea: '平行四辺形になる条件：2組の対辺が平行／2組の対辺が等しい／2組の対角が等しい／対角線がそれぞれの中点で交わる／1組の対辺が平行で等しい。', steps: ['1組の辺が平行で、別の1組が等しいだけでは、台形（等脚台形）のこともある。'], verifyOpt: o => o.key === 'TAB // DC，AD = BC' }));
@@ -1653,8 +1654,8 @@ function hintTriIneq() {
   const y = -1.75, L = [0, y], R = [2.2, y];
   F.Q('L', L, false).Q('R', R, false).Q('U', add2(L, pol(0.8, 40)), false).Q('V', add2(R, pol(0.9, 135)), false).seg('L', 'R').seg('L', 'U').seg('R', 'V');
   F.len('L', 'U', 'a', undefined, { away: 'R' }).len('R', 'V', 'b', undefined, { away: 'L' }).len('L', 'R', 'c', undefined, { away: 'U' });
-  F.text(3.3, 0.55, 'a ＋ b ＞ c', FC.given, 12).text(3.3, 0.2, '→ できる', FC.text, 12).text(3.3, y + 0.55, 'a ＋ b ≦ c', FC.given, 12).text(3.3, y + 0.2, '→ とどかない', FC.text, 12);
-  return { text: 'いちばん長い辺 c と、残り2辺の和 a ＋ b をくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
+  F.text(3.3, 0.55, 'a ＋ b ＞ c', FC.given, 12).text(3.3, 0.2, '→ できる', FC.text, 12).text(3.3, y + 0.55, 'a ＋ b ≦ c', FC.given, 12).text(3.3, y + 0.2, '→ 届かない', FC.text, 12);
+  return { text: 'いちばん長い辺 c と、残り2辺の和 a ＋ b を比べよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
 gen('T1G-4-5',
   () => {   // 3辺で三角形ができるか
@@ -1665,8 +1666,8 @@ gen('T1G-4-5',
       const key = s => [...s].sort((p, q) => p - q).join(',');
       if (new Set([ok, ...ngs].map(key)).size < 4) continue;
       const tri = s => { const [a, b, c] = [...s].sort((p, q) => p - q); return a + b > c; };
-      return qChoice('3つの線分の長さが次のとき、三角形をつくることができるのはどれですか。', txtOpt(shuffle(ok).join(' cm，') + ' cm'), ngs.map(s => txtOpt(shuffle(s).join(' cm，') + ' cm')),
-        { hint: hintTriIneq(), idea: '3つの線分で三角形ができるのは、いちばん長い辺 ＜ 残り2辺の和 のとき。', steps: ['それぞれ、いちばん長い辺と残り2辺の和をくらべる。', (([p0, p1, p2]) => `${p0} + ${p1} = ${p0 + p1} ＞ ${p2} なので、${p0} cm，${p1} cm，${p2} cm は三角形ができる。`)([...ok].sort((p, q) => p - q))], verifyOpt: o => tri(o.html.replace(/ cm/g, '').split('，').map(Number)) });
+      return qChoice('3つの線分の長さが次のとき、三角形を作ることができるのはどれですか。', txtOpt(shuffle(ok).join(' cm，') + ' cm'), ngs.map(s => txtOpt(shuffle(s).join(' cm，') + ' cm')),
+        { hint: hintTriIneq(), idea: '3つの線分で三角形ができるのは、いちばん長い辺 ＜ 残り2辺の和 のとき。', steps: ['それぞれ、いちばん長い辺と残り2辺の和を比べる。', (([p0, p1, p2]) => `${p0} + ${p1} = ${p0 + p1} ＞ ${p2} なので、${p0} cm，${p1} cm，${p2} cm は三角形ができる。`)([...ok].sort((p, q) => p - q))], verifyOpt: o => tri(o.html.replace(/ cm/g, '').split('，').map(Number)) });
     }
     return null;
   });
@@ -1692,12 +1693,12 @@ gen('T2A-1-2',
     const a = nz(-9, 9), b = nz(-9, 9), right = P.lin(1, a).mul(P.lin(1, b));
     const fac = (p, q) => ({ html: `(${P.lin(1, p).html()})(${P.lin(1, q).html()})`, key: 'F' + [p, q].sort((m, n) => m - n).join(','), poly: P.lin(1, p).mul(P.lin(1, q)) });
     return qChoice('次の式を因数分解しなさい。', fac(a, b), [fac(-a, -b), fac(a, -b), fac(-a, b), fac(a + b, 1), fac(a * b, 1)],
-      { expr: right.html(), idea: 'x² + px + q は、たして p、かけて q になる2つの数を探す。', steps: [`たして ${nstr(a + b)}、かけて ${nstr(a * b)} になる2つの数は ${nstr(a)} と ${nstr(b)}`, `${right.html()} = ${fac(a, b).html}`], verifyOpt: o => o.poly.eq(right) });
+      { expr: right.html(), idea: 'x² + px + q は、足して p、掛けて q になる2つの数を探す。', steps: [`足して ${nstr(a + b)}、掛けて ${nstr(a * b)} になる2つの数は ${nstr(a)} と ${nstr(b)}`, `${right.html()} = ${fac(a, b).html}`], verifyOpt: o => o.poly.eq(right) });
   },
   () => {   // 共通因数・平方の差
     const t = ri(1, 2);
     if (t === 1) { const k = ri(2, 6), a = nz(-6, 6); const right = P.v('x', k).mul(P.lin(1, a)); const f = (kk, p) => ({ html: `${kk}<i>x</i>(${P.lin(1, p).html()})`, key: 'F' + kk + ',' + p, poly: P.v('x', kk).mul(P.lin(1, p)) });
-      return qChoice('次の式を因数分解しなさい。', f(k, a), [f(k, -a), f(1, a * k), f(k * 2, a), f(k, a * k)], { expr: right.html(), idea: '各項に共通な因数を、かっこの外にくくり出す。', steps: [`どの項にも ${k}<i>x</i> がある`, `${k}<i>x</i> × <i>x</i> + ${k}<i>x</i> × ${pn(a)}`, `= ${f(k, a).html}`], verifyOpt: o => o.poly.eq(right) }); }
+      return qChoice('次の式を因数分解しなさい。', f(k, a), [f(k, -a), f(1, a * k), f(k * 2, a), f(k, a * k)], { expr: right.html(), idea: '各項に共通な因数を、括弧の外にくくり出す。', steps: [`どの項にも ${k}<i>x</i> がある`, `${k}<i>x</i> × <i>x</i> + ${k}<i>x</i> × ${pn(a)}`, `= ${f(k, a).html}`], verifyOpt: o => o.poly.eq(right) }); }
     let a = ri(1, 4), b = ri(1, 9); if (gcd(a, b) !== 1) { a = 1; } const right = P.v('x', a * a, 2).sub(P.c(b * b));
     const f = (p, q, s) => ({ html: `(${P.lin(p, q).html()})(${P.lin(p, s).html()})`, key: 'F' + [p, q, s].join(','), poly: P.lin(p, q).mul(P.lin(p, s)) });
     return qChoice('次の式を因数分解しなさい。', f(a, b, -b), [f(a, -b, -b), f(a, b, b), f(a * a, b, -b), f(a, b * b, -1)], { expr: right.html(), idea: 'a² − b² ＝ (a + b)(a − b)', steps: [`${a === 1 ? '<i>x</i>' : `(${a}<i>x</i>)`}<sup>2</sup> − ${b}<sup>2</sup>`, `= ${f(a, b, -b).html}`], verifyOpt: o => o.poly.eq(right) });
@@ -1706,10 +1707,10 @@ gen('T2A-1-2',
 gen('T2A-1-3',
   () => {   // 工夫して計算
     const t = ri(1, 3), n = pick([10, 20, 30, 50, 100]), d = ri(1, 3);
-    if (t === 1) return qNum('くふうして計算しなさい。', F_((n + d) * (n - d)), { expr: `${n + d} × ${n - d}`, idea: '(a + b)(a − b) ＝ a² − b² を使うと、暗算しやすい。', steps: [`${n + d} × ${n - d} = (${n} + ${d})(${n} − ${d})`, `= ${n}<sup>2</sup> − ${d}<sup>2</sup>`, `= ${n * n} − ${d * d} = ${n * n - d * d}`], verify: v => v.eq(F_(n * n - d * d)) });
-    if (t === 2) return qNum('くふうして計算しなさい。', F_((n - d) * (n - d)), { expr: `${n - d}<sup>2</sup>`, idea: '(a − b)² ＝ a² − 2ab + b² を使うと、暗算しやすい。', steps: [`${n - d}<sup>2</sup> = (${n} − ${d})<sup>2</sup>`, `= ${n}<sup>2</sup> − 2 × ${n} × ${d} + ${d}<sup>2</sup>`, `= ${n * n} − ${2 * n * d} + ${d * d} = ${(n - d) ** 2}`], verify: v => v.eq(F_(n * n - 2 * n * d + d * d)) });
+    if (t === 1) return qNum('工夫して計算しなさい。', F_((n + d) * (n - d)), { expr: `${n + d} × ${n - d}`, idea: '(a + b)(a − b) ＝ a² − b² を使うと、暗算しやすい。', steps: [`${n + d} × ${n - d} = (${n} + ${d})(${n} − ${d})`, `= ${n}<sup>2</sup> − ${d}<sup>2</sup>`, `= ${n * n} − ${d * d} = ${n * n - d * d}`], verify: v => v.eq(F_(n * n - d * d)) });
+    if (t === 2) return qNum('工夫して計算しなさい。', F_((n - d) * (n - d)), { expr: `${n - d}<sup>2</sup>`, idea: '(a − b)² ＝ a² − 2ab + b² を使うと、暗算しやすい。', steps: [`${n - d}<sup>2</sup> = (${n} − ${d})<sup>2</sup>`, `= ${n}<sup>2</sup> − 2 × ${n} × ${d} + ${d}<sup>2</sup>`, `= ${n * n} − ${2 * n * d} + ${d * d} = ${(n - d) ** 2}`], verify: v => v.eq(F_(n * n - 2 * n * d + d * d)) });
     const a = ri(51, 99), b = ri(1, 49);
-    return qNum('くふうして計算しなさい。', F_(a * a - b * b), { expr: `${a}<sup>2</sup> − ${b}<sup>2</sup>`, idea: 'a² − b² ＝ (a + b)(a − b) を使うと、計算が楽になる。', steps: [`(${a} + ${b})(${a} − ${b})`, `= ${a + b} × ${a - b}`, `= ${(a + b) * (a - b)}`], verify: v => v.eq(F_((a + b) * (a - b))) });
+    return qNum('工夫して計算しなさい。', F_(a * a - b * b), { expr: `${a}<sup>2</sup> − ${b}<sup>2</sup>`, idea: 'a² − b² ＝ (a + b)(a − b) を使うと、計算が楽になる。', steps: [`(${a} + ${b})(${a} − ${b})`, `= ${a + b} × ${a - b}`, `= ${(a + b) * (a - b)}`], verify: v => v.eq(F_((a + b) * (a - b))) });
   });
 
 // ---- 根号（a√b の形） ----
@@ -1729,7 +1730,7 @@ gen('T2A-2-1',
   () => {   // 大小
     const a = ri(2, 9), b = a * a + pick([-2, -1, 1, 2]);
     const big = Math.sqrt(b) > a ? `√${b}` : String(a);
-    return qChoice(`${a} と √${b} では、どちらが大きいですか。`, txtOpt(big), [txtOpt(big === String(a) ? `√${b}` : String(a)), txtOpt('同じ'), txtOpt('くらべられない')], { idea: 'ふつうの数も √ の形に直して、ルートの中どうしをくらべる。', steps: [`${a} = √${a * a}`, `${a * a} と ${b} では ${Math.max(a * a, b)} のほうが大きい`, `だから ${big} のほうが大きい`], verifyOpt: o => o.key === 'T' + (b > a * a ? `√${b}` : String(a)) });
+    return qChoice(`${a} と √${b} では、どちらが大きいですか。`, txtOpt(big), [txtOpt(big === String(a) ? `√${b}` : String(a)), txtOpt('同じ'), txtOpt('比べられない')], { idea: 'ふつうの数も √ の形に直して、ルートの中どうしを比べる。', steps: [`${a} = √${a * a}`, `${a * a} と ${b} では ${Math.max(a * a, b)} のほうが大きい`, `だから ${big} のほうが大きい`], verifyOpt: o => o.key === 'T' + (b > a * a ? `√${b}` : String(a)) });
   });
 
 gen('T2A-2-2',
@@ -1754,7 +1755,7 @@ gen('T2A-2-2',
   },
   () => {   // 分母の有理化 k/√b
     const b = pick([2, 3, 5, 6, 7]), m = ri(1, 4), k = b * m;
-    return qNum(`次の数の分母を有理化し、□√${b} の形で答えなさい。（□ の数を入力）`, F_(m), { expr: fracHTML(k, '√' + b), post: `√${b}`, idea: '分母と分子に同じ √ をかけて、分母を √ のない数にする。', steps: [`${fracHTML(k + ' × √' + b, '√' + b + ' × √' + b)}`, `= ${fracHTML(k + '√' + b, b)}`, `= ${rad(m, b)}`], verify: v => Math.abs(v.toNumber() * Math.sqrt(b) - k / Math.sqrt(b)) < 1e-9 });
+    return qNum(`次の数の分母を有理化し、□√${b} の形で答えなさい。（□ の数を入力）`, F_(m), { expr: fracHTML(k, '√' + b), post: `√${b}`, idea: '分母と分子に同じ √ を掛けて、分母を √ のない数にする。', steps: [`${fracHTML(k + ' × √' + b, '√' + b + ' × √' + b)}`, `= ${fracHTML(k + '√' + b, b)}`, `= ${rad(m, b)}`], verify: v => Math.abs(v.toNumber() * Math.sqrt(b) - k / Math.sqrt(b)) < 1e-9 });
   });
 
 gen('T2A-2-3',
@@ -1768,9 +1769,9 @@ gen('T2A-2-4',
   () => {   // 有効数字
     const digits = ri(100, 999), exp = ri(3, 5), n = digits * Math.pow(10, exp - 2);
     const s = String(digits);
-    return qChoice(`ある長さの測定値 ${n.toLocaleString('ja-JP').replace(/,/g, '')} m の有効数字が 3 けたのとき、正しい表し方はどれですか。`,
+    return qChoice(`ある長さの測定値 ${n.toLocaleString('ja-JP').replace(/,/g, '')} m の有効数字が 3 桁のとき、正しい表し方はどれですか。`,
       txtOpt(`${s[0]}.${s.slice(1)} × 10<sup>${exp}</sup> m`), [`${s[0]}.${s.slice(1)} × 10<sup>${exp - 1}</sup> m`, `${s} × 10<sup>${exp}</sup> m`, `${s[0]}${s[1]}.${s[2]} × 10<sup>${exp}</sup> m`].map(txtOpt),
-      { idea: '有効数字の数字を並べ、（整数部分が1けたの数）×（10 の累乗）の形で表す。', steps: [`有効数字 3 けた：${s[0]}，${s[1]}，${s[2]}`, `${n} = ${s[0]}.${s.slice(1)} × 10<sup>${exp}</sup>`], verifyOpt: o => { const m = o.html.match(/^([\d.]+) × 10<sup>(\d+)<\/sup>/); return Math.abs(Number(m[1]) * Math.pow(10, Number(m[2])) - n) < 1e-6 && Number(m[1]) >= 1 && Number(m[1]) < 10; } });
+      { idea: '有効数字の数字を並べ、（整数部分が1桁の数）×（10 の累乗）の形で表す。', steps: [`有効数字 3 桁：${s[0]}，${s[1]}，${s[2]}`, `${n} = ${s[0]}.${s.slice(1)} × 10<sup>${exp}</sup>`], verifyOpt: o => { const m = o.html.match(/^([\d.]+) × 10<sup>(\d+)<\/sup>/); return Math.abs(Number(m[1]) * Math.pow(10, Number(m[2])) - n) < 1e-6 && Number(m[1]) >= 1 && Number(m[1]) < 10; } });
   });
 
 gen('T2A-3-1',
@@ -1808,24 +1809,24 @@ gen('T2A-3-2',
   () => {   // 連続する整数
     const n = ri(3, 15);
     return qNum(`連続する2つの正の整数があります。それぞれを2乗した数の和が ${n * n + (n + 1) * (n + 1)} のとき、小さいほうの数を求めなさい。`, F_(n),
-      { idea: '小さいほうを x として、大きいほうは x + 1。式をつくって解き、問題に合う解をえらぶ。',
+      { idea: '小さいほうを x として、大きいほうは x + 1。式を作って解き、問題に合う解を選ぶ。',
         steps: [`<i>x</i><sup>2</sup> + (<i>x</i> + 1)<sup>2</sup> = ${n * n + (n + 1) ** 2}`, `2<i>x</i><sup>2</sup> + 2<i>x</i> + 1 = ${n * n + (n + 1) ** 2}`, `<i>x</i><sup>2</sup> + <i>x</i> − ${n * (n + 1)} = 0`, `(<i>x</i> − ${n})(<i>x</i> + ${n + 1}) = 0`, `<i>x</i> = ${n}，${MINUS}${n + 1}。正の整数なので ${n}`], verify: v => v.isInt() && v.n > 0 && v.n * v.n + (v.n + 1) ** 2 === n * n + (n + 1) * (n + 1) });
   },
   () => {   // 長方形の土地と道
     const w = ri(8, 20), h = ri(6, 16), x = ri(1, Math.min(w, h) - 3);
     const area = (w - x) * (h - x);
-    return qNum(`縦 ${h} m，横 ${w} m の長方形の花だんに、同じはばの道を縦と横に1本ずつ通します。道をのぞいた花だんの面積が ${area} m<sup>2</sup> のとき、道のはばは何 m ですか。`, F_(x),
+    return qNum(`縦 ${h} m，横 ${w} m の長方形の花だんに、同じ幅の道を縦と横に1本ずつ通します。道を除いた花だんの面積が ${area} m<sup>2</sup> のとき、道の幅は何 m ですか。`, F_(x),
       { post: ' m', idea: '道を端に寄せても、残りの花だんの面積は変わらない。残りは縦 (h − x)、横 (w − x) の長方形。', hint: (() => { const F = Fig({ aria: '道を端に寄せた図', h: 170 }); F.P('A', 0, 0, false).P('B', w, 0, false).P('C', w, h, false).P('D', 0, h, false).P('E', w - x, 0, false).P('G', w - x, h - x, false).P('H', 0, h - x, false).P('I', w - x, h, false).P('J', w, h - x, false);
           F.fillPoly(['A', 'E', 'G', 'H']).poly(['A', 'B', 'C', 'D']).seg('E', 'I', 'thin').seg('H', 'J', 'thin').len('D', 'C', `${w} m`, w).len('B', 'C', `${h} m`, h).text(w - x / 2, -0.9, 'x', FC.ask).text(-0.9, h - x / 2, 'x', FC.ask);
           return { text: '道を右と上の端に寄せると、残りの花だんは1つの長方形になる。', html: F.svg(), data: null }; })(),
-        steps: [`(${w} − <i>x</i>)(${h} − <i>x</i>) = ${area}`, `<i>x</i><sup>2</sup> − ${w + h}<i>x</i> + ${w * h - area} = 0`, `(<i>x</i> − ${x})(<i>x</i> − ${w + h - x}) = 0`, `<i>x</i> = ${x}，${w + h - x}。道のはばは ${Math.min(w, h)} m より小さいので ${x}`], verify: v => v.isInt() && v.n > 0 && v.n < Math.min(w, h) && (w - v.n) * (h - v.n) === area });
+        steps: [`(${w} − <i>x</i>)(${h} − <i>x</i>) = ${area}`, `<i>x</i><sup>2</sup> − ${w + h}<i>x</i> + ${w * h - area} = 0`, `(<i>x</i> − ${x})(<i>x</i> − ${w + h - x}) = 0`, `<i>x</i> = ${x}，${w + h - x}。道の幅は ${Math.min(w, h)} m より小さいので ${x}`], verify: v => v.isInt() && v.n > 0 && v.n < Math.min(w, h) && (w - v.n) * (h - v.n) === area });
   });
 
 gen('T2A-4-1',
   () => {
     const a = nz(-4, 4), x1 = nz(-4, 4), x2 = ri0(-5, 5, [0, x1]);
     return qNum(`<i>y</i> は <i>x</i> の2乗に比例し、<i>x</i> = ${nstr(x1)} のとき <i>y</i> = ${nstr(a * x1 * x1)} です。<i>x</i> = ${nstr(x2)} のときの <i>y</i> の値を求めなさい。`, F_(a * x2 * x2),
-      { pre: '<i>y</i> =', idea: 'y ＝ ax² とおき、わかっている x と y を代入して a を求める。',
+      { pre: '<i>y</i> =', idea: 'y ＝ ax² とおき、分かっている x と y を代入して a を求める。',
         steps: [`${nstr(a * x1 * x1)} = <i>a</i> × ${pn(x1)}<sup>2</sup> より <i>a</i> = ${nstr(a)}`, `<i>y</i> = ${P.v('x', a, 2).html()} に <i>x</i> = ${nstr(x2)} を代入`, `<i>y</i> = ${nstr(a)} × ${pn(x2)}<sup>2</sup> = ${nstr(a * x2 * x2)}`], verify: v => v.mul(F_(x1 * x1)).eq(F_(a * x1 * x1 * x2 * x2)) });
   });
 gen('T2A-4-2',
@@ -1850,7 +1851,7 @@ gen('T2A-4-3',
     const vals = []; for (let x = p; x <= q; x++) vals.push(a * x * x);   // 整数点＋頂点0で十分（x² は区間の端か 0 で最大・最小）
     const ans = what === '最大値' ? Math.max(...vals) : Math.min(...vals);
     return qNum(`関数 <i>y</i> = ${P.v('x', a, 2).html()} で、<i>x</i> の変域が ${nstr(p)} ≦ <i>x</i> ≦ ${q} のとき、<i>y</i> の${what}を求めなさい。`, F_(ans),
-      { idea: 'グラフをかいて考える。x の変域が 0 をふくむときは、y ＝ 0 が最小（a ＜ 0 なら最大）になる。',
+      { idea: 'グラフをかいて考える。x の変域が 0 を含むときは、y ＝ 0 が最小（a ＜ 0 なら最大）になる。',
         steps: [`<i>x</i> = ${nstr(p)} のとき <i>y</i> = ${nstr(a * p * p)}、<i>x</i> = ${q} のとき <i>y</i> = ${nstr(a * q * q)}`, `<i>x</i> = 0 も変域に入るので、<i>x</i> = 0 のとき <i>y</i> = 0 も考える`, `${what}は ${nstr(ans)}`], verify: v => { // 別の確かめ方：①その値になる x が変域の中にある ②変域の中の細かい点すべてで、その値をこえない（下回らない）
         const r = v.toNumber() / a; if (r < 0) return false; const xs = [Math.sqrt(r), -Math.sqrt(r)]; if (!xs.some(x => x >= p - 1e-12 && x <= q + 1e-12)) return false;
         for (let i = 0; i <= 2000; i++) { const x = p + (q - p) * i / 2000, y = a * x * x; if (what === '最大値' ? y > v.toNumber() + 1e-9 : y < v.toNumber() - 1e-9) return false; } return true; } });
@@ -1889,7 +1890,7 @@ gen('T2A-5-2',
     if (what === '平均値') { ans = F_(data.reduce((p, q) => p + q, 0), n); if (!(ans.d === 1 || ans.d === 2 || ans.d === 4 || ans.d === 5)) return null; }
     else ans = n % 2 ? F_(s[(n - 1) / 2]) : F_(s[n / 2 - 1] + s[n / 2], 2);
     return qNum(`次のデータの${what}を求めなさい。<div style="margin-top:6px;font-size:18px">${data.join('，')}</div>`, ans, { style: 'dec',
-      idea: what === '平均値' ? '平均値 ＝ 合計 ÷ 個数' : '中央値は、小さい順に並べたときのまん中の値（偶数個なら、まん中2つの平均）。',
+      idea: what === '平均値' ? '平均値 ＝ 合計 ÷ 個数' : '中央値は、小さい順に並べたときの真ん中の値（偶数個なら、真ん中2つの平均）。',
       steps: what === '平均値' ? [`合計：${data.join(' + ')} = ${data.reduce((p, q) => p + q, 0)}`, `${data.reduce((p, q) => p + q, 0)} ÷ ${n} = ${ans.toNumber()}`] : [`小さい順：${s.join('，')}`, n % 2 ? `${n} 個なので、${(n + 1) / 2} 番目の ${s[(n - 1) / 2]}` : `${n} 個なので、${n / 2} 番目と ${n / 2 + 1} 番目の平均：(${s[n / 2 - 1]} + ${s[n / 2]}) ÷ 2 = ${ans.toNumber()}`],
       verify: v => { if (what === '平均値') return v.mul(F_(n)).eq(F_(data.reduce((p, q) => p + q, 0))); const r = [...data].sort((p, q) => q - p); return v.mul(F_(2)).eq(F_(r[Math.floor((n - 1) / 2)] + r[Math.ceil((n - 1) / 2)])); } });
   },
@@ -1909,7 +1910,7 @@ gen('T2A-5-3',
     const lo = data.slice(0, Math.floor(n / 2)), hi = data.slice(Math.ceil(n / 2));
     const iqr = med(hi).sub(med(lo));
     return qNum(`次のデータの四分位範囲を求めなさい。<div style="margin-top:6px;font-size:18px">${data.join('，')}</div>`, iqr, { style: 'dec',
-      idea: '四分位範囲 ＝ 第3四分位数（後半の中央値）− 第1四分位数（前半の中央値）。データが奇数個なら、まん中の値は前半にも後半にも入れない。',
+      idea: '四分位範囲 ＝ 第3四分位数（後半の中央値）− 第1四分位数（前半の中央値）。データが奇数個なら、真ん中の値は前半にも後半にも入れない。',
       steps: [`前半：${lo.join('，')} → 第1四分位数 ${med(lo).toNumber()}`, `後半：${hi.join('，')} → 第3四分位数 ${med(hi).toNumber()}`, `${med(hi).toNumber()} − ${med(lo).toNumber()} = ${iqr.toNumber()}`],
       verify: v => { // 別の計算：位置で求める（n=8: (2,3番目の平均),(6,7番目の平均) など）
         const q1 = n % 2 === 0 ? (n / 2) % 2 === 0 ? (data[n / 4 - 1] + data[n / 4]) / 2 : data[(n / 2 - 1) / 2] : ((n - 1) / 2) % 2 === 0 ? (data[(n - 1) / 4 - 1] + data[(n - 1) / 4]) / 2 : data[((n - 1) / 2 - 1) / 2];
@@ -1926,7 +1927,7 @@ gen('T2A-6-1',
     const names = ['勇者', '戦士', '魔法使い', '僧侶', '商人', '遊び人'].slice(0, n);
     let ans = 1; for (let i = 0; i < k; i++) ans *= n - i; if (kind === '選び') { let f = 1; for (let i = 2; i <= k; i++) f *= i; ans /= f; }
     const stem = kind === '並べ' ? `${names.join('・')}の ${n} 人から ${k} 人を選んで、1列に並べます。並べ方は何通りありますか。` : `${names.join('・')}の ${n} 人から、パーティーのメンバーを ${k} 人選びます。選び方は何通りありますか。`;
-    return qNum(stem, F_(ans), { post: ' 通り', idea: kind === '並べ' ? '1番目は n 通り、2番目は残りの n − 1 通り…と、かけ算で数える（樹形図で確かめられる）。' : '並べ方を数えてから、同じ組の並べ方の数でわる。',
+    return qNum(stem, F_(ans), { post: ' 通り', idea: kind === '並べ' ? '1番目は n 通り、2番目は残りの n − 1 通り…と、掛け算で数える（樹形図で確かめられる）。' : '並べ方を数えてから、同じ組の並べ方の数で割る。',
       hint: { text: `1人目が「${names[0]}」のとき、2人目は ${names.slice(1).join('・')} の ${n - 1} 通り。ほかの人が1人目のときも同じだけある。`, html: htable(null, [[names[0], names.slice(1).map(x => '─ ' + x).join('<br>')]]) },
       steps: (() => { const f = [...Array(k)].map((_, i) => n - i); const perm = f.reduce((x, y) => x * y, 1); const kf = [...Array(k)].map((_, i) => k - i);
         return kind === '並べ' ? [`${f.join(' × ')} = ${ans}`] : [`並べ方：${f.join(' × ')} = ${perm} 通り`, `同じ ${k} 人の並べ方は ${kf.join(' × ')} = ${kf.reduce((x, y) => x * y, 1)} 通りずつ重なる`, `${perm} ÷ ${kf.reduce((x, y) => x * y, 1)} = ${ans}`]; })(),
@@ -1935,13 +1936,13 @@ gen('T2A-6-1',
   () => {   // 硬貨・カードで整数
     const digits = pickN([0, 1, 2, 3, 4, 5], ri(3, 4)), k = 2;
     const ps = perms(digits, k).filter(p => p[0] !== 0);
-    return qNum(`${digits.join('，')} の数字が1つずつ書かれたカードがあります。このうち2枚を並べて2けたの整数をつくるとき、全部で何通りできますか。`, F_(ps.length),
+    return qNum(`${digits.join('，')} の数字が1つずつ書かれたカードがあります。このうち2枚を並べて2桁の整数を作るとき、全部で何通りできますか。`, F_(ps.length),
       { post: ' 通り', idea: '十の位から決める。十の位に 0 は使えない。', steps: [`十の位：0 以外の ${digits.filter(d => d !== 0).length} 通り`, `一の位：十の位で使ったカード以外の ${digits.length - 1} 通り`, `${digits.filter(d => d !== 0).length} × ${digits.length - 1} = ${ps.length}`], verify: v => { let c = 0; for (let t = 1; t <= 9; t++) for (let o = 0; o <= 9; o++) if (t !== o && digits.includes(t) && digits.includes(o)) c++; return v.eq(F_(c)); } });
   });
 gen('T2A-6-2',
   () => {   // 起こりやすさ（相対度数）
     const n = pick([200, 400, 500, 1000]), f = ri(n / 10, n / 2);
-    return qNum(`びんのふたを ${n} 回投げたら、表が ${f} 回出ました。表が出る確率はおよそいくつと考えられますか。（小数で）`, F_(f, n), { style: 'dec', idea: '多くの回数をくり返したときの相対度数を、確率と考える。', steps: [`${f} ÷ ${n} = ${F_(f, n).toNumber()}`], verify: v => v.mul(F_(n)).eq(F_(f)) });
+    return qNum(`びんのふたを ${n} 回投げたら、表が ${f} 回出ました。表が出る確率はおよそいくつと考えられますか。（小数で）`, F_(f, n), { style: 'dec', idea: '多くの回数を繰り返したときの相対度数を、確率と考える。', steps: [`${f} ÷ ${n} = ${F_(f, n).toNumber()}`], verify: v => v.mul(F_(n)).eq(F_(f)) });
   },
   () => {   // 1つのさいころ
     const cond = pick([['3の倍数', d => d % 3 === 0], ['偶数', d => d % 2 === 0], ['5以上', d => d >= 5], ['素数', d => [2, 3, 5].includes(d)], ['6の約数', d => 6 % d === 0]]);
@@ -1963,7 +1964,7 @@ gen('T2A-6-3',
     if (what === '少なくとも' && k === 0) return null;
     let c = 0; for (let m = 0; m < (1 << n); m++) { let h = 0; for (let i = 0; i < n; i++) if (m >> i & 1) h++; if (what === 'ちょうど' ? h === k : h >= k) c++; }
     return qNum(`${n} 枚の硬貨を同時に投げるとき、表が${what} ${k} 枚出る確率を求めなさい。`, F_(c, 1 << n), { idea: '表・裏の出方を全部書き出して数える。',
-      hint: { text: '表を○、裏を×として、出方を全部書き出そう。', html: htable(null, [[[...Array(1 << n)].map((_, m) => [...Array(n)].map((_, i) => (m >> (n - 1 - i)) & 1 ? '○' : '×').join('')).join('　')]]) },
+      hint: { text: '表を○、裏を×として、出方を全部書き出そう。', html: htable(null, [[[...Array(1 << n)].map((_, m) => [...Array(n)].map((_, i) => (m >> (n - 1 - i)) & 1 ? '○' : '×').join('')).reduce((t, x, i) => t + (i === 0 ? '' : i === 4 ? '<br>' : '　') + x, '')]]) },
       steps: [`全部で ${[...Array(n)].map(() => 2).join(' × ')} = ${1 << n} 通り`, `表が${what} ${k} 枚になるのは ${c} 通り`, `${fracHTML(c, 1 << n)}${gcd(c, 1 << n) > 1 ? ' = ' + fh(F_(c, 1 << n)) : ''}`], verify: v => { let cc = 0; for (let m = 0; m < (1 << n); m++) { const hs = [...Array(n)].map((_, i) => (m >> i) & 1).reduce((p, q) => p + q, 0); if (what === 'ちょうど' ? hs === k : hs >= k) cc++; } return v.mul(F_(1 << n)).eq(F_(cc)); } });
   },
   () => {   // 袋から玉
@@ -1982,8 +1983,8 @@ gen('T2A-6-4',
     const marked = pick([50, 60, 80, 100]), sample = pick([40, 50, 60, 80]), hit = ri(4, 20);
     const N = F_(marked * sample, hit);
     if (!N.isInt()) return null;
-    return qNum(`池の魚を ${marked} 匹つかまえて印をつけて戻しました。数日後に ${sample} 匹つかまえたら、印のついた魚が ${hit} 匹いました。池の魚はおよそ何匹と考えられますか。`, N,
-      { post: ' 匹', idea: '池全体の印の割合 ＝ つかまえた魚（標本）の印の割合 と考える。', steps: [`池の魚を x 匹とすると x : ${marked} = ${sample} : ${hit}`, `${hit}x = ${marked} × ${sample} = ${marked * sample}`, `x = ${N.n}`], verify: v => F_(hit).mul(v).eq(F_(marked * sample)) });
+    return qNum(`池の魚を ${marked} 匹捕まえて印をつけて戻しました。数日後に ${sample} 匹捕まえたら、印のついた魚が ${hit} 匹いました。池の魚はおよそ何匹と考えられますか。`, N,
+      { post: ' 匹', idea: '池全体の印の割合 ＝ 捕まえた魚（標本）の印の割合 と考える。', steps: [`池の魚を x 匹とすると x : ${marked} = ${sample} : ${hit}`, `${hit}x = ${marked} × ${sample} = ${marked * sample}`, `x = ${N.n}`], verify: v => F_(hit).mul(v).eq(F_(marked * sample)) });
   });
 
 // ======== 体系数学2 幾何編 ========
@@ -2008,7 +2009,7 @@ gen('T2G-1-2',
     const t = ri(0, 2), k = ri(2, 3);
     const given = ['AB : DE = BC : EF = CA : FD = 1 : ' + k, `AB : DE = AC : DF = 1 : ${k}，∠A = ∠D`, '∠A = ∠D，∠B = ∠E'][t];
     const fig = figTwoTri([{ k, labs: { AB: 'a', BC: 'b', CA: 'c', DE: k + 'a', EF: k + 'b', FD: k + 'c' } }, { k, labs: { AB: 'a', CA: 'b', DE: k + 'a', FD: k + 'b' }, angs: [['A', 0], ['D', 0]] }, { k, angs: [['A', 0], ['D', 0], ['B', 1], ['E', 1]] }][t]);
-    return qChoice(`△ABC と △DEF で ${given} のとき、使った相似条件はどれですか。`, txtOpt(SIM[t]), [...SIM.filter((_, i) => i !== t), '1組の辺とその両端の角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の相似条件は3つ：3組の辺の比／2組の辺の比とその間の角／2組の角。', steps: [`わかっていること：${given}`, ['3組の辺の比がすべて 1 : ' + k, '2組の辺の比が 1 : ' + k + ' で、その間の角 ∠A = ∠D', '2組の角が等しい（辺の長さはいらない）'][t], `→ ${SIM[t]}`], verifyOpt: o => o.key === 'T' + SIM[t] });
+    return qChoice(`△ABC と △DEF で ${given} のとき、使った相似条件はどれですか。`, txtOpt(SIM[t]), [...SIM.filter((_, i) => i !== t), '1組の辺とその両端の角がそれぞれ等しい'].map(txtOpt), { fig, idea: '三角形の相似条件は3つ：3組の辺の比／2組の辺の比とその間の角／2組の角。', steps: [`分かっていること：${given}`, ['3組の辺の比がすべて 1 : ' + k, '2組の辺の比が 1 : ' + k + ' で、その間の角 ∠A = ∠D', '2組の角が等しい（辺の長さはいらない）'][t], `→ ${SIM[t]}`], verifyOpt: o => o.key === 'T' + SIM[t] });
   });
 gen('T2G-1-3',
   () => {   // DE // BC
@@ -2117,8 +2118,8 @@ gen('T2G-2-3',
           F.Q('A', A, true, 90).Q('B', B).Q('C', C).Q('R', Rr, true, 180).Q('Q', Q, true, 0).Q('O', O, true, 300).Q('P', Pp, true, 270).poly(['A', 'B', 'C']).seg('A', 'P').seg('B', 'Q').seg('C', 'R');
           F.len('A', 'R', String(a)).len('R', 'B', String(b)).len('C', 'Q', String(c)).len('Q', 'A', String(d));
           F.claim({ k: 'ratio', p: [['A', 'R'], ['R', 'B']], v: a / b }).claim({ k: 'ratio', p: [['C', 'Q'], ['Q', 'A']], v: c / d }).claim({ k: 'ratio', p: [['B', 'P'], ['P', 'C']], v: r.toNumber(), ans: true }).claim({ k: 'col', p: ['B', 'P', 'C'] }); return F.done(); })(),
-        idea: 'チェバの定理：△ABC の頂点から対辺へひいた3本の線が1点で交わるとき、(AR/RB) × (BP/PC) × (CQ/QA) ＝ 1。',
-        steps: [`${fracHTML(a, b)} × <i>x</i> × ${fracHTML(c, d)} = 1`, `${fh(F_(a * c, b * d))} × <i>x</i> = 1`, `<i>x</i> = ${fh(r)}`], hint: 'A から出発して、A → R → B → P → C → Q → A と三角形を1周するように比をかけていく。', verify: v => F_(a, b).mul(v).mul(F_(c, d)).eq(F_(1)) });
+        idea: 'チェバの定理：△ABC の頂点から対辺へ引いた3本の線が1点で交わるとき、(AR/RB) × (BP/PC) × (CQ/QA) ＝ 1。',
+        steps: [`${fracHTML(a, b)} × <i>x</i> × ${fracHTML(c, d)} = 1`, `${fh(F_(a * c, b * d))} × <i>x</i> = 1`, `<i>x</i> = ${fh(r)}`], hint: 'A から出発して、A → R → B → P → C → Q → A と三角形を1周するように比を掛けていく。', verify: v => F_(a, b).mul(v).mul(F_(c, d)).eq(F_(1)) });
   });
 gen('T2G-2-4',
   () => {   // メネラウス (AR/RB)(BP/PC)(CQ/QA)=1 （P は BC の延長上）
@@ -2139,9 +2140,9 @@ gen('T2G-2-4',
           F.len('A', 'R', String(a)).len('R', 'B', String(b)).len('C', 'Q', String(c)).len('Q', 'A', String(d));
           F.claim({ k: 'ratio', p: [['A', 'R'], ['R', 'B']], v: a / b }).claim({ k: 'ratio', p: [['C', 'Q'], ['Q', 'A']], v: c / d }).claim({ k: 'ratio', p: [['B', 'P'], ['P', 'C']], v: r.toNumber(), ans: true }).claim({ k: 'col', p: ['R', 'Q', 'P'] }).claim({ k: 'col', p: ['B', 'C', 'P'] }); return F.done(); })(),
         idea: 'メネラウスの定理：直線が △ABC の辺（またはその延長）と R，P，Q で交わるとき、(AR/RB) × (BP/PC) × (CQ/QA) ＝ 1。',
-        steps: [`${fracHTML(a, b)} × <i>x</i> × ${fracHTML(c, d)} = 1`, `${fh(F_(a * c, b * d))} × <i>x</i> = 1`, `<i>x</i> = ${fh(r)}`], hint: 'A → R → B → P → C → Q → A と、頂点と交点を交互にたどって比をかける。', verify: v => F_(a, b).mul(v).mul(F_(c, d)).eq(F_(1)) });
+        steps: [`${fracHTML(a, b)} × <i>x</i> × ${fracHTML(c, d)} = 1`, `${fh(F_(a * c, b * d))} × <i>x</i> = 1`, `<i>x</i> = ${fh(r)}`], hint: 'A → R → B → P → C → Q → A と、頂点と交点を交互にたどって比を掛ける。', verify: v => F_(a, b).mul(v).mul(F_(c, d)).eq(F_(1)) });
   });
-const CENTERS = [['外心', '3辺の垂直二等分線'], ['内心', '3つの角の二等分線'], ['重心', '3本の中線'], ['垂心', '3つの頂点から対辺にひいた垂線']];
+const CENTERS = [['外心', '3辺の垂直二等分線'], ['内心', '3つの角の二等分線'], ['重心', '3本の中線'], ['垂心', '3つの頂点から対辺に引いた垂線']];
 gen('T2G-3-1',
   () => {
     const t = ri(0, 3);
@@ -2181,9 +2182,9 @@ gen('T2G-3-4',
 gen('T2G-3-5',
   () => {
     const a = ri(25, 80);
-    return qNum(`円 O の点 A における接線 AT と弦 AB のつくる角 ∠BAT が ${a}${deg} のとき、弧 AB（∠BAT の内側にある弧）に対する円周角 ∠ACB を求めなさい。`, F_(a), { post: deg, fig: (() => { const F = Fig({ aria: '接線と弦のつくる角の図', h: 200 }); F.P('O', 0, 0, false).P('A', 0, -1, true, 270).P('T', 1.5, -1).P('S', -1.3, -1, false).Q('B', pol(1, 270 + 2 * a), true, 270 + 2 * a).Q('C', pol(1, 150), true, 150).circ('O', 1).seg('S', 'T').seg('A', 'B').seg('C', 'A').seg('C', 'B');
+    return qNum(`円 O の点 A における接線 AT と弦 AB の作る角 ∠BAT が ${a}${deg} のとき、弧 AB（∠BAT の内側にある弧）に対する円周角 ∠ACB を求めなさい。`, F_(a), { post: deg, fig: (() => { const F = Fig({ aria: '接線と弦の作る角の図', h: 200 }); F.P('O', 0, 0, false).P('A', 0, -1, true, 270).P('T', 1.5, -1).P('S', -1.3, -1, false).Q('B', pol(1, 270 + 2 * a), true, 270 + 2 * a).Q('C', pol(1, 150), true, 150).circ('O', 1).seg('S', 'T').seg('A', 'B').seg('C', 'A').seg('C', 'B');
       F.ang('B', 'A', 'T', a + deg, a).ang('A', 'C', 'B', 'x', a, { ans: true }).claim({ k: 'circ', c: 'O', p: ['A', 'B', 'C'] }).claim({ k: 'ang', p: ['O', 'A', 'T'], v: 90 }); return F.done(); })(),
-      idea: '接弦定理：接線と弦のつくる角は、その角の内側にある弧に対する円周角に等しい。', steps: ['∠BAT の内側にある弧は弧 AB', `その弧に対する円周角 ∠ACB = ∠BAT = ${a}°`], verify: v => v.eq(F_(a)) && a < 90 });
+      idea: '接弦定理：接線と弦の作る角は、その角の内側にある弧に対する円周角に等しい。', steps: ['∠BAT の内側にある弧は弧 AB', `その弧に対する円周角 ∠ACB = ∠BAT = ${a}°`], verify: v => v.eq(F_(a)) && a < 90 });
   });
 gen('T2G-3-6',
   () => {   // 方べき（2本の弦）
@@ -2198,15 +2199,15 @@ gen('T2G-3-6',
     }
     return null;
   });
-const REL = ['たがいに外部にある（はなれている）', '外接する', '2点で交わる', '内接する'];
+const REL = ['互いに外部にある（離れている）', '外接する', '2点で交わる', '内接する'];
 /** 2つの円の位置関係のヒント図（4つの場合を並べる。r：大きい円の半径、r'：小さい円の半径、d：中心間の距離） */
 function hintTwoCircles() {
   const F = Fig({ aria: '2つの円の位置関係の図', w: 300, h: 260 }), R1 = 0.5, R2 = 0.3;
-  const cases = [['はなれている', 'd ＞ r ＋ r′', R1 + R2 + 0.28], ['外接する', 'd ＝ r ＋ r′', R1 + R2], ['2点で交わる', 'r − r′ ＜ d ＜ r ＋ r′', 0.55], ['内接する', 'd ＝ r − r′', R1 - R2]];
+  const cases = [['離れている', 'd ＞ r ＋ r′', R1 + R2 + 0.28], ['外接する', 'd ＝ r ＋ r′', R1 + R2], ['2点で交わる', 'r − r′ ＜ d ＜ r ＋ r′', 0.55], ['内接する', 'd ＝ r − r′', R1 - R2]];
   cases.forEach(([nm, cond, d], i) => { const cx = (i % 2) * 2.7, cy = -Math.floor(i / 2) * 2.15, x0 = cx - d / 2;
     F.P('O' + i, x0, cy, false).P('Q' + i, x0 + d, cy, false).circ('O' + i, R1).circ('Q' + i, R2, 'thin');
     F.text(cx, cy - 0.78, nm, FC.text, 12).text(cx, cy - 1.08, cond, FC.given, 11); });
-  return { text: '中心間の距離 d を、半径の和 r ＋ r′ と差 r − r′ とくらべよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
+  return { text: '中心間の距離 d を、半径の和 r ＋ r′ と差 r − r′ と比べよう。', html: F.svg(), data: { pts: F.pts, claims: [], labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
 /** 三角形の外心・内心・重心・垂心のヒント図（t は CENTERS の番号） */
 function hintCenter(t) {
@@ -2233,7 +2234,7 @@ function hintCenter(t) {
     F.Q('P1', H1, false).Q('P2', H2, false).seg('A', 'P1', 'dash').seg('B', 'P2', 'dash').right('A', 'P1', 'C').right('B', 'P2', 'C');
     const Hh = (() => { const ux = H2[0] - B[0], uy = H2[1] - B[1], tt = (H1[0] - B[0]) / ux; return [H1[0], B[1] + uy * tt]; })();
     F.Q('H', Hh, true, 20);
-    text = '点線は、頂点から向かいの辺に直角に交わるようにひいた線。この線を何という？';
+    text = '点線は、頂点から向かいの辺に直角に交わるように引いた線。この線を何という？';
   }
   return { text, html: F.svg(), data: { pts: F.pts, claims: F.claims, labels: F.labels, geo: F.geo, ambig: !!F.ambig } };
 }
@@ -2245,7 +2246,7 @@ gen('T2G-3-7',
     if (d <= 0) return null;
     const rel = dd => dd > r1 + r2 ? 0 : dd === r1 + r2 ? 1 : dd > r1 - r2 ? 2 : dd === r1 - r2 ? 3 : 4;
     return qChoice(`半径 ${r1} cm と ${r2} cm の2つの円の中心間の距離が ${d} cm のとき、2つの円の位置関係はどれですか。`, txtOpt(REL[t]), REL.filter((_, i) => i !== t).map(txtOpt),
-      { hint: hintTwoCircles(), idea: '中心間の距離 d と、半径の和・差をくらべる。d ＞ 和：はなれている／d ＝ 和：外接／差 ＜ d ＜ 和：2点で交わる／d ＝ 差：内接。', steps: [`半径の和：${r1} + ${r2} = ${r1 + r2}、差：${r1} − ${r2} = ${r1 - r2}`, `d = ${d} は ${['和より大きい', '和と等しい', '差より大きく和より小さい', '差と等しい'][t]}`, `→ ${REL[t]}`], verifyOpt: o => REL.indexOf(o.html) === rel(d) });
+      { hint: hintTwoCircles(), idea: '中心間の距離 d と、半径の和・差を比べる。d ＞ 和：離れている／d ＝ 和：外接／差 ＜ d ＜ 和：2点で交わる／d ＝ 差：内接。', steps: [`半径の和：${r1} + ${r2} = ${r1 + r2}、差：${r1} − ${r2} = ${r1 - r2}`, `d = ${d} は ${['和より大きい', '和と等しい', '差より大きく和より小さい', '差と等しい'][t]}`, `→ ${REL[t]}`], verifyOpt: o => REL.indexOf(o.html) === rel(d) });
   });
 
 gen('T2G-4-1',
@@ -2253,16 +2254,16 @@ gen('T2G-4-1',
     const [a, b, c] = pick(TRIPLES), what = pick(['斜辺', '他の辺']);
     const fig = ans => { const F = Fig({ aria: '直角三角形の図', h: 180 }); F.P('C', 0, 0).P('B', b, 0).P('A', 0, a).poly(['A', 'B', 'C']).right('B', 'C', 'A');
       if (ans === 'c') F.len('C', 'A', `${a}`, a).len('C', 'B', `${b}`, b).len('A', 'B', 'x', c, { ans: true }); else F.len('C', 'A', `${a}`, a).len('A', 'B', `${c}`, c).len('C', 'B', 'x', b, { ans: true }); return F.done(); };
-    if (what === '斜辺') return qNum(`直角をはさむ2辺の長さが ${a} cm，${b} cm の直角三角形の斜辺の長さを求めなさい。`, F_(c), { post: ' cm', fig: fig('c'), idea: '三平方の定理：直角をはさむ2辺を a，b、斜辺を c とすると a² ＋ b² ＝ c²。',
+    if (what === '斜辺') return qNum(`直角を挟む2辺の長さが ${a} cm，${b} cm の直角三角形の斜辺の長さを求めなさい。`, F_(c), { post: ' cm', fig: fig('c'), idea: '三平方の定理：直角を挟む2辺を a，b、斜辺を c とすると a² ＋ b² ＝ c²。',
       steps: [`<i>x</i><sup>2</sup> = ${a}<sup>2</sup> + ${b}<sup>2</sup> = ${a * a} + ${b * b} = ${c * c}`, `<i>x</i> ＞ 0 なので <i>x</i> = ${c}`], verify: v => v.mul(v).eq(F_(a * a + b * b)) && !v.isNeg() });
-    return qNum(`斜辺の長さが ${c} cm，他の1辺の長さが ${a} cm の直角三角形の、残りの辺の長さを求めなさい。`, F_(b), { post: ' cm', fig: fig('b'), idea: '三平方の定理：a² ＋ b² ＝ c²（c が斜辺）。斜辺の2乗から、わかっている辺の2乗をひく。',
+    return qNum(`斜辺の長さが ${c} cm，他の1辺の長さが ${a} cm の直角三角形の、残りの辺の長さを求めなさい。`, F_(b), { post: ' cm', fig: fig('b'), idea: '三平方の定理：a² ＋ b² ＝ c²（c が斜辺）。斜辺の2乗から、分かっている辺の2乗を引く。',
       steps: [`<i>x</i><sup>2</sup> = ${c}<sup>2</sup> − ${a}<sup>2</sup> = ${c * c} − ${a * a} = ${b * b}`, `<i>x</i> ＞ 0 なので <i>x</i> = ${b}`], verify: v => v.mul(v).add(F_(a * a)).eq(F_(c * c)) && !v.isNeg() });
   },
   () => {   // 根号の答え（□√□）
     for (let k = 0; k < 40; k++) {
       const a = ri(1, 9), b = ri(1, 9), [p, q] = sqrtSimp(a * a + b * b);
       if (q === 1 || p === 1) continue;
-      return qNum(`直角をはさむ2辺の長さが ${a} cm，${b} cm の直角三角形の斜辺の長さは □√${q} cm です。□ にあてはまる数を求めなさい。`, F_(p), { post: `√${q} cm`, fig: (() => { const F = Fig({ aria: '直角三角形の図', h: 180 }); F.P('C', 0, 0).P('B', b, 0).P('A', 0, a).poly(['A', 'B', 'C']).right('B', 'C', 'A').len('C', 'A', `${a}`, a).len('C', 'B', `${b}`, b).len('A', 'B', '□√' + q, Math.hypot(a, b), { ans: true, av: p }); return F.done(); })(),
+      return qNum(`直角を挟む2辺の長さが ${a} cm，${b} cm の直角三角形の斜辺の長さは □√${q} cm です。□ にあてはまる数を求めなさい。`, F_(p), { post: `√${q} cm`, fig: (() => { const F = Fig({ aria: '直角三角形の図', h: 180 }); F.P('C', 0, 0).P('B', b, 0).P('A', 0, a).poly(['A', 'B', 'C']).right('B', 'C', 'A').len('C', 'A', `${a}`, a).len('C', 'B', `${b}`, b).len('A', 'B', '□√' + q, Math.hypot(a, b), { ans: true, av: p }); return F.done(); })(),
         idea: '三平方の定理で斜辺の2乗を出し、√ の中の平方数を外に出す。', steps: [`斜辺<sup>2</sup> = ${a}<sup>2</sup> + ${b}<sup>2</sup> = ${a * a + b * b}`, `斜辺 = √${a * a + b * b} = √(${p * p} × ${q}) = ${p}√${q}`], verify: v => Math.abs(v.toNumber() ** 2 * q - (a * a + b * b)) < 1e-9 });
     }
     return null;
@@ -2275,7 +2276,7 @@ gen('T2G-4-2',
       F.P('O', 0, 0, true, 225).P('X1', Math.min(...xs) - 1, 0, false).P('X2', Math.max(...xs) + 1, 0, false).P('Y1', 0, Math.min(...ys) - 1, false).P('Y2', 0, Math.max(...ys) + 1, false).P('A', x1, y1).P('B', x2, y2).P('H', x2, y1, false);
       F.seg('X1', 'X2', 'thin').seg('Y1', 'Y2', 'thin').seg('A', 'H', 'dash').seg('H', 'B', 'dash').seg('A', 'B', 'hl').right('A', 'H', 'B').len('A', 'B', '?', c, { ans: true });
       F.text(Math.max(...xs) + 1.2, 0, 'x', FC.aux).text(0, Math.max(...ys) + 1.3, 'y', FC.aux); return F.done(); })(),
-      idea: '2点を結ぶ線分を斜辺とする直角三角形をつくり、三平方の定理を使う。', steps: [`横の長さ：${nstr(x2)} − ${pn(x1)} = ${nstr(x2 - x1)}`, `たての長さ：${nstr(y2)} − ${pn(y1)} = ${nstr(y2 - y1)}`, `AB<sup>2</sup> = ${pn(x2 - x1)}<sup>2</sup> + ${pn(y2 - y1)}<sup>2</sup> = ${c * c}`, `AB = ${c}`], verify: v => v.mul(v).eq(F_((x2 - x1) ** 2 + (y2 - y1) ** 2)) && !v.isNeg() });
+      idea: '2点を結ぶ線分を斜辺とする直角三角形を作り、三平方の定理を使う。', steps: [`横の長さ：${nstr(x2)} − ${pn(x1)} = ${nstr(x2 - x1)}`, `縦の長さ：${nstr(y2)} − ${pn(y1)} = ${nstr(y2 - y1)}`, `AB<sup>2</sup> = ${pn(x2 - x1)}<sup>2</sup> + ${pn(y2 - y1)}<sup>2</sup> = ${c * c}`, `AB = ${c}`], verify: v => v.mul(v).eq(F_((x2 - x1) ** 2 + (y2 - y1) ** 2)) && !v.isNeg() });
   },
   () => {   // 正三角形の高さ（□√3）
     const a = 2 * ri(1, 8);
@@ -2303,6 +2304,28 @@ gen('T2G-4-3',
     return qNum(`底面の半径が ${r} cm，母線の長さが ${l} cm の円錐の高さを求めなさい。`, F_(h), { post: ' cm', fig: figSolid('円錐', r, h, { hl: 'x', hAns: true, rl: `${r}`, sl: `${l}` }), idea: '円錐を、頂点と底面の中心を通る面で切ると、高さ・半径・母線で直角三角形ができる。',
       steps: [`高さ<sup>2</sup> = ${l}<sup>2</sup> − ${r}<sup>2</sup> = ${l * l} − ${r * r} = ${h * h}`, `高さ = ${h}`], verify: v => v.mul(v).add(F_(r * r)).eq(F_(l * l)) && !v.isNeg() });
   });
+
+// ---- 表示の手直し（全部の節。genSection が最後にかける。2026-12-23 v2.5）----
+//  教科書では書かない形を、ふつうの書き方にする。数の意味は変えない。図（svg）の中は変えない。
+//   1x → x、1(x − 2) → (x − 2)、1 log → log　／　5 + −3 → 5 − 3、5 − −3 → 5 + 3　／　3 + 0t → 3　／　半角の - → −（ABCD-EFGH はそのまま）
+const ONE = /(^|[^\d.,\/₀-₉⁰¹²³⁴-⁹<a-zA-Z])1(?:·(?=log))?( ?log\b| ?(?:sin|cos|tan)\b|(?=<i>[a-zA-Zα-ωΔ]|[xy](?![a-z])|√|π|[α-ω]|<span class="vec">|\((?!cm|個|人|円)))/g;
+function tidyText(s) {
+  if (typeof s !== 'string' || !s) return s;
+  return s.split(/(<svg[\s\S]*?<\/svg>)/).map(t => t.startsWith('<svg') ? t : t
+    .split(/(<[^>]+>)/).map(u => u[0] === '<' ? u : u.replace(/-/g, (m, i, a) => /[A-Z]{2}$/.test(a.slice(0, i)) && /^[A-Z]{2}/.test(a.slice(i + 1)) ? '-' : MINUS)).join('')
+    .replace(/([^\s(=，,＝→：]) \+ −(?=[\d√πα-ω]|<i>|<span class="(?:fr|vec)">)/g, '$1 − ').replace(/([^\s(=，,＝→：]) − −(?=[\d√πα-ω]|<i>|<span class="(?:fr|vec)">)/g, '$1 + ')
+    .replace(ONE, (m, a, b) => a + (b || '').trimStart())
+    .replace(/ [+−] 0<i>[a-z]<\/i>(?!<su|[<(\d′])/g, '')).join('');
+}
+function tidyAll(p) {
+  for (const k of ['stem', 'exprHTML', 'answerHTML']) p[k] = tidyText(p[k]);
+  if (Array.isArray(p.choices)) p.choices = p.choices.map(tidyText);
+  if (Array.isArray(p.fields)) for (const f of p.fields) { f.label = tidyText(f.label); f.post = tidyText(f.post); }
+  for (const k of ['pre', 'post']) if (p[k]) p[k] = tidyText(p[k]);
+  if (p.hint) { p.hint.text = tidyText(p.hint.text); p.hint.html = tidyText(p.hint.html); }
+  const E = p.explain; E.idea = tidyText(E.idea); E.steps = E.steps.map(tidyText); E.rules = E.rules.map(tidyText);
+  return p;
+}
 
 
 // =========================================================================
@@ -2440,7 +2463,7 @@ gen('T3F-1-1',
     const p = nz(-5, 5), q = nz(-6, 6), r = nz(-5, 5), s = nz(-6, 6), k = pick([1, 2, 3]);
     const A = px(1, p, q), B = px(1, r, s), C = A.mul(B), ans = C.coef('x', k);
     const how = { 3: `${X}<sup>2</sup>·${par(r)}${X} と ${par(p)}${X}·${X}<sup>2</sup>`, 2: `${X}<sup>2</sup>·${par(s)}、${par(p)}${X}·${par(r)}${X}、${par(q)}·${X}<sup>2</sup>`, 1: `${par(p)}${X}·${par(s)} と ${par(q)}·${par(r)}${X}` }[k];
-    return qNum(`次の式を展開したときの、${k === 1 ? X : sup(X, k)} の係数を求めなさい。`, ans, { expr: `${xpar(A)}${xpar(B)}`, idea: `全部展開しなくても、かけて ${k === 1 ? X : sup(X, k)} になる組だけを集めればよい。`, hint: `かけ合わせて ${k === 1 ? X : sup(X, k)} になる項の組を、もれなくさがそう。`,
+    return qNum(`次の式を展開したときの、${k === 1 ? X : sup(X, k)} の係数を求めなさい。`, ans, { expr: `${xpar(A)}${xpar(B)}`, idea: `全部展開しなくても、掛けて ${k === 1 ? X : sup(X, k)} になる組だけを集めればよい。`, hint: `掛け合わせて ${k === 1 ? X : sup(X, k)} になる項の組を、もれなく探そう。`,
       steps: [`${k === 1 ? X : sup(X, k)} になる組：${how}`, `係数の和 = ${nstr(ans.n)}`],
       verify: v => { const a = [1, p, q], b = [1, r, s], c = [0, 0, 0, 0, 0]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c[i + j] += a[i] * b[j]; return v.eq(F_(c[4 - k])); } });
   },
@@ -2452,7 +2475,7 @@ gen('T3F-1-1',
     const w3 = right.sub(P.v('y', 4 * k * m));
     const w4 = right.add(P.v('x', -4 * m));
     return qChoice('次の式を展開しなさい。', polyOpt(right), [w1, w2, w3, w4].map(polyOpt),
-      { expr, idea: '(a + b + c)² = a² + b² + c² + 2ab + 2bc + 2ca。2つずつかけた項を忘れない。', hint: '3つの項から2つずつえらんでかけた「2ab、2bc、2ca」の項が3つあるよ。',
+      { expr, idea: '(a + b + c)² = a² + b² + c² + 2ab + 2bc + 2ca。2つずつ掛けた項を忘れない。', hint: '3つの項から2つずつ選んで掛けた「2ab、2bc、2ca」の項が3つあるよ。',
         steps: [`${expr} = ${X}<sup>2</sup> + ${sup(`(${cpre(k)}<i>y</i>)`, 2)} + ${sup(par(m), 2)} + 2·${X}·${cpre(k)}<i>y</i> + 2·${cpre(k)}<i>y</i>·${par(m)} + 2·${par(m)}·${X}`, `= ${right.html()}`],
         verifyOpt: o => sameByEval(e => o.poly.eval(e), e => { const t = e.x.add(F_(k).mul(e.y)).add(F_(m)); return t.mul(t); }) });
   });
@@ -2476,7 +2499,7 @@ gen('T3F-1-2',
     const right = fOpt([[A, 1], [B, 1]]);
     const wr = [[P.lin(a, d), P.lin(c, b)], [P.lin(a, -b), P.lin(c, -d)], [P.lin(a, b), P.lin(c, -d)], [P.lin(a, -d), P.lin(c, -b)], [P.lin(a, -b), P.lin(c, d)]].map(([p, q]) => fOpt([[p, 1], [q, 1]]));
     return chooseFac('次の式を因数分解しなさい。', right, wr, target,
-      { expr: target.html(), idea: 'たすき掛け：x² の係数を a·c、定数項を b·d に分け、ad + bc が x の係数になる組をさがす。', hint: `${a * c} = ${a} × ${c}、${nstr(b * d)} を2つの数の積に分けて、たすきにかけた和が ${nstr(a * d + b * c)} になる組をさがそう。`,
+      { expr: target.html(), idea: 'たすき掛け：x² の係数を a·c、定数項を b·d に分け、ad + bc が x の係数になる組を探す。', hint: `${a * c} = ${a} × ${c}、${nstr(b * d)} を2つの数の積に分けて、たすきに掛けた和が ${nstr(a * d + b * c)} になる組を探そう。`,
         steps: [`${a} × ${par(d)} + ${par(b)} × ${c} = ${nstr(a * d + b * c)}（${X} の係数）`, `${target.html()} = ${right.html}`] });
   },
   () => {   // 複2次式 x⁴ − (p²+q²)x² + p²q²
@@ -2484,7 +2507,7 @@ gen('T3F-1-2',
     const right = fOpt([[P.lin(1, p), 1], [P.lin(1, -p), 1], [P.lin(1, q), 1], [P.lin(1, -q), 1]]);
     const wr = [fOpt([[P.lin(1, p), 1], [P.lin(1, -p), 1], [px(1, 0, q * q), 1]]), fOpt([[P.lin(1, -p), 2], [P.lin(1, -q), 2]]), fOpt([[px(1, 0, p * p), 1], [px(1, 0, -q * q), 1]]), fOpt([[P.lin(1, p), 2], [P.lin(1, q), 1], [P.lin(1, -q), 1]])];
     return chooseFac('次の式を因数分解しなさい。', right, wr, target,
-      { expr: target.html(), idea: `${X}<sup>2</sup> = <i>X</i> とおくと、<i>X</i> の2次式になる。できた式がさらに因数分解できないか確かめる。`, hint: `${X}<sup>2</sup> を1つの文字（たとえば <i>X</i>）とみて因数分解してみよう。`,
+      { expr: target.html(), idea: `${X}<sup>2</sup> = <i>X</i> とおくと、<i>X</i> の2次式になる。できた式がさらに因数分解できないか確かめる。`, hint: `${X}<sup>2</sup> を1つの文字（例えば <i>X</i>）とみて因数分解してみよう。`,
         steps: [`${X}<sup>2</sup> = <i>X</i> とおく：<i>X</i><sup>2</sup> ${MINUS} ${p * p + q * q}<i>X</i> + ${p * p * q * q} = (<i>X</i> ${MINUS} ${p * p})(<i>X</i> ${MINUS} ${q * q})`, `= (${X}<sup>2</sup> ${MINUS} ${p * p})(${X}<sup>2</sup> ${MINUS} ${q * q})`, `= ${right.html}`] });
   });
 
@@ -2502,7 +2525,7 @@ gen('T3F-1-3',
     const right = mk(Q, R);
     const wr = [mk(Q.add(P.c(1)), R.sub(B)), mk(Q.add(P.v('x', linB ? 1 : 0)).add(P.c(linB ? 0 : 1)), R), mk(Q, R.neg()), mk(Q.sub(P.c(1)), R.add(B)), mk(Q.scale(-1), R)];
     return qChoice(`${A.html()} を ${B.html()} で割ったときの商と余りはどれですか。`, right, wr,
-      { idea: '割り算は「割られる式 = 割る式 × 商 + 余り」で、余りの次数は割る式より低い。筆算で次数の高い項から消していく。', hint: `まず ${A.terms()[0].v.n === 1 ? '' : nstr(A.terms()[0].v.n)}${X}<sup>3</sup> を消すには、${B.html()} に何をかければよいか考えよう。`,
+      { idea: '割り算は「割られる式 = 割る式 × 商 + 余り」で、余りの次数は割る式より低い。筆算で次数の高い項から消していく。', hint: `まず ${A.terms()[0].v.n === 1 ? '' : nstr(A.terms()[0].v.n)}${X}<sup>3</sup> を消すには、${B.html()} に何を掛ければよいか考えよう。`,
         steps: [`筆算で、${sup(X, 3)} の項から順に消していく`, `商 ${Q.html()}，余り ${R.html()}`, `確かめ：(${B.html()})(${Q.html()}) + ${xpar(R)} = ${A.html()}`],
         verifyOpt: o => divOk(A, B, o.Q, o.R) });
   },
@@ -2529,7 +2552,7 @@ gen('T3F-1-3',
 const ratOpt = (n, d, html) => ({ html: html || fracHTML(n.html(), xpar(d)), key: 'Q' + (html || n.html() + '/' + d.html()), n, d });
 function ratSame(o, f) { for (const x of [F_(7, 3), F_(-11, 4), F_(13, 5), F_(29, 7)]) { const e = { a: F_(0), b: F_(0), x, y: F_(0) }; const dv = o.d.eval(e); if (dv.n === 0) return false; const fv = f(x); if (!fv || !o.n.eval(e).div(dv).eq(fv)) return false; } return true; }
 gen('T3F-1-4',
-  () => {   // 分数式のかけ算
+  () => {   // 分数式の掛け算
     const a = nz(-5, 5), b = nz(-5, 5); if (Math.abs(a) === Math.abs(b)) return null;
     const N1 = px(1, 0, -a * a), D1 = px(1, b, 0), N2 = px(1, 0), D2 = px(1, a);
     const f = x => { const v = [N1, D1, N2, D2].map(p => p.eval({ a: F_(0), b: F_(0), x, y: F_(0) })); if (v[1].n === 0 || v[3].n === 0) return null; return v[0].div(v[1]).mul(v[2].div(v[3])); };
@@ -2541,14 +2564,14 @@ gen('T3F-1-4',
         steps: [`= ${fracHTML(`(${px(1, a).html()})(${px(1, -a).html()})`, `${X}(${px(1, b).html()})`)} × ${fracHTML(X, D2.html())}`, `= ${right.html}`],
         verifyOpt: o => ratSame(o, f) });
   },
-  () => {   // 分数式のひき算
+  () => {   // 分数式の引き算
     const a = nz(-6, 6), b = nz(-6, 6); if (a === b) return null;
     const c = a - b, den = `(${px(1, -a).html()})(${px(1, -b).html()})`, D = px(1, -a).mul(px(1, -b));
     const f = x => { if (x.eq(F_(a)) || x.eq(F_(b))) return null; return F_(1).div(x.sub(F_(a))).sub(F_(1).div(x.sub(F_(b)))); };
     const right = ratOpt(px(c), D, fracHTML(nstr(c), den));
     const wr = [ratOpt(px(-c), D, fracHTML(nstr(-c), den)), ratOpt(px(2, -a - b), D, fracHTML(px(2, -a - b).html(), den)), ratOpt(px(1), D, fracHTML('1', den)), ratOpt(px(c), px(2, -a - b))];
     return qChoice('次の計算をしなさい。', right, wr,
-      { expr: `${fracHTML(1, px(1, -a).html())} ${MINUS} ${fracHTML(1, px(1, -b).html())}`, idea: '分母を (x − a)(x − b) にそろえて（通分して）、分子どうしを計算する。', hint: '分母をかけ合わせた式で通分しよう。ひくほうの分子にはかっこをつけて。',
+      { expr: `${fracHTML(1, px(1, -a).html())} ${MINUS} ${fracHTML(1, px(1, -b).html())}`, idea: '分母を (x − a)(x − b) にそろえて（通分して）、分子どうしを計算する。', hint: '分母を掛け合わせた式で通分しよう。引くほうの分子には括弧をつけて。',
         steps: [`= ${fracHTML(`(${px(1, -b).html()}) ${MINUS} (${px(1, -a).html()})`, den)}`, `= ${right.html}`],
         verifyOpt: o => ratSame(o, f) });
   });
@@ -2558,12 +2581,12 @@ function decDigits(v, k) { let r = v.n % v.d, s = ''; for (let i = 0; i < k; i++
 gen('T3F-1-5',
   () => {   // 循環小数を分数に
     const t = ri(1, 3); let disp, val, pat, a = 0, b = 0;
-    if (t === 1) { const ab = ri(10, 98); if (ab % 11 === 0) return null; val = F_(ab, 99); disp = `0.${String(ab).repeat(3)}…（${ab} がくり返す）`; pat = String(ab).repeat(6); }
-    else if (t === 2) { const a = ri(1, 8); val = F_(a, 9); disp = `0.${String(a).repeat(4)}…（${a} がくり返す）`; pat = String(a).repeat(12); }
-    else { a = ri(1, 9); b = ri(1, 8); if (a === b) return null; val = F_(10 * a + b - a, 90); disp = `0.${a}${String(b).repeat(4)}…（小数第2位から ${b} がくり返す）`; pat = String(a) + String(b).repeat(11); }
+    if (t === 1) { const ab = ri(10, 98); if (ab % 11 === 0) return null; val = F_(ab, 99); disp = `0.${String(ab).repeat(3)}…（${ab} が繰り返す）`; pat = String(ab).repeat(6); }
+    else if (t === 2) { const a = ri(1, 8); val = F_(a, 9); disp = `0.${String(a).repeat(4)}…（${a} が繰り返す）`; pat = String(a).repeat(12); }
+    else { a = ri(1, 9); b = ri(1, 8); if (a === b) return null; val = F_(10 * a + b - a, 90); disp = `0.${a}${String(b).repeat(4)}…（小数第2位から ${b} が繰り返す）`; pat = String(a) + String(b).repeat(11); }
     const k = t === 1 ? 2 : 1;
-    return qNum(`循環小数 ${disp} を分数で表しなさい。`, val, { idea: 'x = 循環小数 とおき、くり返しの長さだけ 10 倍・100 倍して引くと、くり返しの部分が消える。', hint: `x とおいて、${t === 1 ? '100' : '10'} 倍した式から x を引いてみよう。`,
-      steps: t === 3 ? [`10x = ${a}.${String(b).repeat(3)}…，100x = ${a}${b}.${String(b).repeat(3)}… で、小数部分が同じになる`, `100x − 10x = ${10 * a + b} − ${a} より 90x = ${9 * a + b}`, `x = ${fh(val)}`] : [`${k === 2 ? '100' : '10'}x − x で、くり返しの部分が消える`, `${k === 2 ? 99 : 9}x = ${val.mul(F_(k === 2 ? 99 : 9)).n}`, `x = ${fh(val)}`],
+    return qNum(`循環小数 ${disp} を分数で表しなさい。`, val, { idea: 'x = 循環小数 とおき、繰り返しの長さだけ 10 倍・100 倍して引くと、繰り返しの部分が消える。', hint: `x とおいて、${t === 1 ? '100' : '10'} 倍した式から x を引いてみよう。`,
+      steps: t === 3 ? [`10x = ${a}.${String(b).repeat(3)}…，100x = ${a}${b}.${String(b).repeat(3)}… で、小数部分が同じになる`, `100x − 10x = ${10 * a + b} − ${a} より 90x = ${9 * a + b}`, `x = ${fh(val)}`] : [`${k === 2 ? '100' : '10'}x − x で、繰り返しの部分が消える`, `${k === 2 ? 99 : 9}x = ${val.mul(F_(k === 2 ? 99 : 9)).n}`, `x = ${fh(val)}`],
       verify: v => v.n > 0 && v.n < v.d && decDigits(v, 12) === pat.slice(0, 12) });
   },
   () => {   // 分母の有理化 c/(√m − √n)
@@ -2573,7 +2596,7 @@ gen('T3F-1-5',
     const right = valOpt(kk === 1 ? sm : `${kk}(${sm})`, kk * (Math.sqrt(m) + Math.sqrt(n)));
     const wr = [valOpt(kk === 1 ? df : `${kk}(${df})`, kk * (Math.sqrt(m) - Math.sqrt(n))), valOpt(`${c}(${sm})`, c * (Math.sqrt(m) + Math.sqrt(n))), valOpt(fracHTML(kk === 1 ? sm : `${kk}(${sm})`, m + n), kk * (Math.sqrt(m) + Math.sqrt(n)) / (m + n)), valOpt(`${kk + 1}(${sm})`, (kk + 1) * (Math.sqrt(m) + Math.sqrt(n)))];
     return chooseVal('次の式の分母を有理化しなさい。', right, wr, target,
-      { expr: fracHTML(c, df), idea: '分母が √m − √n のときは、分子と分母に √m + √n をかける。(√m − √n)(√m + √n) = m − n。', hint: `分子と分母に (${sm}) をかけてみよう。`,
+      { expr: fracHTML(c, df), idea: '分母が √m − √n のときは、分子と分母に √m + √n を掛ける。(√m − √n)(√m + √n) = m − n。', hint: `分子と分母に (${sm}) を掛けてみよう。`,
         steps: [`= ${fracHTML(`${c}(${sm})`, `(${df})(${sm})`)}`, `= ${fracHTML(`${c}(${sm})`, `${m} ${MINUS} ${n}`)}`, `= ${right.html}`] });
   },
   () => {   // 二重根号
@@ -2584,7 +2607,7 @@ gen('T3F-1-5',
     const right = valOpt(`${r(m)} ${minus ? MINUS : '+'} ${r(n)}`, Math.sqrt(m) + (minus ? -1 : 1) * Math.sqrt(n));
     const wr = [valOpt(`${r(m)} ${minus ? '+' : MINUS} ${r(n)}`, Math.sqrt(m) - (minus ? -1 : 1) * Math.sqrt(n)), valOpt(`${r(n)} ${MINUS} ${r(m)}`, Math.sqrt(n) - Math.sqrt(m)), valOpt(`${r(s)} ${minus ? MINUS : '+'} ${r(2 * t)}`, Math.sqrt(s) + (minus ? -1 : 1) * Math.sqrt(2 * t)), valOpt(`${r(s)} ${minus ? MINUS : '+'} ${r(t)}`, Math.sqrt(s) + (minus ? -1 : 1) * Math.sqrt(t))];
     return chooseVal('次の式の二重根号をはずして簡単にしなさい。', right, wr, target,
-      { expr: `√(${s} ${minus ? MINUS : '+'} 2√${t})`, idea: `たして ${s}、かけて ${t} になる2つの数 m，n（m > n）をさがすと、√(m + n ± 2√mn) = √m ± √n。ひくときは大きいほうを前に。`, hint: `たして ${s}、かけて ${t} になる2つの数は？`,
+      { expr: `√(${s} ${minus ? MINUS : '+'} 2√${t})`, idea: `足して ${s}、掛けて ${t} になる2つの数 m，n（m > n）を探すと、√(m + n ± 2√mn) = √m ± √n。引くときは大きいほうを前に。`, hint: `足して ${s}、掛けて ${t} になる2つの数は？`,
         steps: [`${m} + ${n} = ${s}，${m} × ${n} = ${t}`, `√(${s} ${minus ? MINUS : '+'} 2√${t}) = √(${sup(`(√${m} ${minus ? MINUS : '+'} √${n})`, 2)})`, `= √${m} ${minus ? MINUS : '+'} √${n}`, `= ${right.html}${minus ? '（√' + m + ' > √' + n + ' なので、この順にすると正の数）' : ''}`] });
   });
 
@@ -2597,7 +2620,7 @@ gen('T3F-2-1',
     const z1 = [F_(nz(-5, 5)), F_(nz(-5, 5))], z2 = [F_(nz(-5, 5)), F_(nz(-5, 5))], w = cmulF(z1, z2);
     const expr = `(${cH(...z1)})(${cH(...z2)})`;
     return qMulti(`次の計算をして、<i>a</i> + <i>b</i>${II} の形で表します。実部 <i>a</i> と虚部 <i>b</i> を答えなさい。`, [{ label: '実部 <i>a</i>', answer: w[0] }, { label: '虚部 <i>b</i>', answer: w[1] }],
-      { expr, idea: `文字式と同じように展開し、${II}<sup>2</sup> = −1 におきかえる。`, hint: `ふつうに展開して、${II}<sup>2</sup> が出てきたら −1 にしよう。`,
+      { expr, idea: `文字式と同じように展開し、${II}<sup>2</sup> = −1 に置き換える。`, hint: `ふつうに展開して、${II}<sup>2</sup> が出てきたら −1 にしよう。`,
         steps: [`= ${z1[0].mul(z2[0]).n} ${MINUS} ${par(z1[0].mul(z2[1]).neg())}${II}`.replace(/.*/, `= ${nstr(z1[0].mul(z2[0]).n)} + ${par(z1[0].mul(z2[1]))}${II} + ${par(z1[1].mul(z2[0]))}${II} + ${par(z1[1].mul(z2[1]))}${II}<sup>2</sup>`), `${II}<sup>2</sup> = −1 より = ${cH(...w)}`],
         verify: ([a, b]) => { const q = cdivF([a, b], z2); return q[0].eq(z1[0]) && q[1].eq(z1[1]); } });
   },
@@ -2605,8 +2628,8 @@ gen('T3F-2-1',
     const w = [F_(nz(-4, 4)), F_(ri(-4, 4))], z2 = [F_(nz(-3, 3)), F_(nz(-3, 3))], z1 = cmulF(w, z2), n = z2[0].mul(z2[0]).add(z2[1].mul(z2[1]));
     const conj = cH(z2[0], z2[1].neg());
     return qMulti(`次の計算をして、<i>a</i> + <i>b</i>${II} の形で表します。実部 <i>a</i> と虚部 <i>b</i> を答えなさい。`, [{ label: '実部 <i>a</i>', answer: w[0] }, { label: '虚部 <i>b</i>', answer: w[1] }],
-      { expr: fracHTML(cH(...z1), cH(...z2)), idea: '分母と共役な複素数を、分子と分母にかける。分母は実数になる。', hint: `分子と分母に ${conj} をかけよう。分母は (a + bi)(a − bi) = a² + b² になる。`,
-        steps: [`分子と分母に ${conj} をかける`, `分母：${n.n}、分子：${cH(...cmulF(z1, [z2[0], z2[1].neg()]))}`, `= ${cH(...w)}`],
+      { expr: fracHTML(cH(...z1), cH(...z2)), idea: '分母と共役な複素数を、分子と分母に掛ける。分母は実数になる。', hint: `分子と分母に ${conj} を掛けよう。分母は (a + bi)(a − bi) = a² + b² になる。`,
+        steps: [`分子と分母に ${conj} を掛ける`, `分母：${n.n}、分子：${cH(...cmulF(z1, [z2[0], z2[1].neg()]))}`, `= ${cH(...w)}`],
         verify: ([a, b]) => { const q = cmulF([a, b], z2); return q[0].eq(z1[0]) && q[1].eq(z1[1]); } });
   },
   () => {   // iⁿ
@@ -2614,7 +2637,7 @@ gen('T3F-2-1',
     let z = [1, 0]; for (let i = 0; i < n; i++) z = cM(z, [0, 1]);
     const right = opts.find(o => o.c[0] === Math.round(z[0]) && o.c[1] === Math.round(z[1]));
     return qChoice(`${sup(II, n)} を計算しなさい。`, right, opts.filter(o => o !== right),
-      { idea: `${II}<sup>4</sup> = 1 なので、${II} の累乗は4つごとにくり返す。指数を4で割った余りを見る。`, hint: `${II}<sup>2</sup> = −1、${II}<sup>3</sup> = −${II}、${II}<sup>4</sup> = 1。${n} を4で割った余りは？`,
+      { idea: `${II}<sup>4</sup> = 1 なので、${II} の累乗は4つごとに繰り返す。指数を4で割った余りを見る。`, hint: `${II}<sup>2</sup> = −1、${II}<sup>3</sup> = −${II}、${II}<sup>4</sup> = 1。${n} を4で割った余りは？`,
         steps: [`${n} = 4 × ${Math.floor(n / 4)} + ${n % 4}`, n % 4 === 0 ? `${sup(II, n)} = ${sup(`(${II}<sup>4</sup>)`, n / 4)} = 1` : `${sup(II, n)} = ${n % 4 === 1 ? II : sup(II, n % 4)} = ${right.html}`],
         verifyOpt: o => { let w = [1, 0]; for (let i = 0; i < n; i++) w = [-w[1], w[0]]; return o.c[0] === w[0] && o.c[1] === w[1]; } });
   });
@@ -2690,7 +2713,7 @@ gen('T3F-2-4',
   () => {   // 剰余の定理
     const cs = [nz(1, 3) * sgn(), ri(-5, 5), ri(-6, 6), ri(-9, 9)], a = nz(-3, 3), f = px(...cs), r = f.eval({ a: F_(0), b: F_(0), x: F_(a), y: F_(0) });
     return qNum(`${f.html()} を ${px(1, -a).html()} で割ったときの余りを求めなさい。`, r,
-      { idea: '剰余の定理：P(x) を x − a で割った余りは P(a)。', hint: `割らなくても、P(${nstr(a)}) を計算すれば余りがわかる。`,
+      { idea: '剰余の定理：P(x) を x − a で割った余りは P(a)。', hint: `割らなくても、P(${nstr(a)}) を計算すれば余りが分かる。`,
         steps: [`余り = P(${nstr(a)})`, `= ${par(cs[0])}·${sup(par(a), 3)} + ${par(cs[1])}·${sup(par(a), 2)} + ${par(cs[2])}·${par(a)} + ${par(cs[3])}`, `= ${nstr(r.n)}`],
         verify: v => v.eq(F_(synRem(cs, a))) });
   },
@@ -2725,7 +2748,7 @@ gen('T3F-2-5',
     const wr = [rOpt([{ r: -r }, ...quad]), rOpt([{ r }, ...flip]), rOpt([{ r: -r }, ...flip]), rOpt([{ r }, ...quad.map(t => t.r !== undefined ? { r: t.r + 1 } : Object.assign({}, t, { i: !t.i }))])];
     const ok = o => rootsOk(f, o.roots, 3);
     return qChoice(`3次方程式 ${f.html()} = 0 を解きなさい。`, right, wr.filter(o => !ok(o)),
-      { idea: '因数定理で解を1つ見つけ（定数項の約数を代入）、x − a でくくる。残りは2次方程式。', hint: `${X} = ±1，±2，±3 … を代入して、0 になるものをさがそう。`,
+      { idea: '因数定理で解を1つ見つけ（定数項の約数を代入）、x − a でくくる。残りは2次方程式。', hint: `${X} = ±1，±2，±3 … を代入して、0 になるものを探そう。`,
         steps: [`P(${nstr(r)}) = 0 より ${px(1, -r).html()} を因数にもつ`, `${f.html()} = (${px(1, -r).html()})(${Q.html()})`, right.html],
         verifyOpt: ok });
   },
@@ -2759,14 +2782,14 @@ gen('T3F-2-6',
     const a = ri(-4, 4), b = ri(-4, 4), k = nz(-4, 4), m = nz(-4, 4); if (a === b || k === m) return null;
     const x0 = F_(k * b - m * a, k - m); if (x0.eq(F_(a)) || x0.eq(F_(b)) || x0.d > 6) return null;
     return qNum(`方程式 ${fracHTML(nstr(k), px(1, -a).html())} = ${fracHTML(nstr(m), px(1, -b).html())} を解きなさい。`, x0,
-      { pre: X + ' =', idea: '両辺に分母の積をかけて分母をはらう。最後に、分母が 0 にならないか確かめる。', hint: `両辺に (${px(1, -a).html()})(${px(1, -b).html()}) をかけよう。`,
+      { pre: X + ' =', idea: '両辺に分母の積を掛けて分母をはらう。最後に、分母が 0 にならないか確かめる。', hint: `両辺に (${px(1, -a).html()})(${px(1, -b).html()}) を掛けよう。`,
         steps: [`${nstr(k)}(${px(1, -b).html()}) = ${nstr(m)}(${px(1, -a).html()})`, `${nstr(k - m)}${X} = ${nstr(k * b - m * a)}`, `${X} = ${fh(x0)}（分母は 0 にならない）`],
         verify: v => !v.eq(F_(a)) && !v.eq(F_(b)) && F_(k).div(v.sub(F_(a))).eq(F_(m).div(v.sub(F_(b)))) });
   },
   () => {   // 無理方程式 √(x + a) = x − b
     const t1 = ri(2, 5), b = ri(-4, 4), a = t1 * (t1 - 1) - b, x1 = t1 + b, x2 = 1 - t1 + b;
     return qNum(`方程式 √(${px(1, a).html()}) = ${px(1, -b).html()} を解きなさい。`, F_(x1),
-      { pre: X + ' =', idea: '両辺を2乗して解き、もとの式に代入して確かめる。2乗すると、もとの式を満たさない解（無縁解）がまぎれこむことがある。', hint: '両辺を2乗して2次方程式を解き、出てきた解をもとの式に入れて確かめよう。',
+      { pre: X + ' =', idea: '両辺を2乗して解き、もとの式に代入して確かめる。2乗すると、もとの式を満たさない解（無縁解）が紛れ込むことがある。', hint: '両辺を2乗して2次方程式を解き、出てきた解をもとの式に入れて確かめよう。',
         steps: [`両辺を2乗：${px(1, a).html()} = ${sup(`(${px(1, -b).html()})`, 2)}`, `${px(1, -2 * b - 1, b * b - a).html()} = 0 より ${X} = ${nstr(x1)}，${nstr(x2)}`, `${X} = ${nstr(x2)} は右辺が ${nstr(x2 - b)}（負）になるので不適。${X} = ${nstr(x1)}`],
         verify: v => { if (!v.isInt()) return false; const L = v.n + a, R = v.n - b; return L >= 0 && R >= 0 && L === R * R; } });
   });
@@ -2786,7 +2809,7 @@ gen('T3F-3-1',
   () => {   // 頂点
     const a = nz(-3, 3), p = ri(-4, 4), q = ri(-6, 6), f = vfP(a, p, q);
     return qMulti(`放物線 <i>y</i> = ${f.html()} の頂点の座標を求めなさい。`, [{ label: '頂点の ' + X + ' 座標', answer: F_(p) }, { label: '頂点の <i>y</i> 座標', answer: F_(q) }],
-      { idea: 'y = a(x − p)² + q の形（平方完成）にすると、頂点は (p, q)。', hint: `${a === 1 ? '' : nstr(a) + ' で x の項をくくってから、'}( )² の形をつくろう（平方完成）。`,
+      { idea: 'y = a(x − p)² + q の形（平方完成）にすると、頂点は (p, q)。', hint: `${a === 1 ? '' : nstr(a) + ' で x の項をくくってから、'}( )² の形を作ろう（平方完成）。`,
         steps: [`<i>y</i> = ${f.html()}`, a === 1 ? `= ${sup(`(${px(1, -p).html()})`, 2)} ${MINUS} ${sup(par(p), 2)} + ${par(f.coef('x', 0))}` : `= ${nstr(a)}(${px(1, -2 * p, 0).html()}) ${f.coef('x', 0).isNeg() ? MINUS : '+'} ${fh(f.coef('x', 0).abs())}`, `= ${vfH(a, p, q)}`, `頂点 (${nstr(p)}, ${nstr(q)})`],
         verify: ([u, w]) => [1, 2].every(h => evX(f, u.add(F_(h))).eq(evX(f, u.sub(F_(h))))) && evX(f, u).eq(w) });
   },
@@ -2799,7 +2822,7 @@ gen('T3F-3-1',
     const right = mk(a, p, q);
     const wr = [mk(a, p.neg(), q), mk(a, p, c0.sub(p.mul(p))), mk(a, p, q.neg()), mk(a, p.neg(), q.neg())];
     return chooseFn(`<i>y</i> = ${f.html()} を <i>y</i> = <i>a</i>(${X} − <i>p</i>)<sup>2</sup> + <i>q</i> の形に変形したものはどれですか。`, right, wr, t => pfx(f, t), SAMP_T,
-      { idea: `${X}<sup>2</sup> の係数で x の項をくくり、(x + ○)² − ○² を使って平方完成する。くくった係数をかけ忘れない。`, hint: '展開してもとの式にもどるか、確かめてみよう。',
+      { idea: `${X}<sup>2</sup> の係数で x の項をくくり、(x + ○)² − ○² を使って平方完成する。くくった係数をかけ忘れない。`, hint: '展開してもとの式に戻るか、確かめてみよう。',
         steps: [`<i>y</i> = ${f.html()}`, `= ${vfH(a, p, q)}`, `（確かめ：展開すると ${f.html()}）`] });
   });
 
@@ -2809,7 +2832,7 @@ gen('T3F-3-2',
     const right = vfOpt(a, p + m, q + n);
     const wr = [vfOpt(a, p - m, q + n), vfOpt(a, p + m, q - n), vfOpt(a, p - m, q - n), vfOpt(-a, p + m, q + n)];
     return chooseFn(`放物線 <i>y</i> = ${f.html()} を、${X} 軸方向に ${nstr(m)}，<i>y</i> 軸方向に ${nstr(n)} だけ平行移動した放物線の式はどれですか。`, right, wr, t => pfx(f, t - m) + n, SAMP_T,
-      { idea: '平方完成して頂点を求め、頂点を移動する。（または x を x − m，y を y − n におきかえる）', hint: 'まず頂点を求めて、その頂点がどこに移るか考えよう。',
+      { idea: '平方完成して頂点を求め、頂点を移動する。（または x を x − m，y を y − n に置き換える）', hint: 'まず頂点を求めて、その頂点がどこに移るか考えよう。',
         steps: [`<i>y</i> = ${vfH(a, p, q)} の頂点は (${nstr(p)}, ${nstr(q)})`, `移動後の頂点は (${nstr(p + m)}, ${nstr(q + n)})`, right.html] });
   },
   () => {   // 対称移動
@@ -2820,7 +2843,7 @@ gen('T3F-3-2',
     const opts = polys.map(p => ({ html: '<i>y</i> = ' + p.html(), key: 'P' + p.html(), f: t => pfx(p, t) }));
     const extra = { html: '<i>y</i> = ' + px(-a, -b, c).html(), key: 'P' + px(-a, -b, c).html(), f: t => pfx(px(-a, -b, c), t) };
     return chooseFn(`放物線 <i>y</i> = ${f.html()} を ${name} に関して対称移動した放物線の式はどれですか。`, opts[k], [...opts.filter((_, i) => i !== k), extra], tr[k], SAMP_T,
-      { idea: 'x 軸に関して対称：y を −y に。y 軸に関して対称：x を −x に。原点に関して対称：x を −x，y を −y に。', hint: ['y を −y におきかえよう。', 'x を −x におきかえよう。', 'x を −x、y を −y におきかえよう。'][k],
+      { idea: 'x 軸に関して対称：y を −y に。y 軸に関して対称：x を −x に。原点に関して対称：x を −x，y を −y に。', hint: ['y を −y に置き換えよう。', 'x を −x に置き換えよう。', 'x を −x、y を −y に置き換えよう。'][k],
         steps: [['−<i>y</i> = ' + f.html(), '<i>y</i> = ' + f.html().replace(/<i>x<\/i>/g, '(−<i>x</i>)'), '−<i>y</i> = ' + f.html().replace(/<i>x<\/i>/g, '(−<i>x</i>)')][k], opts[k].html] });
   });
 
@@ -2832,7 +2855,7 @@ gen('T3F-3-3',
     let mx = vals[0], mn = vals[0]; for (const v of vals) { if (v.cmp(mx) > 0) mx = v; if (v.cmp(mn) < 0) mn = v; }
     const inside = p >= s && p <= t;
     return qMulti(`関数 <i>y</i> = ${f.html()}（${nstr(s)} ≦ ${X} ≦ ${nstr(t)}）の最大値と最小値を求めなさい。`, [{ label: '最大値', answer: mx }, { label: '最小値', answer: mn }],
-      { idea: 'グラフをかいて、範囲の両はしと頂点の y 座標をくらべる。頂点が範囲に入るかどうかが大事。', hint: `平方完成すると <i>y</i> = ${vfH(a, p, q)}。頂点の ${X} = ${nstr(p)} は範囲に入っている？`,
+      { idea: 'グラフをかいて、範囲の両端と頂点の y 座標を比べる。頂点が範囲に入るかどうかが大事。', hint: `平方完成すると <i>y</i> = ${vfH(a, p, q)}。頂点の ${X} = ${nstr(p)} は範囲に入っている？`,
         steps: [`<i>y</i> = ${vfH(a, p, q)}，頂点 (${nstr(p)}, ${nstr(q)})${inside ? '（範囲に入る）' : '（範囲の外）'}`, `${X} = ${nstr(s)} のとき <i>y</i> = ${nstr(evX(f, s).n)}，${X} = ${nstr(t)} のとき <i>y</i> = ${nstr(evX(f, t).n)}`, `最大値 ${nstr(mx.n)}，最小値 ${nstr(mn.n)}`],
         verify: ([M, m]) => { let hi = -Infinity, lo = Infinity; for (let x = s; x <= t + 1e-9; x += 0.125) { const y = a * (x - p) ** 2 + q; hi = Math.max(hi, y); lo = Math.min(lo, y); } return near(M.toNumber(), hi) && near(m.toNumber(), lo); } });
   },
@@ -2846,7 +2869,7 @@ gen('T3F-3-3',
   () => {   // 周の長さが決まった長方形の面積の最大
     const L = 4 * ri(3, 12), w = L / 4;
     const thing = pick(['畑', '花だん', 'ポスター', '秘密基地の床']);
-    return qNum(`周の長さが ${L} m の長方形の${thing}をつくります。面積が最大になるときの面積を求めなさい。`, F_(w * w),
+    return qNum(`周の長さが ${L} m の長方形の${thing}を作ります。面積が最大になるときの面積を求めなさい。`, F_(w * w),
       { post: ' m²', idea: '縦を x m とすると横は (周 ÷ 2 − x) m。面積は x の2次関数になるので、平方完成して最大値を求める。', hint: `縦を x m とすると、横は (${L / 2} − x) m。面積 y = x(${L / 2} − x)。`,
         steps: [`<i>y</i> = ${X}(${L / 2} ${MINUS} ${X}) = ${px(-1, L / 2, 0).html()}`, `= ${vfH(-1, w, w * w)}`, `${X} = ${w} のとき最大値 ${w * w}（正方形）`],
         verify: v => { let best = 0; for (let x = 0; x <= L / 2; x += 0.01) best = Math.max(best, x * (L / 2 - x)); return v.toNumber() >= best - 1e-9 && v.toNumber() - best < 0.01 && near(v.toNumber(), (L / 4) * (L / 4)); } });
@@ -2857,7 +2880,7 @@ gen('T3F-3-4',
     const a = nz(-3, 3), p = ri(-3, 3), q = ri(-5, 5), d = nz(-3, 3), x1 = p + d, y1 = a * d * d + q, f = vfP(a, p, q);
     return qMulti(`頂点が点 (${nstr(p)}, ${nstr(q)}) で、点 (${nstr(x1)}, ${nstr(y1)}) を通る放物線を <i>y</i> = <i>a</i>${X}<sup>2</sup> + <i>b</i>${X} + <i>c</i> と表すとき、<i>a</i>，<i>b</i>，<i>c</i> を求めなさい。`,
       [{ label: '<i>a</i>', answer: f.coef('x', 2) }, { label: '<i>b</i>', answer: f.coef('x', 1) }, { label: '<i>c</i>', answer: f.coef('x', 0) }],
-      { idea: '頂点がわかっているときは y = a(x − p)² + q とおき、通る点を代入して a を求める。', hint: `<i>y</i> = ${lcH([[1, `<i>a</i>${p === 0 ? sup(X, 2) : sup(`(${px(1, -p).html()})`, 2)}`], [q, '']])} とおいて、(${nstr(x1)}, ${nstr(y1)}) を代入しよう。`,
+      { idea: '頂点が分かっているときは y = a(x − p)² + q とおき、通る点を代入して a を求める。', hint: `<i>y</i> = ${lcH([[1, `<i>a</i>${p === 0 ? sup(X, 2) : sup(`(${px(1, -p).html()})`, 2)}`], [q, '']])} とおいて、(${nstr(x1)}, ${nstr(y1)}) を代入しよう。`,
         steps: [`<i>y</i> = ${lcH([[1, `<i>a</i>${p === 0 ? sup(X, 2) : sup(`(${px(1, -p).html()})`, 2)}`], [q, '']])} に代入：${nstr(y1)} = ${lcH([[d * d, '<i>a</i>'], [q, '']])}`, `<i>a</i> = ${nstr(a)}`, `<i>y</i> = ${vfH(a, p, q)} = ${f.html()}`],
         verify: ([A, B, C]) => { const g = px(A, B, C); return evX(g, x1).eq(F_(y1)) && evX(g, p).eq(F_(q)) && evX(g, p + 1).eq(evX(g, p - 1)); } });
   },
@@ -2866,7 +2889,7 @@ gen('T3F-3-4',
     const pts = xs.map(x => [x, evX(f, x).n]);
     return qMulti(`3点 ${pts.map(([x, y]) => `(${nstr(x)}, ${nstr(y)})`).join('，')} を通る放物線を <i>y</i> = <i>a</i>${X}<sup>2</sup> + <i>b</i>${X} + <i>c</i> と表すとき、<i>a</i>，<i>b</i>，<i>c</i> を求めなさい。`,
       [{ label: '<i>a</i>', answer: F_(a) }, { label: '<i>b</i>', answer: F_(b) }, { label: '<i>c</i>', answer: F_(c) }],
-      { idea: '3点の座標を代入して、a，b，c の連立3元1次方程式を解く。', hint: '3つの点をそれぞれ代入して、式を3つつくろう。ひき算で c を消すと楽。',
+      { idea: '3点の座標を代入して、a，b，c の連立3元1次方程式を解く。', hint: '3つの点をそれぞれ代入して、式を3つ作ろう。引き算で c を消すと楽。',
         steps: pts.map(([x, y]) => `${nstr(y)} = ${lcH([[x * x, '<i>a</i>'], [x, '<i>b</i>'], [1, '<i>c</i>']])}`).concat([`<i>a</i> = ${nstr(a)}，<i>b</i> = ${nstr(b)}，<i>c</i> = ${nstr(c)}`]),
         verify: ([A, B, C]) => pts.every(([x, y]) => A.mul(F_(x * x)).add(B.mul(F_(x))).add(C).eq(F_(y))) });
   });
@@ -2878,7 +2901,7 @@ gen('T3F-3-5',
     if (t === 0) { const r = nz(-4, 4); b = -2 * a * r; c = a * r * r; } else { b = ri(-7, 7); c = nz(-6, 6); }
     const f = px(a, b, c), D = b * b - 4 * a * c, k = D > 0 ? 2 : D === 0 ? 1 : 0;
     return qChoice(`放物線 <i>y</i> = ${f.html()} と ${X} 軸の共有点の個数はどれですか。`, CNT[k], CNT.filter((_, i) => i !== k),
-      { idea: '共有点の x 座標は、2次方程式 ax² + bx + c = 0 の実数解。判別式 D の符号で個数がわかる。', hint: `D = b² − 4ac を計算しよう。`,
+      { idea: '共有点の x 座標は、2次方程式 ax² + bx + c = 0 の実数解。判別式 D の符号で個数が分かる。', hint: `D = b² − 4ac を計算しよう。`,
         steps: [`D = ${sup(par(b), 2)} − 4·${par(a)}·${par(c)} = ${nstr(D)}`, `D ${D > 0 ? '> 0' : D === 0 ? '= 0' : '< 0'} より ${CNT[k].html}`],
         verifyOpt: o => { const r = quadRoots(a, b, c); const real = Math.abs(r[0][1]) < 1e-9; const cnt = !real ? 0 : near(r[0][0], r[1][0]) ? 1 : 2; return o.key === CNT[cnt].key; } });
   },
@@ -2916,7 +2939,7 @@ gen('T3F-3-6',
     const right = ivOpt(ivH(r1, r2, kind), ivP(r1, r2, kind));
     const wr = ['in', 'inE', 'out', 'outE'].filter(k => k !== kind).map(k => ivOpt(ivH(r1, r2, k), ivP(r1, r2, k))).concat([ivOpt(ivH(-r2, -r1, kind), ivP(-r2, -r1, kind))]);
     return chooseIv(`2次不等式 ${f.html()} ${rel} 0 を解きなさい。`, right, wr, x => test(pfx(f, x)), GRID(-9, 9, 0.5),
-      { idea: '左辺を因数分解して、グラフ（放物線）が x 軸より上か下かで考える。' + (a < 0 ? 'x² の係数が負なら、両辺に −1 をかけて不等号の向きを変えると考えやすい。' : ''), hint: `${f.html()} = 0 の解は ${X} = ${nstr(r1)}，${nstr(r2)}。グラフをかいて、${rel === '&gt;' || rel === '≧' ? '上' : '下'}にある部分の ${X} の範囲を見よう。`,
+      { idea: '左辺を因数分解して、グラフ（放物線）が x 軸より上か下かで考える。' + (a < 0 ? 'x² の係数が負なら、両辺に −1 を掛けて不等号の向きを変えると考えやすい。' : ''), hint: `${f.html()} = 0 の解は ${X} = ${nstr(r1)}，${nstr(r2)}。グラフをかいて、${rel === '&gt;' || rel === '≧' ? '上' : '下'}にある部分の ${X} の範囲を見よう。`,
         steps: [`${f.html()} = ${a === 1 ? '' : a === -1 ? MINUS : nstr(a)}${xr(r1)}${xr(r2)}`, `グラフは ${X} = ${nstr(r1)}，${nstr(r2)} で ${X} 軸と交わる（${a > 0 ? '下に凸' : '上に凸'}）`, right.html] });
   },
   () => {   // 実数解のない2次不等式
@@ -2958,7 +2981,7 @@ gen('T3F-3-7',
     const right = ivOpt(`${nstr(lo)} &lt; ${X} &lt; ${nstr(hi)}`, x => x > lo && x < hi);
     const wr = [ivOpt(ivH(r1, r2, 'in'), ivP(r1, r2, 'in')), ivOpt(`${nstr(up ? r1 : b)} &lt; ${X} &lt; ${nstr(up ? b : r2)}`, x => x > (up ? r1 : b) && x < (up ? b : r2)), ivOpt(`${nstr(lo)} ≦ ${X} ≦ ${nstr(hi)}`, x => x >= lo && x <= hi), ivOpt(up ? `${X} &gt; ${nstr(r2)}` : `${X} &lt; ${nstr(r1)}`, x => up ? x > r2 : x < r1)];
     return chooseIv(`連立不等式 { ${f.html()} &lt; 0，${lin} } を解きなさい。`, right, wr, x => pfx(f, x) < 0 && (up ? x > b : x < b), GRID(-9, 9, 0.5),
-      { idea: 'それぞれの不等式を解いて、数直線で共通部分をとる。', hint: `${f.html()} &lt; 0 の解は ${ivH(r1, r2, 'in')}。数直線にかいて、${lin} と重なる部分をさがそう。`,
+      { idea: 'それぞれの不等式を解いて、数直線で共通部分をとる。', hint: `${f.html()} &lt; 0 の解は ${ivH(r1, r2, 'in')}。数直線にかいて、${lin} と重なる部分を探そう。`,
         steps: [`${f.html()} &lt; 0 より ${ivH(r1, r2, 'in')}`, `${lin} との共通部分`, right.html] });
   });
 
@@ -3013,7 +3036,7 @@ gen('T3F-4-2',
     const area = (pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) - (pts[2][0] - pts[0][0]) * (pts[1][1] - pts[0][1]); if (area === 0) return null;
     const gx = F_(sx, 3), gy = F_(sy, 3); if (gx.d > 1 && gy.d > 1 && Math.random() < 0.5) return null;
     return qMulti(`3点 A${ptH(...pts[0])}，B${ptH(...pts[1])}，C${ptH(...pts[2])} を頂点とする △ABC の重心 G の座標を求めなさい。`, [{ label: 'G の ' + X + ' 座標', answer: gx }, { label: 'G の ' + Yi + ' 座標', answer: gy }],
-      { idea: '重心の座標は、3つの頂点の座標の平均。((x₁ + x₂ + x₃)/3, (y₁ + y₂ + y₃)/3)', hint: '3つの x 座標をたして 3 で割ろう。y 座標も同じ。',
+      { idea: '重心の座標は、3つの頂点の座標の平均。((x₁ + x₂ + x₃)/3, (y₁ + y₂ + y₃)/3)', hint: '3つの x 座標を足して 3 で割ろう。y 座標も同じ。',
         steps: [`${X} = ${fracHTML(pts.map(p => par(p[0])).join(' + '), 3)} = ${fh(gx)}`, `${Yi} = ${fracHTML(pts.map(p => par(p[1])).join(' + '), 3)} = ${fh(gy)}`],
         verify: ([u, w]) => { const M = [(pts[1][0] + pts[2][0]) / 2, (pts[1][1] + pts[2][1]) / 2]; return near(u.toNumber(), pts[0][0] + (M[0] - pts[0][0]) * 2 / 3) && near(w.toNumber(), pts[0][1] + (M[1] - pts[0][1]) * 2 / 3); } });
   });
@@ -3080,7 +3103,7 @@ gen('T3F-4-5',
     const r = ri(1, 4), [a, b] = pick([[3, 4], [4, 3]]), t = ri(0, 2), c = sgn() * (t === 1 ? 5 * r : t === 0 ? ri(0, 5 * r - 1) : ri(5 * r + 1, 5 * r + 8));
     const d = Math.abs(c) / 5, k = d < r ? 2 : d === r ? 1 : 0;
     return qChoice(`円 ${X}<sup>2</sup> + ${Yi}<sup>2</sup> = ${r * r} と直線 ${lcH([[a, X], [b, Yi]])} = ${nstr(c)} の共有点の個数はどれですか。`, CNT[k], CNT.filter((_, i) => i !== k),
-      { idea: '円の中心と直線の距離 d と半径 r をくらべる。d < r なら2個、d = r なら1個（接する）、d > r なら0個。', hint: `原点と直線の距離 d = |${nstr(-c)}| / √(${a * a} + ${b * b}) を求めよう。`,
+      { idea: '円の中心と直線の距離 d と半径 r を比べる。d < r なら2個、d = r なら1個（接する）、d > r なら0個。', hint: `原点と直線の距離 d = |${nstr(-c)}| / √(${a * a} + ${b * b}) を求めよう。`,
         steps: [`d = ${fracHTML(Math.abs(c), 5)}${Math.abs(c) % 5 === 0 ? ' = ' + Math.abs(c) / 5 : ''}，r = ${r}`, `d ${k === 2 ? '&lt;' : k === 1 ? '=' : '&gt;'} r より ${CNT[k].html}`],
         verifyOpt: o => { const A2 = a * a + b * b, B2 = -2 * a * c, C2 = c * c - b * b * r * r; const D = B2 * B2 - 4 * A2 * C2; const n = D > 1e-9 ? 2 : Math.abs(D) <= 1e-9 ? 1 : 0; return o.key === CNT[n].key; } });
   },
@@ -3149,7 +3172,7 @@ gen('T3F-4-7',
     let best = -Infinity, bv = null; for (const v of verts) { const z = k * v[0] + l * v[1]; if (z > best + 1e-9) { best = z; bv = v; } }
     const ans = F_(Math.round(best * 6), 6);
     return qNum(`${X}，${Yi} が4つの不等式 ${X} ≧ 0，${Yi} ≧ 0，${lcH([[a1, X], [b1, Yi]])} ≦ ${c1}，${lcH([[a2, X], [b2, Yi]])} ≦ ${c2} を満たすとき、${lcH([[k, X], [l, Yi]])} の最大値を求めなさい。`, ans,
-      { idea: `領域（多角形）をかき、${lcH([[k, X], [l, Yi]])} = <i>k</i> とおいた直線を動かす。最大になるのは領域の頂点のどれか。`, hint: '領域の頂点を求めて、それぞれで値を計算してくらべよう。',
+      { idea: `領域（多角形）をかき、${lcH([[k, X], [l, Yi]])} = <i>k</i> とおいた直線を動かす。最大になるのは領域の頂点のどれか。`, hint: '領域の頂点を求めて、それぞれで値を計算して比べよう。',
         steps: [`頂点：${verts.map(v => ptH(F_(Math.round(v[0] * 6), 6), F_(Math.round(v[1] * 6), 6))).join('，')}`, `値：${verts.map(v => fh(F_(Math.round((k * v[0] + l * v[1]) * 6), 6))).join('，')}`, `最大値 ${fh(ans)}（${ptH(F_(Math.round(bv[0] * 6), 6), F_(Math.round(bv[1] * 6), 6))} のとき）`],
         verify: v => { let m = -Infinity; const X0 = Math.max(c1, c2); for (let i = 0; i <= X0 * 12; i++) for (let j = 0; j <= X0 * 12; j++) { const x = i / 12, y = j / 12; if (feas(x, y)) m = Math.max(m, k * x + l * y); } return near(m, v.toNumber()); } });
   });
@@ -3186,7 +3209,7 @@ gen('T3F-5-1',
     const lens = {}; if (hide !== 'c') lens.AB = [String(c), c]; if (hide !== 'a') lens.BC = [String(a), a]; if (hide !== 'b') lens.CA = [String(b), b];
     const given = [['AB', c, 'c'], ['BC', a, 'a'], ['CA', b, 'b']].filter(t => t[2] !== hide);
     return qNum(`∠C = 90° の直角三角形 ABC で、${given.map(t => `${t[0]} = ${t[1]}`).join('，')} のとき、${fn} A の値を求めなさい。`, val,
-      { fig: triFig(pts, lens, {}, { right: ['A', 'C', 'B'] }), idea: 'sin A = 対辺/斜辺，cos A = 底辺/斜辺，tan A = 対辺/底辺（A から見て）。たりない辺は三平方の定理で求める。', hint: `A から見て、向かいの辺（対辺）は BC、斜辺は AB。${hide === 'c' ? 'AB' : hide === 'a' ? 'BC' : 'CA'} は三平方の定理で求めよう。`,
+      { fig: triFig(pts, lens, {}, { right: ['A', 'C', 'B'] }), idea: 'sin A = 対辺/斜辺，cos A = 底辺/斜辺，tan A = 対辺/底辺（A から見て）。足りない辺は三平方の定理で求める。', hint: `A から見て、向かいの辺（対辺）は BC、斜辺は AB。${hide === 'c' ? 'AB' : hide === 'a' ? 'BC' : 'CA'} は三平方の定理で求めよう。`,
         steps: [`${hide === 'c' ? `AB = √(${a}<sup>2</sup> + ${b}<sup>2</sup>) = ${c}` : hide === 'a' ? `BC = √(${c}<sup>2</sup> − ${b}<sup>2</sup>) = ${a}` : `CA = √(${c}<sup>2</sup> − ${a}<sup>2</sup>) = ${b}`}`, `${fn} A = ${{ sin: fracHTML('BC', 'AB'), cos: fracHTML('CA', 'AB'), tan: fracHTML('BC', 'CA') }[fn]} = ${fh(val)}`],
         verify: v => near(v.toNumber(), TRIG[fn](Math.atan2(a, b))) });
   },
@@ -3201,7 +3224,7 @@ gen('T3F-5-1',
     const coef = d0 === 45 ? F_(base) : d0 === 60 ? F_(base) : F_(base, 3), post = d0 === 45 ? ' m' : '√3 m', H = base * dtan(d0);
     const thing = pick(['木', '塔', '電波塔', 'ロケット']);
     const F = Fig({ aria: '高さを求める図' }); F.P('A', 0, 0).P('B', base, 0).P('C', base, H).poly(['A', 'B', 'C']).right('A', 'B', 'C').ang('B', 'A', 'C', `${d0}°`, d0).len('A', 'B', `${base} m`, base).len('B', 'C', 'x', H, { ans: true, av: coef.toNumber() });
-    return qNum(`${thing}の根もと B から ${base} m はなれた地点 A から、${thing}の先 C を見上げた角が ${d0}° でした。${thing}の高さ BC を求めなさい。（目の高さは考えない）`, coef,
+    return qNum(`${thing}の根もと B から ${base} m 離れた地点 A から、${thing}の先 C を見上げた角が ${d0}° でした。${thing}の高さ BC を求めなさい。（目の高さは考えない）`, coef,
       { post, fig: F.done(), idea: 'tan A = BC/AB より、BC = AB × tan A。', hint: `tan ${d0}° = ${tvOf(dtan(d0)).html}。BC = ${base} × tan ${d0}°。`,
         steps: [`BC = ${base} × tan ${d0}° = ${base} × ${tvOf(dtan(d0)).html}`, `= ${fh(coef)}${post.trim()}`],
         verify: v => near(v.toNumber() * (d0 === 45 ? 1 : Math.sqrt(3)), H) });
@@ -3248,7 +3271,7 @@ gen('T3F-5-3',
     const cands = [[...sol].map(d => 180 - d).sort((a, b) => a - b), sol.slice(0, 1), [...new Set(sol.map(d => d <= 90 ? 90 - d : d))].sort((a, b) => a - b), sol.length === 1 ? [sol[0], 180 - sol[0]].sort((a, b) => a - b) : [sol[0]], DEG_SET.filter(d => !sol.includes(d) && (d !== 90 || fn !== 'tan')).slice(0, 2), [pick(DEG_SET.filter(d => !sol.includes(d)))]];
     const wr = cands.map(a => angSetOpt([...new Set(a)].sort((x, y) => x - y)));
     return qChoice(`0° ≦ θ ≦ 180° のとき、${fn} θ = ${tvOf(v).html} を満たす θ を求めなさい。`, right, wr,
-      { idea: '半径1の半円をかき、sin なら y 座標、cos なら x 座標が等しい点をさがす。sin は2つ見つかることが多い。', hint: fn === 'sin' ? `${Yi} 座標が ${tvOf(v).html} になる半円上の点は、いくつある？` : fn === 'cos' ? `${X} 座標が ${tvOf(v).html} になる半円上の点をさがそう。` : '傾きが tan θ になる直線を考えよう。',
+      { idea: '半径1の半円をかき、sin なら y 座標、cos なら x 座標が等しい点を探す。sin は2つ見つかることが多い。', hint: fn === 'sin' ? `${Yi} 座標が ${tvOf(v).html} になる半円上の点は、いくつある？` : fn === 'cos' ? `${X} 座標が ${tvOf(v).html} になる半円上の点を探そう。` : '傾きが tan θ になる直線を考えよう。',
         steps: [`${fn} θ = ${tvOf(v).html}`, right.html],
         verifyOpt: o => { const ok = d => (fn !== 'tan' || d !== 90) && near(TRIG[fn](d2r(d)), v); for (let d = 0; d <= 180; d++) { if (ok(d) !== o.arr.includes(d)) return false; } return true; } });
   },
@@ -3270,7 +3293,7 @@ gen('T3F-5-4',
     const P3 = triSSS(a, b, c);
     const fig = triFig(P3, { AB: [String(c), c], CA: [String(b), b], BC: ['x', a, { ans: true }] }, { A: [`${A}°`, A] });
     return qNum(`△ABC で、b = CA = ${b}，c = AB = ${c}，A = ${A}° のとき、a = BC を求めなさい。`, F_(a),
-      { fig, idea: '2辺とその間の角がわかっているときは余弦定理 a² = b² + c² − 2bc cos A。', hint: `cos ${A}° = ${A === 60 ? '1/2' : '−1/2'}。a<sup>2</sup> = ${b}<sup>2</sup> + ${c}<sup>2</sup> − 2·${b}·${c}·cos ${A}°。`,
+      { fig, idea: '2辺とその間の角が分かっているときは余弦定理 a² = b² + c² − 2bc cos A。', hint: `cos ${A}° = ${A === 60 ? '1/2' : '−1/2'}。a<sup>2</sup> = ${b}<sup>2</sup> + ${c}<sup>2</sup> − 2·${b}·${c}·cos ${A}°。`,
         steps: [`a<sup>2</sup> = ${b * b} + ${c * c} − 2·${b}·${c}·${A === 60 ? fracHTML(1, 2) : `(${MINUS}${fracHTML(1, 2)})`}`, `= ${a * a}`, `a &gt; 0 より a = ${a}`],
         verify: v => near(v.toNumber() ** 2, b * b + c * c - 2 * b * c * dcos(A)) && v.toNumber() > 0 });
   },
@@ -3278,7 +3301,7 @@ gen('T3F-5-4',
     const A = pick([60, 120]), [b, c, a] = pick(A === 60 ? TRI60 : TRI120), P3 = triSSS(a, b, c);
     const fig = triFig(P3, { AB: [String(c), c], CA: [String(b), b], BC: [String(a), a] }, { A: ['A', A, { ans: true }] });
     return qNum(`△ABC で、a = ${a}，b = ${b}，c = ${c} のとき、角 A の大きさを求めなさい。`, F_(A),
-      { post: '°', fig, idea: '3辺がわかっているときは cos A = (b² + c² − a²)/(2bc) を計算し、cos の値から角を求める。', hint: `cos A = ${fracHTML(`${b}<sup>2</sup> + ${c}<sup>2</sup> − ${a}<sup>2</sup>`, `2·${b}·${c}`)} を計算しよう。`,
+      { post: '°', fig, idea: '3辺が分かっているときは cos A = (b² + c² − a²)/(2bc) を計算し、cos の値から角を求める。', hint: `cos A = ${fracHTML(`${b}<sup>2</sup> + ${c}<sup>2</sup> − ${a}<sup>2</sup>`, `2·${b}·${c}`)} を計算しよう。`,
         steps: [`cos A = ${fracHTML(`${b * b} + ${c * c} − ${a * a}`, 2 * b * c)} = ${A === 60 ? fracHTML(1, 2) : MINUS + fracHTML(1, 2)}`, `A = ${A}°`],
         verify: v => near(v.toNumber(), Math.acos((b * b + c * c - a * a) / (2 * b * c)) * 180 / Math.PI) });
   },
@@ -3367,7 +3390,7 @@ gen('T3F-6-1',
   () => {   // 弧度 → 度
     const d = pick([30, 45, 60, 90, 120, 135, 150, 210, 225, 240, 300, 315, 330, 36, 72, 108, 20, 40]);
     return qNum(`${degPi(d)} を度で表しなさい。`, F_(d),
-      { post: '°', idea: 'π ラジアン = 180°。π を 180° におきかえればよい。', hint: 'π のところに 180° を入れて計算しよう。',
+      { post: '°', idea: 'π ラジアン = 180°。π を 180° に置き換えればよい。', hint: 'π のところに 180° を入れて計算しよう。',
         steps: [`${degPi(d)} → π = 180° として ${d}°`], verify: x => near(d2r(x.toNumber()), d * Math.PI / 180) });
   },
   () => {   // おうぎ形の弧の長さ・面積
@@ -3385,7 +3408,7 @@ gen('T3F-6-1',
   () => {   // 一般角
     const base = ri(1, 35) * 10, k = pick([1, 2, -1, -2]), d = base + 360 * k;
     return qNum(`${d < 0 ? MINUS + (-d) : d}° の動径と同じ位置にある角 θ を、0° ≦ θ &lt; 360° の範囲で求めなさい。`, F_(base),
-      { post: '°', idea: '360° 回ると同じ位置。θ + 360°×n はすべて同じ動径。', hint: `${d < 0 ? MINUS + (-d) : d}° に 360° を何回かたしたりひいたりして、0° 以上 360° 未満にしよう。`,
+      { post: '°', idea: '360° 回ると同じ位置。θ + 360°×n はすべて同じ動径。', hint: `${d < 0 ? MINUS + (-d) : d}° に 360° を何回か足したり引いたりして、0° 以上 360° 未満にしよう。`,
         steps: [`${d < 0 ? MINUS + (-d) : d}° = ${base}° ${k > 0 ? '+' : MINUS} 360° × ${Math.abs(k)}`, `θ = ${base}°`],
         verify: x => { const t = x.toNumber(); return t >= 0 && t < 360 && ((d - t) % 360 + 360) % 360 === 0; } });
   });
@@ -3442,7 +3465,7 @@ gen('T3F-6-4',
     const a = nz(-3, 3), c = ri(-3, 3), fn = pick(['sin', 'cos']), k = pick([1, 2, 3]);
     const top = Math.abs(a) + c, bot = -Math.abs(a) + c;
     return qMulti(`y = ${lcH([[a, fn + ' ' + (k === 1 ? 'θ' : k + 'θ')], [c, '']])} の最大値と最小値を求めなさい。`, [{ label: '最大値', answer: F_(top) }, { label: '最小値', answer: F_(bot) }],
-      { idea: `${fn} の値は −1 から 1 まで動く。a 倍して c をたす。`, hint: `−1 ≦ ${fn} ${k === 1 ? 'θ' : k + 'θ'} ≦ 1 から、y の範囲を考えよう。${a < 0 ? '負の数をかけると大小が入れかわる。' : ''}`,
+      { idea: `${fn} の値は −1 から 1 まで動く。a 倍して c を足す。`, hint: `−1 ≦ ${fn} ${k === 1 ? 'θ' : k + 'θ'} ≦ 1 から、y の範囲を考えよう。${a < 0 ? '負の数を掛けると大小が入れ替わる。' : ''}`,
         steps: [`−1 ≦ ${fn} ${k === 1 ? 'θ' : k + 'θ'} ≦ 1`, `${bot} ≦ y ≦ ${top}`],
         verify: ([M, m]) => { let mx = -1e9, mn = 1e9; for (let i = 0; i < 2000; i++) { const y = a * TRIG[fn](k * i * Math.PI / 1000) + c; mx = Math.max(mx, y); mn = Math.min(mn, y); } return near(M.toNumber(), mx) && near(m.toNumber(), mn); } });
   },
@@ -3452,7 +3475,7 @@ gen('T3F-6-4',
     const opts = [[`y = ${fn}(θ − ${sh})`, t => TRIG[fn](t - d2r(d))], [`y = ${fn}(θ + ${sh})`, t => TRIG[fn](t + d2r(d))], [`y = ${fn} θ − ${sh}`, t => TRIG[fn](t) - d2r(d)], [`y = ${fn} θ + ${sh}`, t => TRIG[fn](t) + d2r(d)], [`y = ${fn}(${sh}θ)`, t => TRIG[fn](t * d2r(d))]].map(([h, g]) => fnOpt(h, g));
     const right = opts[dir > 0 ? 0 : 1];
     return chooseFn(`y = ${fn} θ のグラフを θ 軸方向に ${dir > 0 ? '' : MINUS}${sh} だけ平行移動したグラフの式はどれですか。`, right, opts.filter(o => o !== right), f, [0.3, 1.1, 2.2, 4],
-      { idea: 'θ 軸方向に p だけ平行移動すると、θ を θ − p におきかえた式になる。', hint: `θ を θ − (${dir > 0 ? '' : MINUS}${sh}) におきかえよう。`,
+      { idea: 'θ 軸方向に p だけ平行移動すると、θ を θ − p に置き換えた式になる。', hint: `θ を θ − (${dir > 0 ? '' : MINUS}${sh}) に置き換えよう。`,
         steps: [`θ → θ − (${dir > 0 ? '' : MINUS}${sh})`, right.html] });
   });
 
@@ -3467,7 +3490,7 @@ gen('T3F-6-5',
     const vh = tvOf(v).html, lhs = m === 2 && /fracSlash|frac/.test(vh) && !/√3<\/span>?$/.test('') ? null : null;
     const wr = [sol.slice(0, 1), sol.map(d => (360 - d) % 360).sort((a, b) => a - b), sol.map(d => (180 - d + 360) % 360).sort((a, b) => a - b), sol.map(d => (d + 90) % 360).sort((a, b) => a - b), sol.concat([(sol[0] + 180) % 360]).sort((a, b) => a - b)].map(a => radSetOpt([...new Set(a)].sort((x, y) => x - y)));
     return qChoice(`0 ≦ θ &lt; 2π のとき、${fn} θ = ${vh} を解きなさい。`, right, wr,
-      { idea: '単位円で、sin なら y 座標、cos なら x 座標、tan なら傾きが等しい点をさがす。1周の中に2つあることが多い。', hint: fn === 'tan' ? '直線 x = 1 の上の点 (1, tan θ) と原点を結ぶ直線を考えよう。' : `単位円の上で ${fn === 'sin' ? Yi : X} 座標が ${vh} の点をさがそう。`,
+      { idea: '単位円で、sin なら y 座標、cos なら x 座標、tan なら傾きが等しい点を探す。1周の中に2つあることが多い。', hint: fn === 'tan' ? '直線 x = 1 の上の点 (1, tan θ) と原点を結ぶ直線を考えよう。' : `単位円の上で ${fn === 'sin' ? Yi : X} 座標が ${vh} の点を探そう。`,
         steps: [`${fn} θ = ${vh}`, right.html],
         verifyOpt: o => { for (let d = 0; d < 360; d++) if (ok(d) !== o.arr.includes(d)) return false; return true; } });
   },
@@ -3478,7 +3501,7 @@ gen('T3F-6-5',
     const wrongs = [t => !truth(t), t => truth(t + Math.PI), t => truth(Math.PI - t), t => truth(Math.PI / 2 - t), t => truth(-t)].map(w => ivOpt(arcIvH(w), w));
     const pts = []; for (let d = 0; d < 360; d += 2.5) pts.push(d2r(d)); for (let d = 0; d < 360; d += 15) pts.push(d2r(d));
     return chooseIv(`0 ≦ θ &lt; 2π のとき、${fn} θ ${ge ? '≧' : '&lt;'} ${tvOf(v).html} を解きなさい。`, right, wrongs, truth, pts,
-      { idea: 'まず等号の方程式を解き、単位円で条件を満たす弧の部分を読みとる。', hint: `${fn} θ = ${tvOf(v).html} となる θ を先に求め、単位円で${fn === 'sin' ? '上か下' : '右か左'}かを見よう。`,
+      { idea: 'まず等号の方程式を解き、単位円で条件を満たす弧の部分を読み取る。', hint: `${fn} θ = ${tvOf(v).html} となる θ を先に求め、単位円で${fn === 'sin' ? '上か下' : '右か左'}かを見よう。`,
         steps: [`${fn} θ = ${tvOf(v).html} を解いて境目を求める`, right.html] });
   },
   () => {   // sin θ の2次式の最大・最小
@@ -3636,7 +3659,7 @@ gen('T3L-1-2',
     const truth = t => !c.orig(t), opts = c.opts.map(([h, f]) => ivOpt(h, f));
     const right = opts.find(o => pts.every(t => !!o.pred(t) === truth(t)));
     return chooseIv(`条件「${c.html}」の否定はどれですか。`, right, opts.filter(o => o !== right), truth, pts,
-      { idea: 'ド・モルガンの法則：「p かつ q」の否定は「p でない または q でない」、「p または q」の否定は「p でない かつ q でない」。&gt; の否定は ≦。', hint: '「かつ」と「または」が入れかわり、それぞれの条件が否定になる。',
+      { idea: 'ド・モルガンの法則：「p かつ q」の否定は「p でない または q でない」、「p または q」の否定は「p でない かつ q でない」。&gt; の否定は ≦。', hint: '「かつ」と「または」が入れ替わり、それぞれの条件が否定になる。',
         steps: [`「${c.html}」の否定`, right.html] });
   });
 
@@ -3664,7 +3687,7 @@ gen('T3L-1-3',
     const exp = { 逆: [B.Q[1], B.P[1]], 裏: [B.nP[1], B.nQ[1]], 対偶: [B.nQ[1], B.nP[1]] }[kind];
     const extra = stOpt(B.nP, B.Q);
     return qChoice(`命題「${B.P[0]} ならば ${B.Q[0]}」の${kind}はどれですか。`, forms[kind], [...Object.entries(forms).filter(([k]) => k !== kind).map(e => e[1]), extra],
-      { idea: '「p ⇒ q」の逆は「q ⇒ p」、裏は「p でない ⇒ q でない」、対偶は「q でない ⇒ p でない」。対偶はもとの命題と真偽が一致する。', hint: kind === '逆' ? '前と後ろを入れかえる。' : kind === '裏' ? '前と後ろをそれぞれ否定する（入れかえない）。' : '入れかえて、さらに両方を否定する。',
+      { idea: '「p ⇒ q」の逆は「q ⇒ p」、裏は「p でない ⇒ q でない」、対偶は「q でない ⇒ p でない」。対偶はもとの命題と真偽が一致する。', hint: kind === '逆' ? '前と後ろを入れ替える。' : kind === '裏' ? '前と後ろをそれぞれ否定する（入れ替えない）。' : '入れ替えて、さらに両方を否定する。',
         steps: [`${kind}：${forms[kind].html}`],
         verifyOpt: o => G1.every(t => !!o.pr(t) === !!exp[0](t) && !!o.co(t) === !!exp[1](t)) });
   },
@@ -3715,7 +3738,7 @@ gen('T3L-2-1',
       return qNum(`大小2個のさいころを投げるとき、目の和が ${s} になる場合は何通りありますか。`, F_(n), { post: ' 通り', idea: '大小を区別して、(大, 小) の組を表に書き出す。', hint: `大の目が 1 のとき小は ${s - 1}、… と順に調べよう（小が 1〜6 におさまるものだけ）。`,
         steps: [`(大, 小) = ${dice2.filter(([a, b]) => a + b === s).map(([a, b]) => `(${a}, ${b})`).join('，')}`, `${n} 通り`], verify: v => { let c = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b === s) c++; return v.eq(F_(c)); } }); }
     if (kind === '和が倍数') { const m = pick([3, 4, 5]), n = cnt(dice2, ([a, b]) => (a + b) % m === 0);
-      return qNum(`大小2個のさいころを投げるとき、目の和が ${m} の倍数になる場合は何通りありますか。`, F_(n), { post: ' 通り', idea: '和が ' + m + ' の倍数になるのは、和が ' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(s => s % m === 0).join('，') + ' のとき。それぞれの場合を数えてたす（和の法則）。', hint: `和が ${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(s => s % m === 0).join('，')} になる場合をそれぞれ数えよう。`,
+      return qNum(`大小2個のさいころを投げるとき、目の和が ${m} の倍数になる場合は何通りありますか。`, F_(n), { post: ' 通り', idea: '和が ' + m + ' の倍数になるのは、和が ' + [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(s => s % m === 0).join('，') + ' のとき。それぞれの場合を数えて足す（和の法則）。', hint: `和が ${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(s => s % m === 0).join('，')} になる場合をそれぞれ数えよう。`,
         steps: [[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter(s => s % m === 0).map(s => `和 ${s}：${cnt(dice2, ([a, b]) => a + b === s)} 通り`).join('，'), `合計 ${n} 通り`], verify: v => { let c = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if ((a + b) % m === 0) c++; return v.eq(F_(c)); } }); }
     const odd = pick([true, false]), n = cnt(dice2, ([a, b]) => (a * b) % 2 === (odd ? 1 : 0));
     return qNum(`大小2個のさいころを投げるとき、目の積が${odd ? '奇数' : '偶数'}になる場合は何通りありますか。`, F_(n), { post: ' 通り', idea: '積が奇数になるのは、両方とも奇数のときだけ。偶数はその残り。', hint: `両方奇数は 3 × 3 = 9 通り。${odd ? '' : '全部で 36 通り。'}`,
@@ -3730,7 +3753,7 @@ gen('T3L-2-1',
   () => {   // 硬貨で払える金額
     const x = ri(1, 3), y = ri(1, 2), z = ri(1, 4), amts = new Set();
     for (let i = 0; i <= x; i++) for (let j = 0; j <= y; j++) for (let k = 0; k <= z; k++) if (i + j + k) amts.add(100 * i + 50 * j + 10 * k);
-    return qNum(`100円玉 ${x} 枚、50円玉 ${y} 枚、10円玉 ${z} 枚の一部または全部を使って、ちょうど支払える金額は何通りありますか。（0円はふくめない）`, F_(amts.size), { post: ' 通り', idea: '硬貨の枚数の組を数える（積の法則）。ただし 50円玉2枚と100円玉1枚のように、同じ金額になる組に気をつける。', hint: y >= 2 ? '50円玉2枚は100円玉1枚と同じ金額。50円玉2枚を100円玉にかえて考えよう。' : `各硬貨を何枚使うかの組は (${x} + 1)(${y} + 1)(${z} + 1) 通り。0円を1つ引く。`,
+    return qNum(`100円玉 ${x} 枚、50円玉 ${y} 枚、10円玉 ${z} 枚の一部または全部を使って、ちょうど支払える金額は何通りありますか。（0円は含めない）`, F_(amts.size), { post: ' 通り', idea: '硬貨の枚数の組を数える（積の法則）。ただし 50円玉2枚と100円玉1枚のように、同じ金額になる組に気をつける。', hint: y >= 2 ? '50円玉2枚は100円玉1枚と同じ金額。50円玉2枚を100円玉にかえて考えよう。' : `各硬貨を何枚使うかの組は (${x} + 1)(${y} + 1)(${z} + 1) 通り。0円を1つ引く。`,
       steps: y >= 2 ? [`50円玉2枚を100円玉1枚とみなすと、100円玉 ${x + 1} 枚・50円玉 1 枚・10円玉 ${z} 枚`, `(${x + 1} + 1)(1 + 1)(${z} + 1) − 1 = ${amts.size}`] : [`(${x} + 1)(${y} + 1)(${z} + 1) − 1 = ${amts.size}`],
       verify: v => { const s = new Set(); prodAll([rng(x + 1).map(t => t - 1), rng(y + 1).map(t => t - 1), rng(z + 1).map(t => t - 1)]).forEach(([i, j, k]) => { if (i + j + k > 0) s.add(100 * i + 50 * j + 10 * k); }); return v.eq(F_(s.size)); } });
   });
@@ -3745,25 +3768,25 @@ gen('T3L-2-2',
     const k = ri(4, 6), digs = Array.from({ length: k + 1 }, (_, i) => i), len = pick([3, 3, 4]), even = pick([false, true]);
     const all = perms(digs, len).filter(p => p[0] !== 0 && (!even || p[len - 1] % 2 === 0)), ans = all.length;
     const z = (k) * nPr(k, len - 1);
-    return qNum(`0，1，2，…，${k} の ${k + 1} 枚のカードから ${len} 枚を並べて ${len} けたの整数をつくります。${even ? '偶数' : '整数'}は何個できますか。`, F_(ans),
+    return qNum(`0，1，2，…，${k} の ${k + 1} 枚のカードから ${len} 枚を並べて ${len} 桁の整数を作ります。${even ? '偶数' : '整数'}は何個できますか。`, F_(ans),
       { post: ' 個', idea: '最高位に 0 は置けない。' + (even ? '偶数は一の位が 0 か、0 以外の偶数かで場合分けする。' : '最高位を先に決める。'), hint: even ? '一の位が 0 のときと、2・4…のときに分けて数えよう。' : `最高位は 0 以外の ${k} 通り。残りの位は残りのカードから並べる。`,
         steps: even ? [`一の位が 0：${PH(k, len - 1)} = ${nPr(k, len - 1)}`, `一の位が 0 以外の偶数（${Math.floor(k / 2)} 通り）：最高位 ${k - 1} 通り × 残り ${PH(k - 1, len - 2)}`, `合計 ${ans} 個`] : [`${k} × ${PH(k, len - 1)} = ${k} × ${nPr(k, len - 1)} = ${z}`],
         verify: v => { let c = 0; const lo = 10 ** (len - 1); for (let N = lo; N < lo * 10; N++) { const s = String(N).split('').map(Number); if (new Set(s).size === len && s.every(d => d <= k) && (!even || N % 2 === 0)) c++; } return v.eq(F_(c)); } });
   },
-  () => {   // となり合う
+  () => {   // 隣り合う
     const m = ri(2, 3), w = ri(2, 3), lab = [...Array(m).fill(0).map((_, i) => 'B' + i), ...Array(w).fill(0).map((_, i) => 'G' + i)];
     const kind = pick(['となり', '両端']);
     const ok = p => { if (kind === 'となり') { const idx = p.map((x, i) => x[0] === 'G' ? i : -1).filter(i => i >= 0); return idx[idx.length - 1] - idx[0] === w - 1; } return p[0][0] === 'B' && p[p.length - 1][0] === 'B'; };
     const ans = kind === 'となり' ? fact(m + 1) * fact(w) : m * (m - 1) * fact(m + w - 2);
     if (kind === '両端' && m < 2) return null;
-    return qNum(`男子 ${m} 人、女子 ${w} 人が一列に並びます。${kind === 'となり' ? '女子全員がとなり合う' : '両端が男子になる'}並び方は何通りありますか。`, F_(ans),
-      { post: ' 通り', idea: kind === 'となり' ? 'となり合う人たちをひとまとめにして1人とみなし、あとでまとまりの中の並び方をかける。' : '両端を先に決め、残りの人を間に並べる。', hint: kind === 'となり' ? `女子 ${w} 人をひとまとめにすると、${m + 1} 人の並び方。` : `両端は男子 ${m} 人から2人を並べる。`,
+    return qNum(`男子 ${m} 人、女子 ${w} 人が一列に並びます。${kind === 'となり' ? '女子全員が隣り合う' : '両端が男子になる'}並び方は何通りありますか。`, F_(ans),
+      { post: ' 通り', idea: kind === 'となり' ? '隣り合う人たちをひとまとめにして1人とみなし、あとでまとまりの中の並び方を掛ける。' : '両端を先に決め、残りの人を間に並べる。', hint: kind === 'となり' ? `女子 ${w} 人をひとまとめにすると、${m + 1} 人の並び方。` : `両端は男子 ${m} 人から2人を並べる。`,
         steps: kind === 'となり' ? [`まとめて ${m + 1} 人：${m + 1}! = ${fact(m + 1)}`, `女子の中の並び：${w}! = ${fact(w)}`, `${fact(m + 1)} × ${fact(w)} = ${ans}`] : [`両端：${PH(m, 2)} = ${m * (m - 1)}`, `間の ${m + w - 2} 人：${m + w - 2}! = ${fact(m + w - 2)}`, `${m * (m - 1)} × ${fact(m + w - 2)} = ${ans}`],
         verify: v => v.eq(F_(perms(lab, lab.length).filter(ok).length)) });
   },
   () => {   // 円順列・重複順列
     if (Math.random() < 0.5) { const n = ri(4, 6);
-      return qNum(`${n} 人が円形のテーブルのまわりにすわります。すわり方は何通りありますか。（回して同じになるものは同じとみなす）`, F_(fact(n - 1)), { post: ' 通り', idea: '円順列は1人を固定して、残りを並べる：(n − 1)!。', hint: `1人の席を決めてしまうと、残り ${n - 1} 人の並び方になる。`,
+      return qNum(`${n} 人が円形のテーブルの周りに座ります。座り方は何通りありますか。（回して同じになるものは同じとみなす）`, F_(fact(n - 1)), { post: ' 通り', idea: '円順列は1人を固定して、残りを並べる：(n − 1)!。', hint: `1人の席を決めてしまうと、残り ${n - 1} 人の並び方になる。`,
         steps: [`(${n} − 1)! = ${n - 1}! = ${fact(n - 1)}`], verify: v => { const seen = new Set(); for (const p of perms(rng(n), n)) { const i = p.indexOf(1); seen.add(p.slice(i).concat(p.slice(0, i)).join()); } return v.eq(F_(seen.size)); } }); }
     const k = pick([2, 3]), r = ri(3, 6), what = k === 2 ? '○か×で答える問題' : 'A，B，C の3つから1つ選んで答える問題';
     return qNum(`${what}が ${r} 問あります。答え方は全部で何通りありますか。`, F_(k ** r), { post: ' 通り', idea: '同じものを何回使ってもよい並べ方（重複順列）は n<sup>r</sup>。', hint: `1問ごとに ${k} 通り。それが ${r} 問。`,
@@ -3776,8 +3799,8 @@ gen('T3L-2-3',
     if (kind === '男女2人ずつ' && (r !== 4 || m < 2 || w < 2)) return null;
     const all = subsets(m + w, r), isW = i => i >= m;
     const ans = kind === 'だけ' ? nCr(m + w, r) : kind === '少なくとも1人' ? nCr(m + w, r) - nCr(m, r) : nCr(m, 2) * nCr(w, 2);
-    return qNum(`男子 ${m} 人、女子 ${w} 人から ${r} 人の委員を選びます。${kind === 'だけ' ? '選び方' : kind === '少なくとも1人' ? '女子が少なくとも1人ふくまれる選び方' : '男子2人・女子2人を選ぶ選び方'}は何通りありますか。`, F_(ans),
-      { post: ' 通り', idea: kind === '少なくとも1人' ? '「少なくとも1人」は、全体から「1人もいない」場合を引く。' : `順番を考えずに選ぶのは組合せ ${CH('n', 'r')}。`, hint: kind === '少なくとも1人' ? `全体 ${CH(m + w, r)} から、男子だけの ${CH(m, r)} を引こう。` : kind === '男女2人ずつ' ? `男子から2人、女子から2人を選んでかける。` : `${CH(m + w, r)} を計算しよう。`,
+    return qNum(`男子 ${m} 人、女子 ${w} 人から ${r} 人の委員を選びます。${kind === 'だけ' ? '選び方' : kind === '少なくとも1人' ? '女子が少なくとも1人含まれる選び方' : '男子2人・女子2人を選ぶ選び方'}は何通りありますか。`, F_(ans),
+      { post: ' 通り', idea: kind === '少なくとも1人' ? '「少なくとも1人」は、全体から「1人もいない」場合を引く。' : `順番を考えずに選ぶのは組合せ ${CH('n', 'r')}。`, hint: kind === '少なくとも1人' ? `全体 ${CH(m + w, r)} から、男子だけの ${CH(m, r)} を引こう。` : kind === '男女2人ずつ' ? `男子から2人、女子から2人を選んで掛ける。` : `${CH(m + w, r)} を計算しよう。`,
         steps: kind === 'だけ' ? [`${CH(m + w, r)} = ${ans}`] : kind === '少なくとも1人' ? [`${CH(m + w, r)} − ${CH(m, r)} = ${nCr(m + w, r)} − ${nCr(m, r)} = ${ans}`] : [`${CH(m, 2)} × ${CH(w, 2)} = ${nCr(m, 2)} × ${nCr(w, 2)} = ${ans}`],
         verify: v => v.eq(F_(all.filter(s => kind === 'だけ' ? true : kind === '少なくとも1人' ? s.some(isW) : s.filter(isW).length === 2).length)) });
   },
@@ -3789,12 +3812,12 @@ gen('T3L-2-3',
         steps: kind === '三角形' ? [`${CH(n, 3)} = ${ans}`] : [`${CH(n, 2)} − ${n} = ${nCr(n, 2)} − ${n} = ${ans}`],
         verify: v => v.eq(F_(subsets(n, kind === '三角形' ? 3 : 2).filter(s => kind === '三角形' || ((s[1] - s[0]) % n !== 1 && (s[1] - s[0]) !== n - 1)).length)) });
   },
-  () => {   // 最短経路・同じものをふくむ順列
+  () => {   // 最短経路・同じものを含む順列
     const a = ri(2, 5), b = ri(2, 4);
     const F = Fig({ aria: '道の図' }); for (let i = 0; i <= a; i++) F.P('v' + i, i, 0, false).P('w' + i, i, b, false).seg('v' + i, 'w' + i); for (let j = 0; j <= b; j++) F.P('h' + j, 0, j, false).P('k' + j, a, j, false).seg('h' + j, 'k' + j);
     F.P('A', 0, 0, true, 225).P('B', a, b, true, 45);
     return qNum(`図のような道があります。A から B まで遠回りせずに行く道順は何通りありますか。`, F_(nCr(a + b, a)),
-      { post: ' 通り', fig: F.done(), idea: '右へ ' + a + ' 回、上へ ' + b + ' 回進む。→ と ↑ の並べ方の数（同じものをふくむ順列）。', hint: `→ ${a} 個と ↑ ${b} 個の並べ方。${a + b} か所から → の場所を ${a} か所選ぶと考えよう。`,
+      { post: ' 通り', fig: F.done(), idea: '右へ ' + a + ' 回、上へ ' + b + ' 回進む。→ と ↑ の並べ方の数（同じものを含む順列）。', hint: `→ ${a} 個と ↑ ${b} 個の並べ方。${a + b} か所から → の場所を ${a} か所選ぶと考えよう。`,
         steps: [`${CH(a + b, a)} = ${fracHTML(`${a + b}!`, `${a}! ${b}!`)} = ${nCr(a + b, a)}`], verify: v => { let c = 0; for (let m = 0; m < 1 << (a + b); m++) { let k = 0; for (let i = 0; i < a + b; i++) if (m >> i & 1) k++; if (k === a) c++; } return v.eq(F_(c)); } });
   });
 
@@ -3823,7 +3846,7 @@ gen('T3L-2-5',
     const s = kind === '和' ? dice2.find(f) : null, n = cnt(dice2, f), pr = F_(n, 36);
     const label = kind === '和' ? `目の和が ${dice2.find(f)[0] + dice2.find(f)[1]}` : kind === '差' ? `目の差が ${Math.abs(dice2.find(f)[0] - dice2.find(f)[1])}` : '目の積が奇数';
     return qNum(`大小2個のさいころを投げるとき、${label}になる確率を求めなさい。`, pr,
-      { idea: '全部で 6 × 6 = 36 通り。どれも同じ程度に起こる。あてはまる場合を数えて 36 でわる。', hint: '(大, 小) の表をかいて、あてはまるものに印をつけよう。',
+      { idea: '全部で 6 × 6 = 36 通り。どれも同じ程度に起こる。あてはまる場合を数えて 36 で割る。', hint: '(大, 小) の表をかいて、あてはまるものに印をつけよう。',
         steps: [`あてはまる場合：${n} 通り`, `${fracHTML(n, 36)} = ${fh(pr)}`], verify: v => v.eq(F_(cnt(prodAll([D6, D6]), f), 36)) });
   },
   () => {   // 硬貨
@@ -3834,7 +3857,7 @@ gen('T3L-2-5',
   },
   () => {   // カード
     const N = pick([10, 12, 15, 20, 30]), a = pick([3, 4, 5, 6]), n = Math.floor(N / a);
-    return qNum(`1 から ${N} までの数を1つずつ書いた ${N} 枚のカードから1枚ひくとき、${a} の倍数をひく確率を求めなさい。`, F_(n, N),
+    return qNum(`1 から ${N} までの数を1つずつ書いた ${N} 枚のカードから1枚引くとき、${a} の倍数を引く確率を求めなさい。`, F_(n, N),
       { idea: '確率 = あてはまる場合の数 ÷ すべての場合の数。', hint: `${a} の倍数は何枚ある？`, steps: [`${a} の倍数：${n} 枚`, `${fracHTML(n, N)} = ${fh(F_(n, N))}`], verify: v => v.eq(F_(cnt(rng(N), x => x % a === 0), N)) });
   });
 
@@ -3844,7 +3867,7 @@ gen('T3L-2-6',
     const f = s => kind === '同じ色' ? red(s[0]) === red(s[1]) : kind === '両方赤' ? red(s[0]) && red(s[1]) : red(s[0]) !== red(s[1]);
     const num = kind === '同じ色' ? nCr(r, 2) + nCr(w, 2) : kind === '両方赤' ? nCr(r, 2) : r * w, pr = F_(num, nCr(r + w, 2));
     return qNum(`赤玉 ${r} 個、白玉 ${w} 個が入った袋から、同時に2個取り出すとき、${kind === '同じ色' ? '2個が同じ色' : kind === '両方赤' ? '2個とも赤玉' : '赤玉と白玉が1個ずつ'}である確率を求めなさい。`, pr,
-      { idea: `玉を区別して考える。全部で ${CH(r + w, 2)} 通り。${kind === '同じ色' ? '「2個とも赤」と「2個とも白」は同時に起こらない（排反）のでたす。' : ''}`, hint: kind === '同じ色' ? `赤2個は ${CH(r, 2)}，白2個は ${CH(w, 2)}。` : kind === '両方赤' ? `赤2個の選び方は ${CH(r, 2)}。` : `赤1個と白1個の選び方は ${r} × ${w}。`,
+      { idea: `玉を区別して考える。全部で ${CH(r + w, 2)} 通り。${kind === '同じ色' ? '「2個とも赤」と「2個とも白」は同時に起こらない（排反）ので足す。' : ''}`, hint: kind === '同じ色' ? `赤2個は ${CH(r, 2)}，白2個は ${CH(w, 2)}。` : kind === '両方赤' ? `赤2個の選び方は ${CH(r, 2)}。` : `赤1個と白1個の選び方は ${r} × ${w}。`,
         steps: [`全部で ${CH(r + w, 2)} = ${nCr(r + w, 2)} 通り`, kind === '同じ色' ? `${CH(r, 2)} + ${CH(w, 2)} = ${nCr(r, 2)} + ${nCr(w, 2)} = ${num}` : kind === '両方赤' ? `${CH(r, 2)} = ${num}` : `${r} × ${w} = ${num}`, `${fracHTML(num, nCr(r + w, 2))} = ${fh(pr)}`],
         verify: v => v.eq(F_(cnt(all, f), all.length)) });
   },
@@ -3859,7 +3882,7 @@ gen('T3L-2-6',
   () => {   // 和事象
     const N = pick([20, 30, 40, 50]), a = pick([2, 3, 4]), b = pick([3, 5, 7].filter(x => x !== a));
     const nA = Math.floor(N / a), nB = Math.floor(N / b), nAB = Math.floor(N / lcm(a, b)), pr = F_(nA + nB - nAB, N);
-    return qNum(`1 から ${N} までの数を1つずつ書いたカードから1枚ひくとき、${a} の倍数または ${b} の倍数をひく確率を求めなさい。`, pr,
+    return qNum(`1 から ${N} までの数を1つずつ書いたカードから1枚引くとき、${a} の倍数または ${b} の倍数を引く確率を求めなさい。`, pr,
       { idea: 'P(A ∪ B) = P(A) + P(B) − P(A ∩ B)。', hint: `${a} の倍数 ${nA} 枚、${b} の倍数 ${nB} 枚、両方（${lcm(a, b)} の倍数）${nAB} 枚。`,
         steps: [`${fracHTML(nA, N)} + ${fracHTML(nB, N)} − ${fracHTML(nAB, N)} = ${fracHTML(nA + nB - nAB, N)} = ${fh(pr)}`], verify: v => v.eq(F_(cnt(rng(N), x => x % a === 0 || x % b === 0), N)) });
   });
@@ -3868,7 +3891,7 @@ gen('T3L-2-7',
   () => {   // さいころと硬貨
     const k = ri(2, 5), sp = prodAll([D6, ['表', '裏']]), pr = F_(7 - k, 6).mul(F_(1, 2));
     return qNum(`1個のさいころと1枚の硬貨を同時に投げるとき、さいころは ${k} 以上の目、硬貨は表が出る確率を求めなさい。`, pr,
-      { idea: '2つの試行がたがいに影響しないとき（独立）、それぞれの確率をかける。', hint: `さいころが ${k} 以上：${fracHTML(7 - k, 6)}，硬貨が表：${fracHTML(1, 2)}。`,
+      { idea: '2つの試行が互いに影響しないとき（独立）、それぞれの確率を掛ける。', hint: `さいころが ${k} 以上：${fracHTML(7 - k, 6)}，硬貨が表：${fracHTML(1, 2)}。`,
         steps: [`${fracHTML(7 - k, 6)} × ${fracHTML(1, 2)} = ${fh(pr)}`], verify: v => v.eq(F_(cnt(sp, ([d, c]) => d >= k && c === '表'), sp.length)) });
   },
   () => {   // 2つの袋
@@ -3876,15 +3899,15 @@ gen('T3L-2-7',
     const bag1 = [...Array(r1).fill('赤'), ...Array(w1).fill('白')], bag2 = [...Array(r2).fill('赤'), ...Array(w2).fill('白')], sp = prodAll([bag1, bag2]);
     const pr = kind === '同じ色' ? F_(r1 * r2 + w1 * w2, (r1 + w1) * (r2 + w2)) : F_(r1 * w2 + w1 * r2, (r1 + w1) * (r2 + w2));
     return qNum(`袋 A には赤玉 ${r1} 個と白玉 ${w1} 個、袋 B には赤玉 ${r2} 個と白玉 ${w2} 個が入っています。それぞれの袋から1個ずつ取り出すとき、${kind === '同じ色' ? '2個が同じ色' : '赤玉がちょうど1個'}である確率を求めなさい。`, pr,
-      { idea: 'A から取る・B から取るは独立。場合に分けて、それぞれ確率をかけてからたす。', hint: kind === '同じ色' ? '「両方赤」と「両方白」に分けよう。' : '「A が赤で B が白」と「A が白で B が赤」に分けよう。',
+      { idea: 'A から取る・B から取るは独立。場合に分けて、それぞれ確率を掛けてから足す。', hint: kind === '同じ色' ? '「両方赤」と「両方白」に分けよう。' : '「A が赤で B が白」と「A が白で B が赤」に分けよう。',
         steps: kind === '同じ色' ? [`両方赤：${fracHTML(r1, r1 + w1)} × ${fracHTML(r2, r2 + w2)}，両方白：${fracHTML(w1, r1 + w1)} × ${fracHTML(w2, r2 + w2)}`, `合計 ${fh(pr)}`] : [`A赤B白：${fracHTML(r1, r1 + w1)} × ${fracHTML(w2, r2 + w2)}，A白B赤：${fracHTML(w1, r1 + w1)} × ${fracHTML(r2, r2 + w2)}`, `合計 ${fh(pr)}`],
         verify: v => v.eq(F_(cnt(sp, ([a, b]) => kind === '同じ色' ? a === b : a !== b), sp.length)) });
   },
   () => {   // 命中率
     const p1 = pick([F_(1, 2), F_(2, 3), F_(3, 4), F_(3, 5), F_(4, 5)]), p2 = pick([F_(1, 2), F_(1, 3), F_(2, 5), F_(3, 4)]), kind = pick(['一方だけ', '少なくとも一方', '両方']);
     const q1 = F_(1).sub(p1), q2 = F_(1).sub(p2), pr = kind === '一方だけ' ? p1.mul(q2).add(q1.mul(p2)) : kind === '両方' ? p1.mul(p2) : F_(1).sub(q1.mul(q2));
-    return qNum(`A さんがシュートを決める確率は ${fh(p1)}、B さんが決める確率は ${fh(p2)} です。2人が1回ずつシュートするとき、${kind === '一方だけ' ? 'どちらか一方だけが決める' : kind === '両方' ? '2人とも決める' : '少なくとも一方が決める'}確率を求めなさい。（2人の結果はたがいに影響しない）`, pr,
-      { idea: '独立な試行の確率はかける。決めない確率は 1 − (決める確率)。', hint: kind === '少なくとも一方' ? '余事象「2人とも決めない」を使おう。' : kind === '一方だけ' ? '「A だけ」と「B だけ」に分けよう。' : `${fh(p1)} × ${fh(p2)}`,
+    return qNum(`A さんがシュートを決める確率は ${fh(p1)}、B さんが決める確率は ${fh(p2)} です。2人が1回ずつシュートするとき、${kind === '一方だけ' ? 'どちらか一方だけが決める' : kind === '両方' ? '2人とも決める' : '少なくとも一方が決める'}確率を求めなさい。（2人の結果は互いに影響しない）`, pr,
+      { idea: '独立な試行の確率は掛ける。決めない確率は 1 − (決める確率)。', hint: kind === '少なくとも一方' ? '余事象「2人とも決めない」を使おう。' : kind === '一方だけ' ? '「A だけ」と「B だけ」に分けよう。' : `${fh(p1)} × ${fh(p2)}`,
         steps: kind === '一方だけ' ? [`A だけ：${fh(p1)} × ${fh(q2)}，B だけ：${fh(q1)} × ${fh(p2)}`, `合計 ${fh(pr)}`] : kind === '両方' ? [`${fh(p1)} × ${fh(p2)} = ${fh(pr)}`] : [`2人とも決めない：${fh(q1)} × ${fh(q2)} = ${fh(q1.mul(q2))}`, `1 − ${fh(q1.mul(q2))} = ${fh(pr)}`],
         verify: v => { const sp = prodAll([[1, 0], [1, 0]]).map(([a, b]) => [[a, b], (a ? p1 : q1).mul(b ? p2 : q2)]); return v.eq(wsum(sp, ([a, b]) => kind === '一方だけ' ? a + b === 1 : kind === '両方' ? a && b : a || b)); } });
   });
@@ -3902,7 +3925,7 @@ gen('T3L-2-8',
   () => {   // 硬貨で k 回以上
     const n = ri(4, 6), k = ri(Math.ceil(n / 2), n - 1); let num = 0; for (let j = k; j <= n; j++) num += nCr(n, j);
     return qNum(`1枚の硬貨を ${n} 回投げるとき、表が ${k} 回以上出る確率を求めなさい。`, F_(num, 2 ** n),
-      { idea: `「${k} 回以上」は ${k} 回、${k + 1} 回、…の場合に分けてたす。`, hint: `${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} を 2<sup>${n}</sup> でわる。`,
+      { idea: `「${k} 回以上」は ${k} 回、${k + 1} 回、…の場合に分けて足す。`, hint: `${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} を 2<sup>${n}</sup> で割る。`,
         steps: [`${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} = ${num}`, `${fracHTML(num, 2 ** n)} = ${fh(F_(num, 2 ** n))}`],
         verify: v => v.eq(wsum(bern(n, F_(1, 2)), s => s.reduce((a, b) => a + b) >= k)) });
   },
@@ -3935,7 +3958,7 @@ gen('T3L-2-9',
     const rA = ri(1, 4), wA = ri(1, 4), rB = ri(1, 4), wB = ri(1, 4), nA = rA + wA, nB = rB + wB;
     const pRA = F_(1, 2).mul(F_(rA, nA)), pRB = F_(1, 2).mul(F_(rB, nB)), pr = pRA.div(pRA.add(pRB));
     return qNum(`箱 A には赤玉 ${rA} 個と白玉 ${wA} 個、箱 B には赤玉 ${rB} 個と白玉 ${wB} 個が入っています。硬貨を投げて表なら A、裏なら B の箱を選び、1個取り出します。取り出した玉が赤玉だったとき、それが箱 A の玉である確率を求めなさい。`, pr,
-      { idea: 'P<sub>赤</sub>(A) = P(A かつ 赤) / P(赤)。P(赤) は A から赤と B から赤をたす。', hint: `A かつ 赤：${fracHTML(1, 2)} × ${fracHTML(rA, nA)}，B かつ 赤：${fracHTML(1, 2)} × ${fracHTML(rB, nB)}。`,
+      { idea: 'P<sub>赤</sub>(A) = P(A かつ 赤) / P(赤)。P(赤) は A から赤と B から赤を足す。', hint: `A かつ 赤：${fracHTML(1, 2)} × ${fracHTML(rA, nA)}，B かつ 赤：${fracHTML(1, 2)} × ${fracHTML(rB, nB)}。`,
         steps: [`P(A かつ 赤) = ${fh(pRA)}，P(B かつ 赤) = ${fh(pRB)}`, `P(赤) = ${fh(pRA.add(pRB))}`, `${fh(pRA)} ÷ ${fh(pRA.add(pRB))} = ${fh(pr)}`],
         verify: v => { const sp = [...[...Array(rA).fill('赤'), ...Array(wA).fill('白')].map(c => [['A', c], F_(1, 2 * nA)]), ...[...Array(rB).fill('赤'), ...Array(wB).fill('白')].map(c => [['B', c], F_(1, 2 * nB)])]; return v.eq(wsum(sp, ([b, c]) => b === 'A' && c === '赤').div(wsum(sp, ([, c]) => c === '赤'))); } });
   });
@@ -3974,7 +3997,7 @@ gen('T3L-2-11',
         steps: [`P(A ∩ B) = ${fh(a)} × ${fh(b)} = ${fh(a.mul(b))}`, `P(A ∪ B) = ${fh(a)} + ${fh(b)} − ${fh(a.mul(b))} = ${fh(a.add(b).sub(a.mul(b)))}`],
         verify: ([X1, X2]) => { const sp = prodAll([[1, 0], [1, 0]]).map(([x, y]) => [[x, y], (x ? a : F_(1).sub(a)).mul(y ? b : F_(1).sub(b))]); return X1.eq(wsum(sp, ([x, y]) => x && y)) && X2.eq(wsum(sp, ([x, y]) => x || y)); } });
   },
-  () => {   // 独立な事象をえらぶ
+  () => {   // 独立な事象を選ぶ
     const [an, A] = pick(EV6.slice(0, 4)), others = EV6.filter(e => e[0] !== an && !sameSet([...e[1]], [...A]));
     const ind = others.filter(e => indep6(A, e[1])), dep = others.filter(e => !indep6(A, e[1]));
     if (!ind.length || dep.length < 3) return null;
@@ -4067,7 +4090,7 @@ gen('T3L-3-3',
   () => {   // 変量の変換
     const mx = ri(3, 20), vx = pick([4, 9, 16, 25, 2, 3, 5]), a = nz(-3, 4), b = ri(-20, 20);
     const my = a * mx + b, vy = a * a * vx;
-    return qMulti(`変量 x の平均値が ${mx}、分散が ${vx} です。y = ${lcH([[a, X], [b, '']])} で変量 y をつくるとき、y の平均値と分散を求めなさい。`, [{ label: 'y の平均値', answer: F_(my) }, { label: 'y の分散', answer: F_(vy) }],
+    return qMulti(`変量 x の平均値が ${mx}、分散が ${vx} です。y = ${lcH([[a, X], [b, '']])} で変量 y を作るとき、y の平均値と分散を求めなさい。`, [{ label: 'y の平均値', answer: F_(my) }, { label: 'y の分散', answer: F_(vy) }],
       { idea: 'y = ax + b のとき、平均値は a × (x の平均) + b、分散は a² × (x の分散)。b は散らばりに影響しない。', hint: `分散は ${sup(`(${nstr(a)})`, 2)} 倍になる。`,
         steps: [`平均値：${nstr(a)} × ${mx} ${b < 0 ? '−' : '+'} ${Math.abs(b)} = ${nstr(my)}`, `分散：${sup(`(${nstr(a)})`, 2)} × ${vx} = ${vy}`],
         verify: ([M, V]) => { const s = Math.sqrt(vx), d = [mx - s, mx + s].map(x => a * x + b), m2 = (d[0] + d[1]) / 2; return near(M.toNumber(), m2) && near(V.toNumber(), ((d[0] - m2) ** 2 + (d[1] - m2) ** 2) / 2); } });
@@ -4093,7 +4116,7 @@ gen('T3L-3-5',
   () => {   // コインを10回：k 回以上の確率
     const n = 10, k = ri(7, 9); let num = 0; for (let j = k; j <= n; j++) num += nCr(n, j);
     return qNum(`公正なコインを ${n} 回投げるとき、表が ${k} 回以上出る確率を求めなさい。`, F_(num, 1024),
-      { idea: `表が ${k}，…，${n} 回出る確率をたす。どれも ${CH(n, 'r')} ÷ 2<sup>${n}</sup>。`, hint: `${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} を 1024 でわる。`,
+      { idea: `表が ${k}，…，${n} 回出る確率を足す。どれも ${CH(n, 'r')} ÷ 2<sup>${n}</sup>。`, hint: `${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} を 1024 で割る。`,
         steps: [`${Array.from({ length: n - k + 1 }, (_, i) => CH(n, k + i)).join(' + ')} = ${num}`, `${fracHTML(num, 1024)} = ${fh(F_(num, 1024))}`],
         verify: v => v.eq(wsum(bern(n, F_(1, 2)), s => s.reduce((a, b) => a + b) >= k)) });
   },
@@ -4125,7 +4148,7 @@ gen('T3L-4-1',
     if (num.terms().length === 0) return null;
     const pw = t => t === 0 ? X : `(${px(1, t).html()})`, den = `${pw(p)}${pw(q)}`;
     return qMulti(`${fracHTML(num.html(), den)} = ${fracHTML('<i>a</i>', px(1, p).html())} + ${fracHTML('<i>b</i>', px(1, q).html())} が恒等式となるように、定数 <i>a</i>，<i>b</i> の値を定めなさい。`, [{ label: 'a', answer: F_(a) }, { label: 'b', answer: F_(b) }],
-      { idea: '両辺に分母をかけて、分子どうしの恒等式にする。', hint: `${num.html()} = <i>a</i>${pw(q)} + <i>b</i>${pw(p)}。${X} = ${nstr(-p)} を入れてみよう。`,
+      { idea: '両辺に分母を掛けて、分子どうしの恒等式にする。', hint: `${num.html()} = <i>a</i>${pw(q)} + <i>b</i>${pw(p)}。${X} = ${nstr(-p)} を入れてみよう。`,
         steps: [`${num.html()} = <i>a</i>${pw(q)} + <i>b</i>${pw(p)}`, `${X} = ${nstr(-p)} を代入：<i>a</i> = ${nstr(a)}`, `${X} = ${nstr(-q)} を代入：<i>b</i> = ${nstr(b)}`],
         verify: ([A, B]) => XS.filter(x => x !== -p && x !== -q).every(x => near(pfx(num, x) / ((x + p) * (x + q)), A.toNumber() / (x + p) + B.toNumber() / (x + q))) });
   },
@@ -4164,7 +4187,7 @@ gen('T3L-4-2',
       [`<i>a</i><sup>2</sup> − <i>bc</i> − (<i>b</i><sup>2</sup> − <i>ca</i>)`, (a, b, c) => a * a - b * c - (b * b - c * a), 0, 'a² − b² + ca − bc = (a − b)(a + b) + c(a − b) = (a − b)(a + b + c)。'],
     ]);
     return qNum(`<i>a</i> + <i>b</i> + <i>c</i> = 0（<i>abc</i> ≠ 0）のとき、${E[0]} の値を求めなさい。`, F_(E[2]),
-      { idea: '条件式を使って文字を1つ消すか、a + b = −c などにおきかえる。', hint: '<i>b</i> + <i>c</i> = −<i>a</i>，<i>c</i> + <i>a</i> = −<i>b</i>，<i>a</i> + <i>b</i> = −<i>c</i> を使おう。', steps: [E[3], `値は ${nstr(E[2])}`],
+      { idea: '条件式を使って文字を1つ消すか、a + b = −c などに置き換える。', hint: '<i>b</i> + <i>c</i> = −<i>a</i>，<i>c</i> + <i>a</i> = −<i>b</i>，<i>a</i> + <i>b</i> = −<i>c</i> を使おう。', steps: [E[3], `値は ${nstr(E[2])}`],
         verify: v => [[1, 2], [3, -5], [-2, 7], [4, 1]].every(([a, b]) => near(v.toNumber(), E[1](a, b, -a - b))) });
   });
 
@@ -4184,7 +4207,7 @@ gen('T3L-4-3',
         verify: v => { let mn = 1e9; for (let t = 0.01; t < 50; t += 0.005) mn = Math.min(mn, t + p + q + p * q / t); return near(v.toNumber(), (s + p + q + p * q / s)) && v.toNumber() <= mn + 1e-9; } });
   },
   () => {   // 大小比較
-    const items = [['<i>a</i> + <i>b</i> を 2 でわったもの', (a, b) => (a + b) / 2], ['√(<i>ab</i>)', (a, b) => Math.sqrt(a * b)], [fracHTML('2<i>ab</i>', '<i>a</i> + <i>b</i>'), (a, b) => 2 * a * b / (a + b)]];
+    const items = [['<i>a</i> + <i>b</i> を 2 で割ったもの', (a, b) => (a + b) / 2], ['√(<i>ab</i>)', (a, b) => Math.sqrt(a * b)], [fracHTML('2<i>ab</i>', '<i>a</i> + <i>b</i>'), (a, b) => 2 * a * b / (a + b)]];
     const nm = [fracHTML('<i>a</i> + <i>b</i>', 2), '√(<i>ab</i>)', fracHTML('2<i>ab</i>', '<i>a</i> + <i>b</i>')];
     const ord = o => ({ html: o.map(i => nm[i]).join(' &lt; '), key: 'O' + o.join(''), o });
     const all = perms([0, 1, 2], 3).map(ord), right = all.find(x => x.o.join('') === '210');
@@ -4216,7 +4239,7 @@ gen('T3L-5-1',
   () => {   // 倍数の判定
     const m = pick([3, 4, 9, 8, 6]), mk = ok => { for (let t = 0; t < 200; t++) { const x = ri(1000, 99999); if ((x % m === 0) === ok) return x; } return null; };
     const r = mk(true), ws = [mk(false), mk(false), mk(false), mk(false)];
-    const rule = { 3: '各位の数の和が 3 の倍数', 9: '各位の数の和が 9 の倍数', 4: '下2けたが 4 の倍数', 8: '下3けたが 8 の倍数', 6: '2 の倍数（一の位が偶数）かつ 3 の倍数' }[m];
+    const rule = { 3: '各位の数の和が 3 の倍数', 9: '各位の数の和が 9 の倍数', 4: '下2桁が 4 の倍数', 8: '下3桁が 8 の倍数', 6: '2 の倍数（一の位が偶数）かつ 3 の倍数' }[m];
     const o = x => ({ html: String(x), key: 'N' + x, x });
     return qChoice(`次のうち、${m} の倍数はどれですか。`, o(r), ws.map(o), { idea: `${m} の倍数の見分け方：${rule}。`, hint: rule + 'かどうか調べよう。', steps: [`${r}：${rule}`], verifyOpt: w => w.x % m === 0 });
   });
@@ -4235,12 +4258,12 @@ gen('T3L-5-2',
   () => {   // 平方数にする
     const f = pick([[2, 3], [2, 5], [3, 5], [2, 7], [2, 3, 5]]).map(p => [p, ri(1, 3)]), N = f.reduce((s, [p, k]) => s * p ** k, 1); if (N > 5000 || N < 20) return null;
     const k = f.filter(([, e]) => e % 2).reduce((s, [p]) => s * p, 1); if (k === 1) return null;
-    return qNum(`${N} にできるだけ小さい自然数 <i>n</i> をかけて、ある自然数の2乗にしたい。<i>n</i> を求めなさい。`, F_(k), { idea: '素因数分解して、指数がすべて偶数になるようにする。', hint: `${N} = ${facStr(f)}。指数が奇数の素因数をさがそう。`,
+    return qNum(`${N} にできるだけ小さい自然数 <i>n</i> を掛けて、ある自然数の2乗にしたい。<i>n</i> を求めなさい。`, F_(k), { idea: '素因数分解して、指数がすべて偶数になるようにする。', hint: `${N} = ${facStr(f)}。指数が奇数の素因数を探そう。`,
       steps: [`${N} = ${facStr(f)}`, `指数が奇数：${f.filter(([, e]) => e % 2).map(t => t[0]).join('，')}`, `<i>n</i> = ${k}`], verify: v => { for (let n = 1; n < v.toNumber(); n++) if (Number.isInteger(Math.sqrt(N * n))) return false; return Number.isInteger(Math.sqrt(N * v.toNumber())); } });
   },
-  () => {   // n! が 2 で何回わり切れるか
+  () => {   // n! が 2 で何回割り切れるか
     const n = ri(8, 30), p = pick([2, 3, 5]); let e = 0, q = p; while (q <= n) { e += Math.floor(n / q); q *= p; }
-    return qNum(`${n}! は ${p} で最大何回わり切れますか。（${n}! を素因数分解したときの ${p} の指数）`, F_(e), { post: ' 回', idea: `1 から ${n} までの ${p} の倍数の個数、${p}<sup>2</sup> の倍数の個数、…をたす。`, hint: `${n} ÷ ${p}，${n} ÷ ${p * p}，…の商をたそう。`,
+    return qNum(`${n}! は ${p} で最大何回割り切れますか。（${n}! を素因数分解したときの ${p} の指数）`, F_(e), { post: ' 回', idea: `1 から ${n} までの ${p} の倍数の個数、${p}<sup>2</sup> の倍数の個数、…を足す。`, hint: `${n} ÷ ${p}，${n} ÷ ${p * p}，…の商を足そう。`,
       steps: [(() => { const r = []; let t = p; while (t <= n) { r.push(`${n} ÷ ${t === p ? p : sup(p, Math.round(Math.log(t) / Math.log(p)))} の商 ${Math.floor(n / t)}`); t *= p; } return r.join('，'); })(), `合計 ${e} 回`], verify: v => { let c = 0; for (let k = 2; k <= n; k++) { let x = k; while (x % p === 0) { x /= p; c++; } } return v.eq(F_(c)); } });
   });
 
@@ -4248,7 +4271,7 @@ gen('T3L-5-3',
   () => {   // 最大公約数と最小公倍数
     const g = ri(2, 12), a = g * ri(2, 9), b = g * ri(2, 9); if (a === b) return null; const G = gcd(a, b), L = a * b / G;
     return qMulti(`${a} と ${b} の最大公約数と最小公倍数を求めなさい。`, [{ label: '最大公約数', answer: F_(G) }, { label: '最小公倍数', answer: F_(L) }],
-      { idea: '素因数分解して、共通する素因数の指数の小さいほう（最大公約数）・大きいほう（最小公倍数）をかける。', hint: `${a} = ${facStr(factorize(a))}，${b} = ${facStr(factorize(b))}。`,
+      { idea: '素因数分解して、共通する素因数の指数の小さいほう（最大公約数）・大きいほう（最小公倍数）を掛ける。', hint: `${a} = ${facStr(factorize(a))}，${b} = ${facStr(factorize(b))}。`,
         steps: [`${a} = ${facStr(factorize(a))}，${b} = ${facStr(factorize(b))}`, `最大公約数 ${G}，最小公倍数 ${L}`], verify: ([X1, X2]) => { let gg = 1; for (let d = 1; d <= Math.min(a, b); d++) if (a % d === 0 && b % d === 0) gg = d; let ll = Math.max(a, b); while (ll % a || ll % b) ll++; return X1.eq(F_(gg)) && X2.eq(F_(ll)); } });
   },
   () => {   // 最大公約数・最小公倍数ともう1つの数
@@ -4258,7 +4281,7 @@ gen('T3L-5-3',
   },
   () => {   // タイルで正方形
     const a = ri(2, 9) * pick([1, 2, 3]), b = ri(2, 9) * pick([1, 2, 3]); if (a === b) return null; const L = a * b / gcd(a, b);
-    return qMulti(`縦 ${a} cm、横 ${b} cm の長方形のタイルを、同じ向きにすきまなく並べて、できるだけ小さい正方形をつくります。正方形の1辺の長さと、使うタイルの枚数を求めなさい。`, [{ label: '1辺', answer: F_(L), post: ' cm' }, { label: '枚数', answer: F_((L / a) * (L / b)), post: ' 枚' }],
+    return qMulti(`縦 ${a} cm、横 ${b} cm の長方形のタイルを、同じ向きにすきまなく並べて、できるだけ小さい正方形を作ります。正方形の1辺の長さと、使うタイルの枚数を求めなさい。`, [{ label: '1辺', answer: F_(L), post: ' cm' }, { label: '枚数', answer: F_((L / a) * (L / b)), post: ' 枚' }],
       { idea: '正方形の1辺は、縦の長さと横の長さの公倍数。いちばん小さいのは最小公倍数。', hint: `${a} と ${b} の最小公倍数を求めよう。`,
         steps: [`1辺 = ${a} と ${b} の最小公倍数 = ${L} cm`, `枚数 = (${L} ÷ ${a}) × (${L} ÷ ${b}) = ${(L / a) * (L / b)}`], verify: ([S, N]) => { let s = 1; while (s % a || s % b) s++; return S.eq(F_(s)) && N.eq(F_((s / a) * (s / b))); } });
   });
@@ -4267,20 +4290,20 @@ gen('T3L-5-4',
   () => {   // 余りの計算
     const m = ri(5, 9), r1 = ri(1, m - 1), r2 = ri(1, m - 1), kind = pick(['和', '積', '2乗']);
     const ans = kind === '和' ? (r1 + r2) % m : kind === '積' ? (r1 * r2) % m : (r1 * r1) % m;
-    return qNum(kind === '2乗' ? `整数 <i>a</i> を ${m} でわると ${r1} 余ります。<i>a</i><sup>2</sup> を ${m} でわった余りを求めなさい。` : `整数 <i>a</i>，<i>b</i> を ${m} でわると、余りはそれぞれ ${r1}，${r2} です。${kind === '和' ? '<i>a</i> + <i>b</i>' : '<i>ab</i>'} を ${m} でわった余りを求めなさい。`, F_(ans),
-      { idea: '余りどうしで計算して、最後にもう一度わった余りを求めればよい。', hint: kind === '和' ? `${r1} + ${r2} を ${m} でわった余り。` : kind === '積' ? `${r1} × ${r2} を ${m} でわった余り。` : `${r1}<sup>2</sup> を ${m} でわった余り。`,
-        steps: [kind === '和' ? `${r1} + ${r2} = ${r1 + r2}` : kind === '積' ? `${r1} × ${r2} = ${r1 * r2}` : `${r1}<sup>2</sup> = ${r1 * r1}`, `${m} でわった余り ${ans}`],
+    return qNum(kind === '2乗' ? `整数 <i>a</i> を ${m} で割ると ${r1} 余ります。<i>a</i><sup>2</sup> を ${m} で割った余りを求めなさい。` : `整数 <i>a</i>，<i>b</i> を ${m} で割ると、余りはそれぞれ ${r1}，${r2} です。${kind === '和' ? '<i>a</i> + <i>b</i>' : '<i>ab</i>'} を ${m} で割った余りを求めなさい。`, F_(ans),
+      { idea: '余りどうしで計算して、最後にもう一度わった余りを求めればよい。', hint: kind === '和' ? `${r1} + ${r2} を ${m} で割った余り。` : kind === '積' ? `${r1} × ${r2} を ${m} で割った余り。` : `${r1}<sup>2</sup> を ${m} で割った余り。`,
+        steps: [kind === '和' ? `${r1} + ${r2} = ${r1 + r2}` : kind === '積' ? `${r1} × ${r2} = ${r1 * r2}` : `${r1}<sup>2</sup> = ${r1 * r1}`, `${m} で割った余り ${ans}`],
         verify: v => [3, 11, 25].every(q => { const a = m * q + r1, b = m * (q + 4) + r2; const val = kind === '和' ? a + b : kind === '積' ? a * b : a * a; return v.eq(F_(val % m)); }) });
   },
-  () => {   // k^n を m でわった余り
+  () => {   // k^n を m で割った余り
     const k = pick([2, 3, 7, 5, 4]), n = ri(20, 100), m = pick([3, 5, 7, 9, 10].filter(t => t !== k));
     let r = 1; const seq = []; for (let i = 1; i <= n; i++) { r = (r * k) % m; if (i <= 8) seq.push(r); }
-    return qNum(`${k}<sup>${n}</sup> を ${m} でわった余りを求めなさい。`, F_(r), { idea: `${k}<sup>1</sup>，${k}<sup>2</sup>，… を ${m} でわった余りを順に調べると、くり返しが見つかる。`, hint: `余り：${seq.join('，')}，… のくり返しを使おう。`,
-      steps: [`余りの並び：${seq.join('，')}，…`, `${k}<sup>${n}</sup> を ${m} でわった余りは ${r}`], verify: v => v.eq(F_(Number(BigInt(k) ** BigInt(n) % BigInt(m)))) });
+    return qNum(`${k}<sup>${n}</sup> を ${m} で割った余りを求めなさい。`, F_(r), { idea: `${k}<sup>1</sup>，${k}<sup>2</sup>，… を ${m} で割った余りを順に調べると、繰り返しが見つかる。`, hint: `余り：${seq.join('，')}，… の繰り返しを使おう。`,
+      steps: [`余りの並び：${seq.join('，')}，…`, `${k}<sup>${n}</sup> を ${m} で割った余りは ${r}`], verify: v => v.eq(F_(Number(BigInt(k) ** BigInt(n) % BigInt(m)))) });
   },
-  () => {   // m でわると r 余る最小の3けたの数
+  () => {   // m で割ると r 余る最小の3桁の数
     const m = ri(6, 23), r = ri(1, m - 1); let x = 100; while (x % m !== r) x++;
-    return qNum(`${m} でわると ${r} 余る3けたの自然数のうち、最も小さい数を求めなさい。`, F_(x), { idea: `${m}<i>k</i> + ${r} の形の数。100 以上になる最小の <i>k</i> をさがす。`, hint: `100 ÷ ${m} を計算して考えよう。`,
+    return qNum(`${m} で割ると ${r} 余る3桁の自然数のうち、最も小さい数を求めなさい。`, F_(x), { idea: `${m}<i>k</i> + ${r} の形の数。100 以上になる最小の <i>k</i> を探す。`, hint: `100 ÷ ${m} を計算して考えよう。`,
       steps: [`${m} × ${(x - r) / m} + ${r} = ${x}`], verify: v => { const n = v.toNumber(); if (n < 100 || n % m !== r) return false; for (let y = 100; y < n; y++) if (y % m === r) return false; return true; } });
   });
 
@@ -4288,7 +4311,7 @@ gen('T3L-5-5',
   () => {   // 互除法
     const g = ri(3, 30), a0 = ri(10, 60), b0 = ri(10, 60); if (gcd(a0, b0) !== 1) return null; const a = g * Math.max(a0, b0), b = g * Math.min(a0, b0); if (a === b) return null;
     const chain = []; let x = a, y = b; while (y) { chain.push(`${x} = ${y} × ${Math.floor(x / y)} + ${x % y}`); [x, y] = [y, x % y]; }
-    return qNum(`互除法を使って、${a} と ${b} の最大公約数を求めなさい。`, F_(g), { idea: 'a を b でわった余りを r とすると、a と b の最大公約数 = b と r の最大公約数。余りが 0 になるまでくり返す。', hint: `${a} を ${b} でわった余りから始めよう。`,
+    return qNum(`互除法を使って、${a} と ${b} の最大公約数を求めなさい。`, F_(g), { idea: 'a を b で割った余りを r とすると、a と b の最大公約数 = b と r の最大公約数。余りが 0 になるまで繰り返す。', hint: `${a} を ${b} で割った余りから始めよう。`,
       steps: [...chain, `最大公約数 ${g}`], verify: v => { let gg = 1; for (let d = 1; d <= b; d++) if (a % d === 0 && b % d === 0) gg = d; return v.eq(F_(gg)); } });
   },
   () => {   // 互除法で最小公倍数
@@ -4312,12 +4335,12 @@ gen('T3L-5-6',
   () => {   // 自然数の解の個数
     const a = ri(2, 7), b = ri(3, 9), c = ri(30, 90); if (a === b) return null;
     const sols = []; for (let x = 1; a * x < c; x++) if ((c - a * x) % b === 0 && (c - a * x) / b >= 1) sols.push([x, (c - a * x) / b]); if (!sols.length) return null;
-    return qNum(`方程式 ${a}${X} + ${b}<i>y</i> = ${c} を満たす自然数の組 (${X}, <i>y</i>) は何組ありますか。`, F_(sols.length), { post: ' 組', idea: '<i>y</i> ≧ 1 となる範囲で、<i>x</i> を順に調べる（一般解を使ってもよい）。', hint: `${b}<i>y</i> = ${c} − ${a}${X} が ${b} の倍数で正になる ${X} をさがそう。`,
+    return qNum(`方程式 ${a}${X} + ${b}<i>y</i> = ${c} を満たす自然数の組 (${X}, <i>y</i>) は何組ありますか。`, F_(sols.length), { post: ' 組', idea: '<i>y</i> ≧ 1 となる範囲で、<i>x</i> を順に調べる（一般解を使ってもよい）。', hint: `${b}<i>y</i> = ${c} − ${a}${X} が ${b} の倍数で正になる ${X} を探そう。`,
       steps: [`(${X}, <i>y</i>) = ${sols.map(([x, y]) => `(${x}, ${y})`).join('，')}`, `${sols.length} 組`], verify: v => { let k = 0; for (let x = 1; x <= c; x++) for (let y = 1; y <= c; y++) if (a * x + b * y === c) k++; return v.eq(F_(k)); } });
   },
   () => {   // 最小の正の x
     const a = ri(3, 17), b = ri(5, 23); if (gcd(a, b) !== 1 || a === b) return null; let x = 1; while ((1 - a * x) % b !== 0) x++;
-    return qNum(`方程式 ${a}${X} + ${b}<i>y</i> = 1 を満たす整数 ${X}，<i>y</i> のうち、${X} が最小の正の数となるときの ${X} の値を求めなさい。`, F_(x), { idea: '互除法を逆にたどるか、x = 1，2，… と順に入れて (1 − ' + a + 'x) が ' + b + ' の倍数になるものをさがす。', hint: `${a}${X} を ${b} でわった余りが 1 になる ${X} をさがそう。`,
+    return qNum(`方程式 ${a}${X} + ${b}<i>y</i> = 1 を満たす整数 ${X}，<i>y</i> のうち、${X} が最小の正の数となるときの ${X} の値を求めなさい。`, F_(x), { idea: '互除法を逆にたどるか、x = 1，2，… と順に入れて (1 − ' + a + 'x) が ' + b + ' の倍数になるものを探す。', hint: `${a}${X} を ${b} で割った余りが 1 になる ${X} を探そう。`,
       steps: [`${a} × ${x} = ${a * x} = ${b} × ${(a * x - 1) / b} + 1`, `${X} = ${x}，<i>y</i> = ${nstr((1 - a * x) / b)}`], verify: v => { const n = v.toNumber(); if (n < 1 || (1 - a * n) % b !== 0) return false; for (let t = 1; t < n; t++) if ((1 - a * t) % b === 0) return false; return true; } });
   });
 
@@ -4326,18 +4349,18 @@ gen('T3L-5-7',
   () => {   // n 進法 → 10進法
     const base = pick([2, 2, 3, 5, 4]), len = base === 2 ? ri(4, 7) : ri(3, 4); let s = String(ri(1, base - 1)); for (let i = 1; i < len; i++) s += ri(0, base - 1);
     const N = parseInt(s, base);
-    return qNum(`${s}${SUB(base)} を10進法で表しなさい。`, F_(N), { idea: `${base} 進法では、右から 1 の位、${base} の位、${base}<sup>2</sup> の位、…。`, hint: `各けたの数 × ${base} の何乗かを計算してたそう。`,
+    return qNum(`${s}${SUB(base)} を10進法で表しなさい。`, F_(N), { idea: `${base} 進法では、右から 1 の位、${base} の位、${base}<sup>2</sup> の位、…。`, hint: `各桁の数 × ${base} の何乗かを計算して足そう。`,
       steps: [s.split('').map((d, i) => `${d}×${sup(base, len - 1 - i)}`).join(' + ') + ` = ${N}`], verify: v => v.eq(F_([...s].reduce((acc, d) => acc * base + Number(d), 0))) });
   },
   () => {   // 10進法 → n 進法
     const base = pick([2, 2, 3, 5]), N = base === 2 ? ri(9, 31) : ri(10, 120), s = N.toString(base);
     const divs = []; let x = N; while (x) { divs.push(`${x} ÷ ${base} = ${Math.floor(x / base)} 余り ${x % base}`); x = Math.floor(x / base); }
-    return qNum(`10進法の ${N} を ${base} 進法で表しなさい。（数字だけ入力）`, F_(Number(s)), { post: SUB(base), idea: `${base} でわっていき、余りを下から順に並べる。`, hint: `${N} ÷ ${base} の余りから始めよう。`,
+    return qNum(`10進法の ${N} を ${base} 進法で表しなさい。（数字だけ入力）`, F_(Number(s)), { post: SUB(base), idea: `${base} で割っていき、余りを下から順に並べる。`, hint: `${N} ÷ ${base} の余りから始めよう。`,
       steps: [...divs, `余りを下から読んで ${s}${SUB(base)}`], verify: v => { const t = String(v.toNumber()); return /^\d+$/.test(t) && [...t].every(d => Number(d) < base) && parseInt(t, base) === N; } });
   },
   () => {   // 2進法のたし算
     const a = ri(3, 16), b = ri(3, 15), sa = a.toString(2), sb = b.toString(2), s = (a + b).toString(2);
-    return qNum(`2進法で計算しなさい。答えも2進法で表しなさい。（数字だけ入力）<br>${sa}${SUB(2)} + ${sb}${SUB(2)}`, F_(Number(s)), { post: SUB(2), idea: '2進法では 1 + 1 = 10 で、くり上がる。10進法になおして計算してから2進法にもどしてもよい。', hint: `10進法になおすと ${a} + ${b}。`,
+    return qNum(`2進法で計算しなさい。答えも2進法で表しなさい。（数字だけ入力）<br>${sa}${SUB(2)} + ${sb}${SUB(2)}`, F_(Number(s)), { post: SUB(2), idea: '2進法では 1 + 1 = 10 で、くり上がる。10進法に直して計算してから2進法に戻してもよい。', hint: `10進法に直すと ${a} + ${b}。`,
       steps: [`${sa}${SUB(2)} = ${a}，${sb}${SUB(2)} = ${b}`, `${a} + ${b} = ${a + b} = ${s}${SUB(2)}`], verify: v => { const t = String(v.toNumber()); return /^[01]+$/.test(t) && parseInt(t, 2) === parseInt(sa, 2) + parseInt(sb, 2); } });
   });
 
@@ -4404,7 +4427,7 @@ function plotFig(o) {
   const X0 = Math.min(o.x0, 0), X1 = Math.max(o.x1, 0), N = 72;
   let ylo = 0, yhi = 0;
   for (const c of o.curves) for (let i = 0; i <= N; i++) { const x = o.x0 + (o.x1 - o.x0) * i / N, y = c.f(x); ylo = Math.min(ylo, y); yhi = Math.max(yhi, y); }
-  const ky = Math.max(0.04, Math.min(4, 0.72 * (X1 - X0) / Math.max(yhi - ylo, 1e-9))), W = X1 - X0, Hh = (yhi - ylo) * ky;
+  const ky = o.ky || Math.max(0.04, Math.min(4, 0.72 * (X1 - X0) / Math.max(yhi - ylo, 1e-9))), W = X1 - X0, Hh = (yhi - ylo) * ky;
   F.P('xa', X0 - 0.1 * W, 0, false).P('xb', X1 + 0.16 * W, 0, false).P('ya', 0, ylo * ky - 0.1 * Hh, false).P('yb', 0, yhi * ky + 0.16 * Hh, false);
   F.vec('xa', 'xb', 'thin').vec('ya', 'yb', 'thin');
   F.text(X1 + 0.16 * W, -0.07 * Hh, 'x', FC.aux).text(-0.06 * W, yhi * ky + 0.16 * Hh, 'y', FC.aux);
@@ -4416,8 +4439,9 @@ function plotFig(o) {
     F.fillPoly(ns);
     const q = ns.map(n => F.pts[n]); let A = 0; for (let i = 0; i < q.length; i++) { const u = q[i], w = q[(i + 1) % q.length]; A += u[0] * w[1] - u[1] * w[0]; } area2 += Math.abs(A) / 2;
   });
-  o.curves.forEach((c, k) => {
-    for (let i = 0; i <= N; i++) { const x = o.x0 + (o.x1 - o.x0) * i / N; F.P(`c${k}_${i}`, x, c.f(x) * ky, false); if (i) F.seg(`c${k}_${i - 1}`, `c${k}_${i}`, k ? 'hl' : undefined); }
+  o.curves.forEach((c, k) => {   // c.x0・c.x1 があれば（半円など）その間だけをかく。端で急に立ち上がるので、端ほど細かく点をとる（2026-12-23 v2.5）
+    const cx = i => c.x0 === undefined ? o.x0 + (o.x1 - o.x0) * i / N : (c.x0 + c.x1) / 2 - (c.x1 - c.x0) / 2 * Math.cos(Math.PI * i / N);
+    for (let i = 0; i <= N; i++) { const x = cx(i); F.P(`c${k}_${i}`, x, c.f(x) * ky, false); if (i) F.seg(`c${k}_${i - 1}`, `c${k}_${i}`, k ? 'hl' : undefined); }
     if (c.label) { const t = c.at !== undefined ? c.at : (k ? 0.12 : 0.88), x = o.x0 + (o.x1 - o.x0) * t; F.text(x, c.f(x) * ky + (c.dy || 0.09) * Hh, c.label, k ? FC.hl : FC.text, 12); }
   });
   F.P('O', 0, 0, true, 225);
@@ -4465,19 +4489,19 @@ gen('T4-1-1',
     const show = e => Math.random() < 0.5 && e.n < e.d * 2 ? rootH(e.d, e.n === 1 ? a : `${a}<sup>${e.n}</sup>`) : powE(a, e);
     const expr = `${show(p)} × ${show(q)} ÷ ${show(r)}`;
     return qNum(`次の式を ${a}<sup>□</sup> の形で表すとき、□ に入る数を求めなさい。${a === '<i>a</i>' ? '（<i>a</i> &gt; 0）' : ''}`, ans, { expr,
-      idea: '累乗根は指数になおす（<sup>n</sup>√a<sup>m</sup> = a<sup>m/n</sup>）。かけ算は指数のたし算、わり算は指数のひき算。',
+      idea: '累乗根は指数に直す（<sup>n</sup>√a<sup>m</sup> = a<sup>m/n</sup>）。掛け算は指数のたし算、割り算は指数の引き算。',
       hint: `${rootH(3, a + '<sup>2</sup>')} = ${powE(a, F_(2, 3))} のように、まず全部を ${a}<sup>○</sup> の形にしよう。`,
       steps: [`${powE(a, p)} × ${powE(a, q)} ÷ ${powE(a, r)}`, `= ${a}<sup>${expH(p)} + ${expH(q)} − ${expH(r)}</sup>`, `= ${powE(a, ans)}`],
       verify: v => near(Math.pow(num, v.toNumber()), Math.pow(num, p.toNumber()) * Math.pow(num, q.toNumber()) / Math.pow(num, r.toNumber())) });
   },
-  () => {   // 累乗根のかけ算 ⁿ√x × ⁿ√y
+  () => {   // 累乗根の掛け算 ⁿ√x × ⁿ√y
     const n = pick([2, 3, 3, 4]), k = n === 4 ? pick([2, 3, 6]) : n === 3 ? ri(2, 6) : ri(4, 15), N = k ** n;
     const ds = []; for (let d = 2; d < N; d++) if (N % d === 0) { const e = N / d; if (d <= e && Math.round(Math.pow(d, 1 / n)) ** n !== d) ds.push(d); }
     if (!ds.length) return null;
     const x = pick(ds), y = N / x, sw = Math.random() < 0.5;
     const expr = `${rootH(n, sw ? y : x)} × ${rootH(n, sw ? x : y)}`;
-    return qNum('次の値を求めなさい。', F_(k), { expr, idea: `${rootH(n, 'a')} × ${rootH(n, 'b')} = ${rootH(n, 'ab')}。中をかけて、${n}乗の形をさがす。`,
-      hint: `中の数をかけると ${N}。${N} は何の ${n} 乗かな？`, steps: [`${expr} = ${rootH(n, `${x} × ${y}`)} = ${rootH(n, N)}`, `= ${rootH(n, `${k}<sup>${n}</sup>`)} = ${k}`],
+    return qNum('次の値を求めなさい。', F_(k), { expr, idea: `${rootH(n, 'a')} × ${rootH(n, 'b')} = ${rootH(n, 'ab')}。中を掛けて、${n}乗の形を探す。`,
+      hint: `中の数を掛けると ${N}。${N} は何の ${n} 乗かな？`, steps: [`${expr} = ${rootH(n, `${x} × ${y}`)} = ${rootH(n, N)}`, `= ${rootH(n, `${k}<sup>${n}</sup>`)} = ${k}`],
       verify: v => !v.isNeg() && v.pow(n).eq(F_(x * y)) });
   });
 
@@ -4490,8 +4514,8 @@ gen('T4-1-2',
     if (new Set(vals.map(v => v.toFixed(6))).size < 4) return null;
     const t = big ? Math.max(...vals) : Math.min(...vals), right = os[vals.indexOf(t)];
     return chooseVal(`次の4つの数のうち、いちばん${big ? '大きい' : '小さい'}ものを選びなさい。`, right, os.filter(o => o !== right), t,
-      { expr: os.map(o => o.html).join('，　'), idea: `どれも ${c}<sup>○</sup> の形になおせる。底 ${c} は 1 より大きいので、指数が大きいほど大きい。`,
-        hint: `${rootH(3, c ** 2)} = ${c}<sup>2/3</sup> のように、全部を ${c}<sup>○</sup> にして指数をくらべよう。`,
+      { expr: os.map(o => o.html).join('，　'), idea: `どれも ${c}<sup>○</sup> の形に直せる。底 ${c} は 1 より大きいので、指数が大きいほど大きい。`,
+        hint: `${rootH(3, c ** 2)} = ${c}<sup>2/3</sup> のように、全部を ${c}<sup>○</sup> にして指数を比べよう。`,
         steps: four.map(([m, n]) => `${n === 1 ? c ** m : rootH(n, c ** m)} = ${c}<sup>${m}/${n}</sup>`).concat([`指数がいちばん${big ? '大きい' : '小さい'}のは ${right.html}`]) });
   },
   () => {   // 指数方程式  (c^s)^(px+q) = c^t
@@ -4515,7 +4539,7 @@ gen('T4-1-2',
     const right = o(ans, bound), wr = [o(flip[ans], bound), o(ans, t + q), o(flip[ans], t + q), o(ans, -bound)];
     return chooseIv('次の不等式を解きなさい。', right, wr, truth, GRID(-12, 12, 0.25),
       { expr: `${base}<sup>${ex}</sup> ${op} ${fh(rhs)}`, idea: inv ? '底が 1 より小さいときは、指数の大小と値の大小が逆になる（不等号の向きが変わる）。' : '底が 1 より大きいときは、指数の大小と値の大小が同じ。',
-        hint: `右辺を ${base}<sup>${nstr(t)}</sup> と表して、指数をくらべよう。${inv ? '底が 1 より小さいので不等号の向きに注意。' : ''}`,
+        hint: `右辺を ${base}<sup>${nstr(t)}</sup> と表して、指数を比べよう。${inv ? '底が 1 より小さいので不等号の向きに注意。' : ''}`,
         steps: [`${base}<sup>${ex}</sup> ${op} ${base}<sup>${nstr(t)}</sup>`, `底 ${inv ? '&lt; 1 なので向きが変わる' : '&gt; 1 なので向きはそのまま'}：${ex} ${ans} ${nstr(t)}`, right.html] });
   },
   () => {   // 置きかえ：4^x + (m − 2^k)·2^x − m·2^k = 0（t = 2^x > 0）
@@ -4580,7 +4604,7 @@ gen('T4-1-3',
       st = [`= ${fracHTML(`log<sub>${c}</sub> ${r}`, `log<sub>${c}</sub> ${p}`)} = ${fracHTML(t, s)}`];
     }
     return qNum('次の値を求めなさい。', ans, { expr, idea: '底の変換公式 log<sub>a</sub> b = log<sub>c</sub> b ／ log<sub>c</sub> a。そろえやすい底（2 や 3）にそろえる。',
-      hint: 'どの log も同じ底（たとえば 2 や 10）の log の分数になおすと、約分できるよ。', steps: [expr].concat(st), verify: v => near(v.toNumber(), val) });
+      hint: 'どの log も同じ底（例えば 2 や 10）の log の分数に直すと、約分できるよ。', steps: [expr].concat(st), verify: v => near(v.toNumber(), val) });
   });
 
 gen('T4-1-4',
@@ -4607,8 +4631,8 @@ gen('T4-1-4',
     const os = four.map(([h, v]) => valOpt(h, v)), t = big ? Math.max(...vals) : Math.min(...vals), right = os[vals.indexOf(t)];
     return chooseVal(`次の4つの数のうち、いちばん${big ? '大きい' : '小さい'}ものを選びなさい。`, right, os.filter(o => o !== right), t,
       { expr: os.map(o => o.html).join('，　'), idea: '底を 2 にそろえる（log<sub>4</sub> M = ½ log<sub>2</sub> M = log<sub>2</sub> √M など）。底が 1 より大きいので、真数が大きいほど大きい。',
-        hint: `log<sub>4</sub> M = log<sub>2</sub> √M、log<sub>8</sub> M = log<sub>2</sub> <sup>3</sup>√M、整数 <i>k</i> = log<sub>2</sub> 2<sup><i>k</i></sup> と直してくらべよう。`,
-        steps: [`底 2 にそろえて真数をくらべる`, `いちばん${big ? '大きい' : '小さい'}のは ${right.html}`] });
+        hint: `log<sub>4</sub> M = log<sub>2</sub> √M、log<sub>8</sub> M = log<sub>2</sub> <sup>3</sup>√M、整数 <i>k</i> = log<sub>2</sub> 2<sup><i>k</i></sup> と直して比べよう。`,
+        steps: [`底 2 にそろえて真数を比べる`, `いちばん${big ? '大きい' : '小さい'}のは ${right.html}`] });
   },
   () => {   // 対数不等式
     const b0 = pick([2, 3]), inv = Math.random() < 0.5, p = ri(-3, 3), k = inv ? ri(-3, -1) : ri(1, b0 === 2 ? 4 : 2), op = pick(['&gt;', '&lt;']);
@@ -4621,7 +4645,7 @@ gen('T4-1-4',
     const wr = big ? [band(lo, hi), lower(hi), half(lo), half(M + p)] : [half(hi), lower(hi), band(lo, M + p), band(-hi, -lo)];
     return chooseIv('次の不等式を解きなさい。', right, wr, truth, GRID(-12, 20, 0.25),
       { expr: `${LG(bH, `(${A.html()})`)} ${op} ${nstr(k)}`, idea: '真数条件（真数 &gt; 0）を忘れずに。底が 1 より小さいときは不等号の向きが変わる。',
-        hint: `右辺を ${LG(bH, M)} と表して、真数どうしをくらべよう。真数条件は ${A.html()} &gt; 0。`,
+        hint: `右辺を ${LG(bH, M)} と表して、真数どうしを比べよう。真数条件は ${A.html()} &gt; 0。`,
         steps: [`真数条件：${A.html()} &gt; 0 → ${X} &gt; ${nstr(lo)}`, `${nstr(k)} = ${LG(bH, M)}`, `底 ${inv ? '&lt; 1 なので向きが変わる' : '&gt; 1 なので向きはそのまま'}：${A.html()} ${big ? '&gt;' : '&lt;'} ${M}`, right.html] });
   });
 
@@ -4645,7 +4669,7 @@ gen('T4-1-5',
     if (dig !== real) return null;
     return qNum(`log<sub>10</sub> 2 = 0.3010，log<sub>10</sub> 3 = 0.4771 として、${b}<sup>${n}</sup> は何桁の整数か求めなさい。`, F_(dig), { post: ' 桁',
       idea: 'N が k 桁 ⇔ 10<sup>k−1</sup> ≦ N &lt; 10<sup>k</sup> ⇔ k − 1 ≦ log<sub>10</sub> N &lt; k。',
-      hint: `log<sub>10</sub> ${b}<sup>${n}</sup> = ${n} × ${b === 6 ? '(' + Lh + ')' : Lh} を計算して、整数部分に 1 をたそう。`,
+      hint: `log<sub>10</sub> ${b}<sup>${n}</sup> = ${n} × ${b === 6 ? '(' + Lh + ')' : Lh} を計算して、整数部分に 1 を足そう。`,
       steps: [`log<sub>10</sub> ${b}<sup>${n}</sup> = ${n} × ${b === 6 ? '(' + Lh + ')' : Lh} = ${(n * L).toFixed(4)}`, `${dig - 1} ≦ log<sub>10</sub> ${b}<sup>${n}</sup> &lt; ${dig} より ${dig} 桁`],
       verify: v => v.eq(F_(bigDigits(BigInt(b) ** BigInt(n)))) });
   },
@@ -4729,7 +4753,7 @@ gen('T4-2-1',
     const a = nz(-3, 3), b = ri(-5, 5), c = ri(-6, 6), p = ri(-3, 2), q = ri(p + 1, 4), cs = [a, b, c];
     const ans = F_(a * (p + q) + b), f = polyF(cs);
     return qNum(`関数 <i>f</i>(${X}) = ${pH(cs)} について、${X} が ${nstr(p)} から ${nstr(q)} まで変わるときの平均変化率を求めなさい。`, ans,
-      { idea: '平均変化率 = (y の増加量)/(x の増加量) = {f(b) − f(a)}/(b − a)。', hint: `<i>f</i>(${nstr(q)}) と <i>f</i>(${nstr(p)}) を計算して、${nstr(q)} ${MINUS} ${pn(p)} = ${q - p} でわろう。`,
+      { idea: '平均変化率 = (y の増加量)/(x の増加量) = {f(b) − f(a)}/(b − a)。', hint: `<i>f</i>(${nstr(q)}) と <i>f</i>(${nstr(p)}) を計算して、${nstr(q)} ${MINUS} ${pn(p)} = ${q - p} で割ろう。`,
         steps: [`<i>f</i>(${nstr(q)}) = ${fh(pEv(cs, q))}，<i>f</i>(${nstr(p)}) = ${fh(pEv(cs, p))}`, `${fracHTML(`${fh(pEv(cs, q))} ${MINUS} ${pn(pEv(cs, p).toNumber())}`, `${nstr(q)} ${MINUS} ${pn(p)}`)} = ${fh(ans)}`],
         verify: v => nr(v.toNumber(), (f(q) - f(p)) / (q - p)) });
   },
@@ -4805,8 +4829,8 @@ gen('T4-2-3',
     const b = ri(-4, 4), c = ri(-6, 6), u = 3 + 2 * b + c, v = 3 - 2 * b + c;
     return qMulti(`関数 <i>f</i>(${X}) = ${X}<sup>3</sup> + <i>b</i>${X}<sup>2</sup> + <i>c</i>${X} が <i>f</i>′(1) = ${nstr(u)}，<i>f</i>′(${MINUS}1) = ${nstr(v)} を満たすとき、定数 <i>b</i>，<i>c</i> の値を求めなさい。`,
       [{ label: '<i>b</i>', answer: F_(b) }, { label: '<i>c</i>', answer: F_(c) }],
-      { idea: 'まず <i>f</i>′(x) を求め、x = 1，−1 を代入して連立方程式をつくる。', hint: `<i>f</i>′(${X}) = 3${X}<sup>2</sup> + 2<i>b</i>${X} + <i>c</i>。`,
-        steps: [`<i>f</i>′(1) = 3 + 2<i>b</i> + <i>c</i> = ${nstr(u)}`, `<i>f</i>′(${MINUS}1) = 3 ${MINUS} 2<i>b</i> + <i>c</i> = ${nstr(v)}`, `ひいて 4<i>b</i> = ${nstr(u - v)} → <i>b</i> = ${nstr(b)}，<i>c</i> = ${nstr(c)}`],
+      { idea: 'まず <i>f</i>′(x) を求め、x = 1，−1 を代入して連立方程式を作る。', hint: `<i>f</i>′(${X}) = 3${X}<sup>2</sup> + 2<i>b</i>${X} + <i>c</i>。`,
+        steps: [`<i>f</i>′(1) = 3 + 2<i>b</i> + <i>c</i> = ${nstr(u)}`, `<i>f</i>′(${MINUS}1) = 3 ${MINUS} 2<i>b</i> + <i>c</i> = ${nstr(v)}`, `引いて 4<i>b</i> = ${nstr(u - v)} → <i>b</i> = ${nstr(b)}，<i>c</i> = ${nstr(c)}`],
         verify: ([B, C]) => { const f = x => x ** 3 + B.toNumber() * x * x + C.toNumber() * x; return nr(dnum(f, 1), u, 1e-6) && nr(dnum(f, -1), v, 1e-6); } });
   },
   () => {   // 速度（t の関数の微分）
@@ -4837,11 +4861,11 @@ gen('T4-2-4',
         steps: [`2<i>a</i> ${b < 0 ? MINUS : '+'} ${Math.abs(b)} = ${nstr(m)} → <i>a</i> = ${fh(x1)}`, `接点 (${fh(x1)}, ${fh(pEv([1, b, c], x1))})`, `<i>k</i> = ${fh(pEv([1, b, c], x1))} ${MINUS} ${pn(m)} × ${x1.isNeg() ? '(' + fh(x1) + ')' : fh(x1)} = ${fh(k)}`],
         verify: v => nr((b - m) ** 2, 4 * (c - v.toNumber())) });
   },
-  () => {   // 曲線外の点 (p, q) から y = x² にひいた接線の傾き
+  () => {   // 曲線外の点 (p, q) から y = x² に引いた接線の傾き
     const p = ri(-2, 2), d = ri(1, 3), q = p * p - d * d, m1 = 2 * (p - d), m2 = 2 * (p + d);
-    return qMulti(`点 (${nstr(p)}, ${nstr(q)}) から放物線 <i>y</i> = ${X}<sup>2</sup> にひいた2本の接線の傾きを求めなさい。`,
+    return qMulti(`点 (${nstr(p)}, ${nstr(q)}) から放物線 <i>y</i> = ${X}<sup>2</sup> に引いた2本の接線の傾きを求めなさい。`,
       [{ label: '傾き（小さいほう）', answer: F_(m1) }, { label: '傾き（大きいほう）', answer: F_(m2) }],
-      { idea: '接点を (t, t²) とおいて接線の式をつくり、それが点 (p, q) を通る条件から t を求める。',
+      { idea: '接点を (t, t²) とおいて接線の式を作り、それが点 (p, q) を通る条件から t を求める。',
         hint: `接点 (<i>t</i>, <i>t</i><sup>2</sup>) での接線は <i>y</i> = 2<i>t</i>${X} ${MINUS} <i>t</i><sup>2</sup>。これが (${nstr(p)}, ${nstr(q)}) を通るよ。`,
         steps: [`${nstr(q)} = 2<i>t</i>·${pn(p)} ${MINUS} <i>t</i><sup>2</sup> → <i>t</i><sup>2</sup> ${lcH([[-2 * p, '<i>t</i>'], [q, '']]).replace(/^([^−])/, '+ $1').replace(/^−/, MINUS + ' ')} = 0`, `<i>t</i> = ${nstr(p - d)}，${nstr(p + d)}`, `傾き 2<i>t</i> = ${nstr(m1)}，${nstr(m2)}`],
         verify: ([A, B]) => A.cmp(B) < 0 && [A, B].every(M => { const m = M.toNumber(); return nr(m * m, 4 * (m * p - q)); }) });
@@ -4862,7 +4886,7 @@ gen('T4-2-5',
     const band = (p, q) => ivOpt(`${nstr(p)} ≦ ${X} ≦ ${nstr(q)}`, x => x >= p && x <= q), outs = (p, q) => ivOpt(`${X} ≦ ${nstr(p)}，${nstr(q)} ≦ ${X}`, x => x <= p || x >= q);
     const right = C.s > 0 ? band(a, b) : outs(a, b), wr = C.s > 0 ? [outs(a, b), band(-b, -a), outs(-b, -a), band(a, b + 1)] : [band(a, b), outs(-b, -a), band(-b, -a), outs(a - 1, b)];
     return chooseIv(`関数 <i>f</i>(${X}) = ${pH(C.cs)} が減少する ${X} の値の範囲を選びなさい。`, right, wr, x => dnum(C.f, x) <= 1e-6, GRID(-10, 10, 0.25),
-      { idea: 'f′(x) ≦ 0 となる範囲で減少する（両端もふくめる）。', hint: `<i>f</i>′(${X}) = ${nstr(dCs(C.cs)[0].n)}${fct2(a, b)} の符号を調べよう。`,
+      { idea: 'f′(x) ≦ 0 となる範囲で減少する（両端も含める）。', hint: `<i>f</i>′(${X}) = ${nstr(dCs(C.cs)[0].n)}${fct2(a, b)} の符号を調べよう。`,
         steps: [`<i>f</i>′(${X}) = ${nstr(dCs(C.cs)[0].n)}${fct2(a, b)}`, `<i>f</i>′(${X}) ≦ 0 となるのは ${right.html}`] });
   },
   () => {   // x = α, β で極値 → a, b
@@ -4870,7 +4894,7 @@ gen('T4-2-5',
     const a = F_(-3 * (al + be), 2), b = F_(3 * al * be), c = ri(-5, 5);
     return qMulti(`関数 <i>f</i>(${X}) = ${X}<sup>3</sup> + <i>a</i>${X}<sup>2</sup> + <i>b</i>${X} ${c < 0 ? MINUS : '+'} ${Math.abs(c)} が ${X} = ${nstr(al)}，${X} = ${nstr(be)} で極値をとるとき、定数 <i>a</i>，<i>b</i> の値を求めなさい。`,
       [{ label: '<i>a</i>', answer: a }, { label: '<i>b</i>', answer: b }],
-      { idea: '極値をとる x では f′(x) = 0。2つの x で f′ = 0 として連立する（3x² + 2ax + b = 3(x − α)(x − β) とくらべてもよい）。',
+      { idea: '極値をとる x では f′(x) = 0。2つの x で f′ = 0 として連立する（3x² + 2ax + b = 3(x − α)(x − β) と比べてもよい）。',
         hint: `<i>f</i>′(${X}) = 3${X}<sup>2</sup> + 2<i>a</i>${X} + <i>b</i> が 3${fct2(al, be)} と等しい。`,
         steps: [`3${fct2(al, be)} = ${pH([3, -3 * (al + be), 3 * al * be])}`, `2<i>a</i> = ${nstr(-3 * (al + be))} → <i>a</i> = ${fh(a)}`, `<i>b</i> = ${fh(b)}`],
         verify: ([A, B]) => { const f = x => x ** 3 + A.toNumber() * x * x + B.toNumber() * x + c; return nr(dnum(f, al), 0, 1e-6) && nr(dnum(f, be), 0, 1e-6); } });
@@ -4882,13 +4906,13 @@ gen('T4-2-6',
     if (q - p < 2) return null;
     const vals = [p, C.al, C.be, q].map(x => [x, pEv(C.cs, x)]), best = vals.reduce((m, v) => (askMax ? v[1].cmp(m[1]) > 0 : v[1].cmp(m[1]) < 0) ? v : m);
     return qNum(`関数 <i>f</i>(${X}) = ${pH(C.cs)}（${nstr(p)} ≦ ${X} ≦ ${nstr(q)}）の${askMax ? '最大値' : '最小値'}を求めなさい。`, best[1],
-      { idea: '区間の中の極値と、区間の両端の値をくらべる。', hint: `極値は ${X} = ${nstr(C.al)}，${nstr(C.be)} でとるよ。${[...new Set([p, C.al, C.be, q])].map(x => `<i>f</i>(${nstr(x)})`).join('，')} をくらべよう。`,
+      { idea: '区間の中の極値と、区間の両端の値を比べる。', hint: `極値は ${X} = ${nstr(C.al)}，${nstr(C.be)} でとるよ。${[...new Set([p, C.al, C.be, q])].map(x => `<i>f</i>(${nstr(x)})`).join('，')} を比べよう。`,
         steps: [`<i>f</i>′(${X}) = ${nstr(dCs(C.cs)[0].n)}${fct2(C.al, C.be)}`, [...new Map(vals.map(v => [v[0], v])).values()].map(([x, v]) => `<i>f</i>(${nstr(x)}) = ${fh(v)}`).join('，'), `${askMax ? '最大値' : '最小値'} ${fh(best[1])}（${X} = ${nstr(best[0])}）`],
         verify: v => { const N = (q - p) * 1000; let m = askMax ? -Infinity : Infinity; for (let i = 0; i <= N; i++) { const y = C.f(p + (q - p) * i / N); m = askMax ? Math.max(m, y) : Math.min(m, y); } return nr(v.toNumber(), m, 1e-6); } });
   },
   () => {   // 箱の容積の最大
     const k = ri(1, 5), a = 6 * k, askX = Math.random() < 0.4, V = F_(16 * k ** 3);
-    return qNum(`1辺 ${a} cm の正方形の紙の四すみから、1辺 ${X} cm の正方形を切り取り、ふたのない箱をつくる。箱の容積が最大になるときの${askX ? ' ' + X + ' の値' : '容積'}を求めなさい。`, askX ? F_(k) : V,
+    return qNum(`1辺 ${a} cm の正方形の紙の四すみから、1辺 ${X} cm の正方形を切り取り、ふたのない箱を作る。箱の容積が最大になるときの${askX ? ' ' + X + ' の値' : '容積'}を求めなさい。`, askX ? F_(k) : V,
       { pre: askX ? X + ' =' : '', post: askX ? '' : ' cm³', idea: '容積 V を x の式で表し、x の範囲（0 < x < 辺の半分）で増減を調べる。',
         hint: `<i>V</i> = ${X}(${a} ${MINUS} 2${X})<sup>2</sup>（0 &lt; ${X} &lt; ${a / 2}）。展開して微分しよう。`,
         steps: [`<i>V</i> = ${X}(${a} ${MINUS} 2${X})<sup>2</sup> = ${pH([4, -4 * a, a * a, 0])}`, `<i>V</i>′ = ${pH([12, -8 * a, a * a])} = 12(${X} ${MINUS} ${k})(${X} ${MINUS} ${3 * k})`, `0 &lt; ${X} &lt; ${3 * k} では ${X} = ${k} の前後で <i>V</i>′ が + から ${MINUS} に変わる`, `${X} = ${k} で最大、容積 ${fh(V)} cm<sup>3</sup>`],
@@ -4906,7 +4930,7 @@ gen('T4-2-7',
     const right = CNT[cnt], wrongs = CNT.filter(o => o !== right);
     const disc = () => { const D = cubDisc(...cs.map(c => toFr(c).toNumber())); return D > 1e-9 ? 3 : D < -1e-9 ? 1 : 2; };
     return qChoice(`方程式 ${pH(cs)} = 0 の異なる実数解の個数を選びなさい。`, right, wrongs,
-      { idea: '定数を右辺に移して y = f(x) のグラフと直線 y = k の共有点の個数を数える。極大値・極小値と k をくらべる。',
+      { idea: '定数を右辺に移して y = f(x) のグラフと直線 y = k の共有点の個数を数える。極大値・極小値と k を比べる。',
         hint: `${pH(C.cs.slice(0, 3).concat([0]))} = ${fh(k)} と変形しよう。左辺の極大値は ${fh(M)}、極小値は ${fh(m)}。`,
         steps: [`<i>f</i>(${X}) = ${pH(C.cs.slice(0, 3).concat([0]))} とおくと 極大値 ${fh(M)}（${X} = ${nstr(C.al)}），極小値 ${fh(m)}（${X} = ${nstr(C.be)}）`, `直線 <i>y</i> = ${fh(k)} との共有点は ${cnt} 個`],
         verifyOpt: o => o.key === 'N' + disc() + '個' });
@@ -4948,8 +4972,8 @@ gen('T4-3-1',
     const H = ds => pH(ds.concat([0])).replace(/ ([+−]) 0$/, '');
     const r = opt(A, H(A)), w = [[cs[0], cs[1], cs[2]], [toFr(cs[0]).div(F_(2)), toFr(cs[1]), toFr(cs[2])], [toFr(cs[0]).mul(F_(3)), toFr(cs[1]).mul(F_(2)), toFr(cs[2])], [A[0], toFr(cs[1]), toFr(cs[2])]].map(d => opt(d, H(d)));
     return chooseFn(`不定積分 ∫(${pH(cs)}) <i>dx</i> を選びなさい（<i>C</i> は積分定数）。`, r, w, polyF(cs), SAMP_T,
-      { idea: '∫xⁿ dx = xⁿ⁺¹/(n + 1) + C。項ごとに積分する。答えを微分してもとにもどるか確かめるとよい。', hint: `${X}<sup>2</sup> → ${fracHTML('1', '3')}${X}<sup>3</sup>，${X} → ${fracHTML('1', '2')}${X}<sup>2</sup>，定数 <i>k</i> → <i>k</i>${X}。`,
-        steps: [`∫(${pH(cs)}) <i>dx</i> = ${H(A)} + <i>C</i>`, `（微分すると ${pH(cs)} にもどる）`] });
+      { idea: '∫xⁿ dx = xⁿ⁺¹/(n + 1) + C。項ごとに積分する。答えを微分してもとに戻るか確かめるとよい。', hint: `${X}<sup>2</sup> → ${fracHTML('1', '3')}${X}<sup>3</sup>，${X} → ${fracHTML('1', '2')}${X}<sup>2</sup>，定数 <i>k</i> → <i>k</i>${X}。`,
+        steps: [`∫(${pH(cs)}) <i>dx</i> = ${H(A)} + <i>C</i>`, `（微分すると ${pH(cs)} に戻る）`] });
   },
   () => {   // F′(x) = f(x)，F(p) = q のとき F(r)
     const cs = [3 * nz(-2, 2), 2 * ri(-3, 3), ri(-5, 5)], p = ri(-2, 2), q = ri(-6, 6), r = ri(-2, 3);
@@ -4974,7 +4998,7 @@ gen('T4-3-2',
     const deg = pick([1, 2, 2, 2]), cs = deg === 1 ? [nz(-4, 4), ri(-5, 5)] : [3 * nz(-2, 2), ri(-4, 4), ri(-5, 5)];
     const a = ri(-2, 1), b = ri(a + 1, 3), ans = defInt(cs, a, b), A = antiCs(cs);
     return qNum('次の定積分を求めなさい。', ans, { expr: intH(a, b, pH(cs)),
-      idea: '∫ₐᵇ f(x) dx = F(b) − F(a)（F は不定積分の1つ）。', hint: `不定積分は ${pH(A).replace(/ [+−] 0$/, '')}。上端 ${nstr(b)} と下端 ${nstr(a)} を入れてひこう。`,
+      idea: '∫ₐᵇ f(x) dx = F(b) − F(a)（F は不定積分の1つ）。', hint: `不定積分は ${pH(A).replace(/ [+−] 0$/, '')}。上端 ${nstr(b)} と下端 ${nstr(a)} を入れて引こう。`,
       steps: [`= ${brH(pH(A).replace(/ [+−] 0$/, ''), a, b)}`, `= ${fh(pEv(A, b))} ${MINUS} ${par(pEv(A, a))} = ${fh(ans)}`],
       verify: v => nr(v.toNumber(), simp(polyF(cs), a, b)) });
   },
@@ -5043,24 +5067,24 @@ gen('T4-3-3',
 gen('T4-3-4',
   () => {   // 回転体の体積：y = kx (0 ≦ x ≦ h) → 円錐
     const k = ri(1, 3), h = ri(1, 4), V = F_(k * k * h ** 3, 3), f = x => k * x;
-    const fig = plotFig({ x0: -0.4, x1: h + 0.6, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: h }], marks: [{ name: 'A', x: h, y: k * h, dir: 0 }], aria: 'x 軸のまわりに回転させる部分の図' });
-    return qNum(`直線 <i>y</i> = ${k === 1 ? '' : k}${X} と ${X} 軸、直線 ${X} = ${h} で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
-      { post: 'π', fig, idea: 'x 軸のまわりの回転体の体積は V = π∫ₐᵇ y² dx（数Ⅲの内容）。', hint: `<i>y</i><sup>2</sup> = ${k * k === 1 ? '' : k * k}${X}<sup>2</sup> を 0 から ${h} まで積分して π をかけよう。（底面の半径 ${k * h}、高さ ${h} の円錐になるよ）`,
+    const fig = plotFig({ x0: -0.4, x1: h + 0.6, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: h }], marks: [{ name: 'A', x: h, y: k * h, dir: 0 }], aria: 'x 軸の周りに回転させる部分の図' });
+    return qNum(`直線 <i>y</i> = ${k === 1 ? '' : k}${X} と ${X} 軸、直線 ${X} = ${h} で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
+      { post: 'π', fig, idea: 'x 軸の周りの回転体の体積は V = π∫ₐᵇ y² dx（数Ⅲの内容）。', hint: `<i>y</i><sup>2</sup> = ${k * k === 1 ? '' : k * k}${X}<sup>2</sup> を 0 から ${h} まで積分して π を掛けよう。（底面の半径 ${k * h}、高さ ${h} の円錐になるよ）`,
         steps: [`<i>V</i> = π${intH(0, h, `${k * k === 1 ? '' : k * k}${X}<sup>2</sup>`)}`, `= π${brH(`${fracHTML(String(k * k), '3')}${X}<sup>3</sup>`, 0, h)} = ${fh(V)}π`],
         verify: v => nr(v.toNumber(), simp(x => f(x) ** 2, 0, h)) });
   },
-  () => {   // y = x² (0 ≦ x ≦ a) を x 軸のまわりに
+  () => {   // y = x² (0 ≦ x ≦ a) を x 軸の周りに
     const a = ri(1, 3), V = F_(a ** 5, 5), f = x => x * x;
-    const fig = plotFig({ x0: -0.4, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], aria: 'x 軸のまわりに回転させる部分の図' });
-    return qNum(`放物線 <i>y</i> = ${X}<sup>2</sup> と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+    const fig = plotFig({ x0: -0.4, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], aria: 'x 軸の周りに回転させる部分の図' });
+    return qNum(`放物線 <i>y</i> = ${X}<sup>2</sup> と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
       { post: 'π', fig, idea: 'V = π∫ₐᵇ y² dx。y² = x⁴ になる。', hint: `π${intH(0, a, `${X}<sup>4</sup>`)} を計算しよう。`,
         steps: [`<i>V</i> = π${intH(0, a, `${X}<sup>4</sup>`)} = π${brH(`${fracHTML('1', '5')}${X}<sup>5</sup>`, 0, a)}`, `= ${fh(V)}π`],
         verify: v => nr(v.toNumber(), simp(x => x ** 4, 0, a)) });
   },
-  () => {   // y = c − x² と x 軸で囲まれた部分を x 軸のまわりに
+  () => {   // y = c − x² と x 軸で囲まれた部分を x 軸の周りに
     const r = ri(1, 2), c = r * r, V = F_(16 * r ** 5, 15), f = x => c - x * x;
-    const fig = plotFig({ x0: -r - 0.6, x1: r + 0.6, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: -r, b: r }], aria: 'x 軸のまわりに回転させる部分の図' });
-    return qNum(`放物線 <i>y</i> = ${c} ${MINUS} ${X}<sup>2</sup> と ${X} 軸で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+    const fig = plotFig({ x0: -r - 0.6, x1: r + 0.6, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: -r, b: r }], aria: 'x 軸の周りに回転させる部分の図' });
+    return qNum(`放物線 <i>y</i> = ${c} ${MINUS} ${X}<sup>2</sup> と ${X} 軸で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
       { post: 'π', fig, idea: 'x 軸との交点が積分区間。y² を展開してから積分する。左右対称なので 2 × ∫₀ でもよい。', hint: `交点は ${X} = ±${r}。<i>y</i><sup>2</sup> = (${c} ${MINUS} ${X}<sup>2</sup>)<sup>2</sup> = ${pH([1, 0, -2 * c, 0, c * c])}。`,
         steps: [`<i>V</i> = π${intH(-r, r, pH([1, 0, -2 * c, 0, c * c]))}`, `= 2π${brH(`${fracHTML('1', '5')}${X}<sup>5</sup> ${MINUS} ${fracHTML(String(2 * c), '3')}${X}<sup>3</sup> + ${c * c}${X}`, 0, r)}`, `= ${fh(V)}π`],
         verify: v => nr(v.toNumber(), simp(x => f(x) ** 2, -r, r)) });
@@ -5068,7 +5092,7 @@ gen('T4-3-4',
   () => {   // 断面積から体積
     const h = ri(2, 6), a = ri(1, 3), V = F_(a * a * h, 3);
     return qNum(`ある立体を、底面から高さ ${X} の平面で切ったときの断面は、1辺が ${fracHTML(`${a}(${h} ${MINUS} ${X})`, String(h))} の正方形になる（0 ≦ ${X} ≦ ${h}）。この立体の体積を求めなさい。`, V,
-      { idea: '断面積 S(x) がわかれば、体積は V = ∫ₐᵇ S(x) dx。', hint: `断面積 <i>S</i>(${X}) = ${fracHTML(`${a * a}(${h} ${MINUS} ${X})<sup>2</sup>`, String(h * h))}。0 から ${h} まで積分しよう（四角すいになるよ）。`,
+      { idea: '断面積 S(x) が分かれば、体積は V = ∫ₐᵇ S(x) dx。', hint: `断面積 <i>S</i>(${X}) = ${fracHTML(`${a * a}(${h} ${MINUS} ${X})<sup>2</sup>`, String(h * h))}。0 から ${h} まで積分しよう（四角すいになるよ）。`,
         steps: [`<i>V</i> = ${intH(0, h, fracHTML(`${a * a}(${h} ${MINUS} ${X})<sup>2</sup>`, String(h * h)))}`, `= ${fracHTML(String(a * a), String(h * h))} × ${fracHTML(String(h ** 3), '3')} = ${fh(V)}`],
         verify: v => nr(v.toNumber(), simp(x => (a * (h - x) / h) ** 2, 0, h)) });
   });
@@ -5103,7 +5127,7 @@ gen('T4-4-1',
     const [h, f] = cands[kind], first = [1, 2, 3, 4, 5].map(f);
     const opts = cands.map(([hh, ff]) => fnOpt(hh, ff)), right = opts[kind], wr = shuffle(opts.filter((_, i) => i !== kind)).slice(0, 5);
     return chooseFn(`数列 ${seqH(first)}，… の一般項として正しいものを選びなさい。`, right, wr, f, SAMP_N,
-      { idea: 'となりどうしの差や比を調べて、規則を見つける。選んだ式に n = 1，2，3 を入れて確かめる。', hint: kind === 0 ? `差がいつも ${p} だよ。` : kind === 1 ? '1，4，9，… との関係を見よう。' : kind === 2 ? `前の項の ${p} 倍になっているよ。` : '符号が交互にかわり、絶対値は一定ずつ増えるよ。',
+      { idea: '隣りどうしの差や比を調べて、規則を見つける。選んだ式に n = 1，2，3 を入れて確かめる。', hint: kind === 0 ? `差がいつも ${p} だよ。` : kind === 1 ? '1，4，9，… との関係を見よう。' : kind === 2 ? `前の項の ${p} 倍になっているよ。` : '符号が交互に変わり、絶対値は一定ずつ増えるよ。',
         steps: [`${h}`, `<i>n</i> = 1，2，3 を入れると ${seqH(first.slice(0, 3))}`] });
   },
   () => {   // 分数の数列：第 k 項
@@ -5137,10 +5161,10 @@ gen('T4-4-2',
       { idea: 'Sₙ = n(a + l)/2（l は末項）= n{2a + (n − 1)d}/2。', hint: `末項は ${an(n)} = ${nstr(l)}。`,
         steps: [`末項 ${nstr(l)}`, `<i>S</i> = ${fracHTML(`${n}(${nstr(a)} + ${pn(l)})`, '2')} = ${fh(ans)}`], verify: v => v.toNumber() === s });
   },
-  () => {   // はじめて負になる項
+  () => {   // 初めて負になる項
     const d = -ri(2, 5), a = ri(20, 80), n0 = Math.floor(a / -d) + 2;
     let n = 1; while (a + (n - 1) * d >= 0) n++;
-    return qNum(`初項 ${a}，公差 ${nstr(d)} の等差数列で、はじめて負の数になるのは第何項ですか。`, F_(n),
+    return qNum(`初項 ${a}，公差 ${nstr(d)} の等差数列で、初めて負の数になるのは第何項ですか。`, F_(n),
       { pre: '第', post: ' 項', idea: 'aₙ < 0 となる n の不等式を解き、それを満たす最小の自然数を答える。', hint: `${a} + (<i>n</i> ${MINUS} 1)(${MINUS}${-d}) &lt; 0 を解こう。`,
         steps: [`${a} ${MINUS} ${-d}(<i>n</i> ${MINUS} 1) &lt; 0 → <i>n</i> &gt; ${fh(F_(a, -d).add(F_(1)))}`, `最小の自然数は ${n}`],
         verify: v => { if (!v.isInt()) return false; const m = v.toNumber(); return a + (m - 1) * d < 0 && a + (m - 2) * d >= 0 && n0 > 0; } });
@@ -5157,7 +5181,7 @@ gen('T4-4-3',
     const a = nz(-3, 3), r = pick([2, 3, -2, -3, F_(1, 2)]), R = r instanceof Fr ? r : F_(r), a2 = F_(a).mul(R), a5 = F_(a).mul(R.pow(4));
     return qMulti(`第2項が ${fh(a2)}，第5項が ${fh(a5)} である等比数列（公比は実数）の初項と公比を求めなさい。`,
       [{ label: '初項', answer: F_(a) }, { label: '公比', answer: R }],
-      { idea: 'ar = 第2項，ar⁴ = 第5項。わり算すると r³ が出る。', hint: `<i>r</i><sup>3</sup> = ${fh(a5)} ÷ ${par(a2)} = ${fh(a5.div(a2))}。`,
+      { idea: 'ar = 第2項，ar⁴ = 第5項。割り算すると r³ が出る。', hint: `<i>r</i><sup>3</sup> = ${fh(a5)} ÷ ${par(a2)} = ${fh(a5.div(a2))}。`,
         steps: [`<i>r</i><sup>3</sup> = ${fh(R.pow(3))} → <i>r</i> = ${fh(R)}（実数）`, `<i>a</i> = ${fh(a2)} ÷ ${par(R)} = ${nstr(a)}`],
         verify: ([A, Q]) => A.mul(Q).eq(a2) && A.mul(Q.pow(4)).eq(a5) });
   },
@@ -5204,7 +5228,7 @@ gen('T4-4-4',
     const r = pick([2, 3]), n = ri(4, 9), c = ri(1, 3), ans = F_(c * (r ** n - 1), r - 1);
     let s = 0; for (let k = 1; k <= n; k++) s += c * r ** (k - 1);
     return qNum('次の和を求めなさい。', ans, { expr: `Σ${limH('<i>k</i>=1', n)} ${c === 1 ? '' : c + '·'}${r}<sup><i>k</i>${MINUS}1</sup>`,
-      idea: '初項・公比を読みとって等比数列の和の公式を使う。', hint: `初項 ${c}，公比 ${r}，項数 ${n} の等比数列の和だよ。`,
+      idea: '初項・公比を読み取って等比数列の和の公式を使う。', hint: `初項 ${c}，公比 ${r}，項数 ${n} の等比数列の和だよ。`,
       steps: [`= ${fracHTML(`${c}(${r}<sup>${n}</sup> ${MINUS} 1)`, `${r} ${MINUS} 1`)} = ${fh(ans)}`], verify: v => v.toNumber() === s });
   });
 
@@ -5224,7 +5248,7 @@ gen('T4-4-5',
     const H = d === 1 ? `${fracHTML('1', '1·2')} + ${fracHTML('1', '2·3')} + ${fracHTML('1', '3·4')} + … + ${fracHTML('1', `${n}·${n + 1}`)}` : `${fracHTML('1', '1·3')} + ${fracHTML('1', '2·4')} + ${fracHTML('1', '3·5')} + … + ${fracHTML('1', `${n}·${n + 2}`)}`;
     return qNum('次の和を求めなさい。', s, { expr: H,
       idea: `${fracHTML('1', `<i>k</i>(<i>k</i> + ${d})`)} = ${d === 1 ? '' : fracHTML('1', '2')}(${fracHTML('1', '<i>k</i>')} ${MINUS} ${fracHTML('1', `<i>k</i> + ${d}`)}) と分けると、途中が消える。`,
-      hint: d === 1 ? 'となりどうしが打ち消し合って、最初と最後だけ残るよ。' : '打ち消し合ったあと、前の2つと後ろの2つが残るよ。',
+      hint: d === 1 ? '隣りどうしが打ち消し合って、最初と最後だけ残るよ。' : '打ち消し合ったあと、前の2つと後ろの2つが残るよ。',
       steps: [d === 1 ? `= 1 ${MINUS} ${fracHTML('1', String(n + 1))}` : `= ${fracHTML('1', '2')}(1 + ${fracHTML('1', '2')} ${MINUS} ${fracHTML('1', String(n + 1))} ${MINUS} ${fracHTML('1', String(n + 2))})`, `= ${fh(s)}`],
       verify: v => nr(v.toNumber(), (() => { let t = 0; for (let k = 1; k <= n; k++) t += 1 / (k * (k + d)); return t; })()) });
   },
@@ -5282,7 +5306,7 @@ gen('T4-4-7',
       { s: `1<sup>2</sup> + 2<sup>2</sup> + … + <i>n</i><sup>2</sup> = ${fracHTML('1', '6')}<i>n</i>(<i>n</i> + 1)(2<i>n</i> + 1)`, add: '(<i>k</i> + 1)<sup>2</sup>', f: k => (k + 1) * (k + 2) * (2 * k + 3) / 6, rh: `${fracHTML('1', '6')}(<i>k</i> + 1)(<i>k</i> + 2)(2<i>k</i> + 3)`, wr: [[`${fracHTML('1', '6')}(<i>k</i> + 1)(<i>k</i> + 2)(2<i>k</i> + 1)`, k => (k + 1) * (k + 2) * (2 * k + 1) / 6], [`${fracHTML('1', '6')}<i>k</i>(<i>k</i> + 1)(2<i>k</i> + 3)`, k => k * (k + 1) * (2 * k + 3) / 6], [`${fracHTML('1', '6')}(<i>k</i> + 1)(<i>k</i> + 2)(2<i>k</i> + 2)`, k => (k + 1) * (k + 2) * (2 * k + 2) / 6]] }][which];
     const right = fnOpt(spec.rh, spec.f), wr = spec.wr.map(([h, f]) => fnOpt(h, f));
     return chooseFn(`等式 ${spec.s} を数学的帰納法で証明する。<i>n</i> = <i>k</i> のとき成り立つと仮定して、<i>n</i> = <i>k</i> + 1 のときを示すとき、左辺に ${spec.add} を加えた式が等しくなるべき式を選びなさい。`, right, wr, spec.f, SAMP_N,
-      { idea: 'n = k + 1 のときの右辺は、もとの右辺の n に k + 1 を入れたもの。', hint: 'もとの式の右辺の <i>n</i> を <i>k</i> + 1 におきかえよう。',
+      { idea: 'n = k + 1 のときの右辺は、もとの右辺の n に k + 1 を入れたもの。', hint: 'もとの式の右辺の <i>n</i> を <i>k</i> + 1 に置き換えよう。',
         steps: [`<i>n</i> = <i>k</i> + 1 のときの右辺：${spec.rh}`, '仮定の式に加えた結果がこれと等しくなることを示せば証明が完成する'] });
   },
   () => {   // 割り切れることの帰納法
@@ -5296,14 +5320,14 @@ gen('T4-4-7',
     const b = pick([5, 3]), t = b === 5 ? 3 : 5, d = b === 5 ? 4 : 8, mm = b * t - t;   // 5ⁿ + 3 は 4 の倍数，3ⁿ + 5 は… 3+5=8，9+5=14 ×
     if (b === 3) return null;
     return qNum(`すべての自然数 <i>n</i> について ${b}<sup><i>n</i></sup> + ${t} が ${d} の倍数であることを数学的帰納法で示す。${b}<sup><i>k</i>+1</sup> + ${t} = ${b}(${b}<sup><i>k</i></sup> + ${t}) ${MINUS} □ と変形するとき、□ に入る数を求めなさい。`, F_(mm),
-      { idea: '仮定の式 bᵏ + t を作り出して、のこりが d の倍数になることを確かめる。', hint: `${b}(${b}<sup><i>k</i></sup> + ${t}) = ${b}<sup><i>k</i>+1</sup> + ${b * t}。`,
+      { idea: '仮定の式 bᵏ + t を作り出して、残りが d の倍数になることを確かめる。', hint: `${b}(${b}<sup><i>k</i></sup> + ${t}) = ${b}<sup><i>k</i>+1</sup> + ${b * t}。`,
         steps: [`${b}<sup><i>k</i>+1</sup> + ${t} = ${b}(${b}<sup><i>k</i></sup> + ${t}) ${MINUS} ${mm}`, `${mm} = ${d} × ${mm / d} なので ${d} の倍数`],
         verify: v => [1, 2, 3, 4].every(k => b ** (k + 1) + t === b * (b ** k + t) - v.toNumber()) && (b + t) % d === 0 });
   },
   () => {   // 不等式が成り立つ最小の出発点
     const [h, ok] = pick(IND), n0 = indStart(ok);
     return qNum(`不等式 ${h} が、ある自然数 <i>n</i><sub>0</sub> 以上のすべての自然数 <i>n</i> で成り立ち、<i>n</i> = <i>n</i><sub>0</sub> ${MINUS} 1 では成り立たない。<i>n</i><sub>0</sub> を求めなさい。`, F_(n0),
-      { pre: '<i>n</i><sub>0</sub> =', idea: '小さい n で順に調べて、成り立ちはじめる n を見つける（そこから先は数学的帰納法で示せる）。', hint: '<i>n</i> = 1，2，3，… と順に両辺を計算してくらべよう。',
+      { pre: '<i>n</i><sub>0</sub> =', idea: '小さい n で順に調べて、成り立ち始める n を見つける（そこから先は数学的帰納法で示せる）。', hint: '<i>n</i> = 1，2，3，… と順に両辺を計算して比べよう。',
         steps: [`<i>n</i> = ${n0 - 1} では成り立たない`, `<i>n</i> = ${n0} で成り立ち、そこから先は帰納法で示せる`],
         verify: v => { if (!v.isInt() || v.toNumber() < 2) return false; const m = v.toNumber(); if (ok(m - 1)) return false; for (let n = m; n <= 80; n++) if (!ok(n)) return false; return true; } });
   });
@@ -5330,7 +5354,7 @@ gen('T4-5-1',
     const hole = ri(0, m - 1), ps = parts.map(t => F_(t, den)), ans = ps[hole];
     const shown = ps.map((p, i) => i === hole ? '<i>a</i>' : p);
     return qNum('確率変数 <i>X</i> の確率分布が次の表で与えられている。<i>a</i> の値を求めなさい。', ans,
-      { pre: '<i>a</i> =', expr: distTable(xs, shown), idea: '確率の合計はかならず 1。', hint: '1 からほかの確率をひこう。',
+      { pre: '<i>a</i> =', expr: distTable(xs, shown), idea: '確率の合計はかならず 1。', hint: '1 からほかの確率を引こう。',
         steps: [`<i>a</i> = 1 ${MINUS} (${ps.filter((_, i) => i !== hole).map(fh).join(' + ')}) = ${fh(ans)}`],
         verify: v => ps.reduce((s, p, i) => s.add(i === hole ? v : p), F_(0)).eq(F_(1)) && !v.isNeg() });
   },
@@ -5354,7 +5378,7 @@ gen('T4-5-2',
   () => {   // 期待値
     const D = smallDist(); if (!D) return null;
     return qNum('確率変数 <i>X</i> の確率分布が次の表のとき、<i>X</i> の期待値 <i>E</i>(<i>X</i>) を求めなさい。', D.E,
-      { expr: distTable(D.xs, D.ps), idea: 'E(X) = Σ xₖ pₖ（値 × 確率 をたす）。', hint: '各列で「値 × 確率」を計算してたそう。',
+      { expr: distTable(D.xs, D.ps), idea: 'E(X) = Σ xₖ pₖ（値 × 確率 を足す）。', hint: '各列で「値 × 確率」を計算して足そう。',
         steps: [`<i>E</i>(<i>X</i>) = ${D.xs.map((x, i) => `${pn(x)} × ${fh(D.ps[i])}`).join(' + ')}`, `= ${fh(D.E)}`],
         verify: v => nr(v.toNumber(), D.xs.reduce((s, x, i) => s + x * D.ps[i].toNumber(), 0)) });
   },
@@ -5393,7 +5417,7 @@ gen('T4-5-3',
   () => {   // 独立なら V(aX + bY) = a²V(X) + b²V(Y)
     const vx = ri(1, 6), vy = ri(1, 6), a = nz(-3, 3), b = nz(-3, 3), ans = F_(a * a * vx + b * b * vy);
     return qNum(`確率変数 <i>X</i>，<i>Y</i> は互いに独立で、<i>V</i>(<i>X</i>) = ${vx}，<i>V</i>(<i>Y</i>) = ${vy} である。<i>V</i>(${a === 1 ? '' : a === -1 ? MINUS : a}<i>X</i> ${b < 0 ? MINUS : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}<i>Y</i>) を求めなさい。`, ans,
-      { idea: 'X，Y が独立のとき V(aX + bY) = a²V(X) + b²V(Y)。ひき算でも分散はたす。', hint: `${pn(a)}<sup>2</sup> × ${vx} + ${pn(b)}<sup>2</sup> × ${vy}。`,
+      { idea: 'X，Y が独立のとき V(aX + bY) = a²V(X) + b²V(Y)。引き算でも分散は足す。', hint: `${pn(a)}<sup>2</sup> × ${vx} + ${pn(b)}<sup>2</sup> × ${vy}。`,
         steps: [`= ${a * a} × ${vx} + ${b * b} × ${vy} = ${fh(ans)}`],
         verify: v => { const X2 = [-Math.sqrt(vx), Math.sqrt(vx)], Y2 = [-Math.sqrt(vy), Math.sqrt(vy)]; let s = 0; for (const x of X2) for (const y of Y2) s += (a * x + b * y) ** 2; return nr(v.toNumber(), s / 4); } });
   });
@@ -5402,22 +5426,22 @@ const BIN_NICE = [[100, F_(1, 2)], [400, F_(1, 2)], [100, F_(1, 5)], [900, F_(1,
 gen('T4-5-4',
   () => {   // 二項分布の確率
     const p = pick([F_(1, 2), F_(1, 3), F_(1, 6), F_(2, 3)]), n = ri(3, p.d === 6 ? 4 : 6), k = ri(0, n), q = F_(1).sub(p), ans = F_(nCr(n, k)).mul(p.pow(k)).mul(q.pow(n - k));
-    return qNum(`1回の試行で事象 A が起こる確率が ${fh(p)} である。この試行を ${n} 回くり返すとき、A がちょうど ${k} 回起こる確率を求めなさい。`, ans,
-      { idea: '反復試行の確率 ₙCₖ pᵏ (1 − p)ⁿ⁻ᵏ。A の回数 X は二項分布 B(n, p) にしたがう。', hint: `<sub>${n}</sub>C<sub>${k}</sub> × (${fh(p)})<sup>${k}</sup> × (${fh(q)})<sup>${n - k}</sup>。`,
+    return qNum(`1回の試行で事象 A が起こる確率が ${fh(p)} である。この試行を ${n} 回繰り返すとき、A がちょうど ${k} 回起こる確率を求めなさい。`, ans,
+      { idea: '反復試行の確率 ₙCₖ pᵏ (1 − p)ⁿ⁻ᵏ。A の回数 X は二項分布 B(n, p) に従う。', hint: `<sub>${n}</sub>C<sub>${k}</sub> × (${fh(p)})<sup>${k}</sup> × (${fh(q)})<sup>${n - k}</sup>。`,
         steps: [`<sub>${n}</sub>C<sub>${k}</sub> = ${nCr(n, k)}`, `${nCr(n, k)} × (${fh(p)})<sup>${k}</sup> × (${fh(q)})<sup>${n - k}</sup> = ${fh(ans)}`],
         verify: v => v.eq(wsum(bern(n, p), s => s.reduce((a, b) => a + b) === k)) });
   },
   () => {   // B(n, p) の期待値と分散
     const n = pick([10, 12, 18, 20, 30, 60, 90, 120]), p = pick([F_(1, 2), F_(1, 3), F_(1, 6), F_(2, 3), F_(1, 4)]), E = p.mul(F_(n)), V = E.mul(F_(1).sub(p));
-    return qMulti(`さいころや硬貨のように、1回で起こる確率が ${fh(p)} の試行を ${n} 回くり返す。起こる回数 <i>X</i> の期待値と分散を求めなさい。`,
+    return qMulti(`さいころや硬貨のように、1回で起こる確率が ${fh(p)} の試行を ${n} 回繰り返す。起こる回数 <i>X</i> の期待値と分散を求めなさい。`,
       [{ label: '<i>E</i>(<i>X</i>)', answer: E }, { label: '<i>V</i>(<i>X</i>)', answer: V }],
-      { idea: 'X が B(n, p) にしたがうとき E(X) = np，V(X) = np(1 − p)。', hint: `<i>n</i> = ${n}，<i>p</i> = ${fh(p)}。`,
+      { idea: 'X が B(n, p) に従うとき E(X) = np，V(X) = np(1 − p)。', hint: `<i>n</i> = ${n}，<i>p</i> = ${fh(p)}。`,
         steps: [`<i>E</i>(<i>X</i>) = ${n} × ${fh(p)} = ${fh(E)}`, `<i>V</i>(<i>X</i>) = ${n} × ${fh(p)} × ${fh(F_(1).sub(p))} = ${fh(V)}`],
         verify: ([e, v]) => { if (n > 12) return e.eq(F_(n).mul(p)) && v.eq(F_(n).mul(p).mul(F_(1).sub(p))); const B = bern(n, p); const m = B.reduce((s, [sq, w]) => s.add(w.mul(F_(sq.reduce((a, b) => a + b)))), F_(0)); const m2 = B.reduce((s, [sq, w]) => s.add(w.mul(F_(sq.reduce((a, b) => a + b) ** 2))), F_(0)); return e.eq(m) && v.eq(m2.sub(m.mul(m))); } });
   },
   () => {   // 標準偏差
     const [n, p] = pick(BIN_NICE), V = F_(n).mul(p).mul(F_(1).sub(p)), s = Math.sqrt(V.toNumber());
-    return qNum(`確率変数 <i>X</i> が二項分布 <i>B</i>(${n}, ${fh(p)}) にしたがうとき、<i>X</i> の標準偏差を求めなさい。`, F_(s),
+    return qNum(`確率変数 <i>X</i> が二項分布 <i>B</i>(${n}, ${fh(p)}) に従うとき、<i>X</i> の標準偏差を求めなさい。`, F_(s),
       { idea: 'σ(X) = √V(X) = √{np(1 − p)}。', hint: `<i>V</i>(<i>X</i>) = ${n} × ${fh(p)} × ${fh(F_(1).sub(p))} = ${fh(V)}。`,
         steps: [`<i>V</i>(<i>X</i>) = ${fh(V)}`, `σ = √${fh(V)} = ${s}`], verify: v => nr(v.toNumber() ** 2, n * p.toNumber() * (1 - p.toNumber())) });
   });
@@ -5430,15 +5454,15 @@ gen('T4-5-5',
     else if (kind === 1) { ans = 0.5 - ntab(a); H = `<i>P</i>(<i>Z</i> ≧ ${z2(a)})`; st = [`= 0.5 ${MINUS} p(${z2(a)})`, `= 0.5 ${MINUS} ${ntab(a).toFixed(4)}`]; chk = 0.5 - normP(0, a); }
     else { if (a === b) return null; const lo = Math.min(a, b), hi = Math.max(a, b); ans = ntab(hi) - ntab(lo); H = `<i>P</i>(${z2(lo)} ≦ <i>Z</i> ≦ ${z2(hi)})`; st = [`= p(${z2(hi)}) ${MINUS} p(${z2(lo)})`, `= ${ntab(hi).toFixed(4)} ${MINUS} ${ntab(lo).toFixed(4)}`]; chk = normP(lo, hi); }
     const A = dec4(ans);
-    return qNum(`確率変数 <i>Z</i> が標準正規分布 <i>N</i>(0, 1) にしたがうとき、${H} を正規分布表を使って求めなさい（小数第4位まで）。`, A,
+    return qNum(`確率変数 <i>Z</i> が標準正規分布 <i>N</i>(0, 1) に従うとき、${H} を正規分布表を使って求めなさい（小数第4位まで）。`, A,
       { style: 'dec', expr: ntabStem([a, b]), idea: 'p(z) = P(0 ≦ Z ≦ z)。グラフは y 軸について対称で、右半分の面積は 0.5。', hint: 'グラフをかいて、どの部分の面積かを考えよう。', steps: st.concat([`= ${A.toNumber()}`]),
         verify: v => Math.abs(v.toNumber() - chk) < 0.00025 });
   },
   () => {   // N(m, σ²) の確率
     const m = pick([50, 60, 65, 160, 170]), s = pick([4, 5, 10, 8]), z = pick([0.5, 1, 1.5, 2, 1.25, 0.75, 2.5]), up = Math.random() < 0.5, x = m + (up ? 1 : -1) * z * s;
     const ans = dec4(0.5 - ntab(z));
-    return qNum(`確率変数 <i>X</i> が正規分布 <i>N</i>(${m}, ${s}<sup>2</sup>) にしたがうとき、<i>P</i>(<i>X</i> ${up ? '≧' : '≦'} ${x}) を求めなさい（小数第4位まで）。`, ans,
-      { style: 'dec', expr: ntabStem([z]), idea: 'Z = (X − m)/σ と標準化すると Z は N(0, 1) にしたがう。', hint: `<i>Z</i> = ${fracHTML(`<i>X</i> ${MINUS} ${m}`, String(s))} とおくと、<i>X</i> = ${x} のとき <i>Z</i> = ${up ? '' : MINUS}${z2(z)}。`,
+    return qNum(`確率変数 <i>X</i> が正規分布 <i>N</i>(${m}, ${s}<sup>2</sup>) に従うとき、<i>P</i>(<i>X</i> ${up ? '≧' : '≦'} ${x}) を求めなさい（小数第4位まで）。`, ans,
+      { style: 'dec', expr: ntabStem([z]), idea: 'Z = (X − m)/σ と標準化すると Z は N(0, 1) に従う。', hint: `<i>Z</i> = ${fracHTML(`<i>X</i> ${MINUS} ${m}`, String(s))} とおくと、<i>X</i> = ${x} のとき <i>Z</i> = ${up ? '' : MINUS}${z2(z)}。`,
         steps: [`<i>P</i>(<i>X</i> ${up ? '≧' : '≦'} ${x}) = <i>P</i>(<i>Z</i> ${up ? '≧' : '≦'} ${up ? '' : MINUS}${z2(z)})`, `= 0.5 ${MINUS} p(${z2(z)}) = 0.5 ${MINUS} ${ntab(z).toFixed(4)} = ${ans.toNumber()}`],
         verify: v => Math.abs(v.toNumber() - (up ? normP((x - m) / s, 8) : normP(-8, (x - m) / s))) < 0.00025 });
   },
@@ -5446,7 +5470,7 @@ gen('T4-5-5',
     const [n, p] = pick(BIN_NICE.filter(([n]) => n >= 100)), m = F_(n).mul(p).toNumber(), s = Math.sqrt(n * p.toNumber() * (1 - p.toNumber())), z = pick([1, 1.5, 2, 2.5]), k = m + z * s;
     if (!Number.isInteger(k)) return null;
     const ans = dec4(0.5 - ntab(z));
-    return qNum(`確率変数 <i>X</i> が二項分布 <i>B</i>(${n}, ${fh(p)}) にしたがうとき、<i>P</i>(<i>X</i> ≧ ${k}) の近似値を、正規分布で近似して求めなさい（小数第4位まで）。`, ans,
+    return qNum(`確率変数 <i>X</i> が二項分布 <i>B</i>(${n}, ${fh(p)}) に従うとき、<i>P</i>(<i>X</i> ≧ ${k}) の近似値を、正規分布で近似して求めなさい（小数第4位まで）。`, ans,
       { style: 'dec', expr: ntabStem([z]), idea: 'n が大きいとき B(n, p) は N(np, np(1 − p)) で近似できる。平均 m と標準偏差 σ を出して標準化する。',
         hint: `<i>m</i> = ${m}，σ = √{${n} × ${fh(p)} × ${fh(F_(1).sub(p))}} = ${s}。`,
         steps: [`<i>m</i> = ${m}，σ = ${s}`, `<i>Z</i> = ${fracHTML(`${k} ${MINUS} ${m}`, String(s))} = ${z2(z)}`, `<i>P</i>(<i>Z</i> ≧ ${z2(z)}) = 0.5 ${MINUS} ${ntab(z).toFixed(4)} = ${ans.toNumber()}`],
@@ -5489,7 +5513,7 @@ gen('T4-5-7',
         verify: v => Math.abs(v.toNumber() - (xb + (lower ? -1 : 1) * 1.96 * sg / Math.sqrt(n))) < 0.0051 });
   },
   () => {   // 母比率の信頼区間
-    const n = pick([100, 400, 400, 2500]), pc = pick(n === 2500 ? [0.1, 0.2, 0.36, 0.5] : [0.2, 0.36, 0.5, 0.1]), sd = Math.sqrt(pc * (1 - pc) / n), lower = Math.random() < 0.5;
+    const n = pick([100, 400, 400, 2500]), pc = pick(n === 2500 ? [0.1, 0.2, 0.36, 0.5] : [0.2, 0.36, 0.5, 0.1]), sd = Math.round(Math.sqrt(pc * (1 - pc) / n) * 1e8) / 1e8, lower = Math.random() < 0.5;
     if (Math.abs(sd * 1e4 - Math.round(sd * 1e4)) > 1e-6) return null;
     const ans = dec4(pc + (lower ? -1 : 1) * 1.96 * sd), k = Math.round(pc * n);
     return qNum(`ある町で ${n} 人を無作為に選んで調べたところ、${k} 人がある意見に賛成であった。賛成の母比率に対する信頼度 95% の信頼区間の${lower ? '下限' : '上限'}を求めなさい（小数第4位まで）。`, ans,
@@ -5514,13 +5538,13 @@ gen('T4-5-8',
     const n = pick([100, 400, 64, 36, 144, 900]), s = Math.sqrt(n) / 2, m = n / 2, d = ri(1, Math.round(3 * s)), k = m + d, z = F_(d * 2, Math.sqrt(n));
     if (z.toNumber() * 100 % 1 > 1e-9) return null;
     return qNum(`「表の出る確率は ${fracHTML('1', '2')}」という仮説のもとで、硬貨を ${n} 回投げて表が ${k} 回出た。表の回数を標準化した値 <i>z</i> を求めなさい（正規分布で近似）。`, z,
-      { style: 'dec', pre: '<i>z</i> =', idea: '表の回数 X は B(n, 1/2) にしたがい、近似的に N(n/2, (√n/2)²)。z = (X − m)/σ。', hint: `<i>m</i> = ${m}，σ = ${fracHTML(`√${n}`, '2')} = ${s}。`,
+      { style: 'dec', pre: '<i>z</i> =', idea: '表の回数 X は B(n, 1/2) に従い、近似的に N(n/2, (√n/2)²)。z = (X − m)/σ。', hint: `<i>m</i> = ${m}，σ = ${fracHTML(`√${n}`, '2')} = ${s}。`,
         steps: [`<i>z</i> = ${fracHTML(`${k} ${MINUS} ${m}`, String(s))} = ${z.toNumber()}`], verify: v => nr(v.toNumber(), (k - n * 0.5) / Math.sqrt(n * 0.25)) });
   },
   () => {   // 片側検定の棄却域の境目
     const n = pick([100, 400, 900]), s = Math.sqrt(n) / 2, m = n / 2, ans = Math.ceil(m + 1.645 * s - 1e-9) + (Number.isInteger(m + 1.645 * s) ? 1 : 0);
     return qNum(`硬貨を ${n} 回投げる。「表の出る確率は ${fracHTML('1', '2')}」を帰無仮説、「表が出やすい」を対立仮説として、有意水準 5% の片側検定を行う。表が少なくとも何回出れば帰無仮説が棄却されますか（正規分布で近似し、<i>P</i>(<i>Z</i> ≧ 1.645) = 0.05 とする）。`, F_(ans),
-      { post: ' 回', idea: '片側検定の棄却域は z > 1.645（右側だけ）。X = m + zσ で回数にもどす。', hint: `<i>m</i> = ${m}，σ = ${s}。${m} + 1.645 × ${s} = ${Math.round((m + 1.645 * s) * 1000) / 1000}。`,
+      { post: ' 回', idea: '片側検定の棄却域は z > 1.645（右側だけ）。X = m + zσ で回数に戻す。', hint: `<i>m</i> = ${m}，σ = ${s}。${m} + 1.645 × ${s} = ${Math.round((m + 1.645 * s) * 1000) / 1000}。`,
         steps: [`<i>X</i> &gt; ${Math.round((m + 1.645 * s) * 1000) / 1000} となる最小の整数`, `${ans} 回`],
         verify: v => v.isInt() && (v.toNumber() - m) / s > 1.645 && (v.toNumber() - 1 - m) / s <= 1.645 });
   });
@@ -5553,7 +5577,7 @@ gen('T4-6-1',
     const o = s => ({ html: VEC(s), key: s, s }), right = o(pick(goods)), wr = shuffle(bads).slice(0, 6).map(o);
     const fig = vecFig(HEX, { segs: 'ABCDEF'.split('').map((n, i) => [n, 'ABCDEF'[(i + 1) % 6]]).concat([['A', 'D', 'thin'], ['B', 'E', 'thin'], ['C', 'F', 'thin']]), dirs: HEXDIR, aria: '正六角形の図' });
     return qChoice(`正六角形 ABCDEF の中心を O とする。${VEC(base)} と${opp ? '大きさが等しく、向きが反対の' : '等しい'}ベクトルを選びなさい。`, right, wr,
-      { fig, idea: '向きと大きさが同じなら、場所がちがっても等しいベクトル。正六角形は合同な正三角形6つに分けられる。', hint: `${VEC(base)} と平行な辺や線分を探して、向きを確かめよう。`,
+      { fig, idea: '向きと大きさが同じなら、場所が違っても等しいベクトル。正六角形は合同な正三角形6つに分けられる。', hint: `${VEC(base)} と平行な辺や線分を探して、向きを確かめよう。`,
         steps: [`${VEC(base)} ${opp ? `と反対向き：${MINUS}${VEC(base)}` : ''} = ${VEC(right.s)}`], verifyOpt: w => vnear(vv(w.s), tgt, 1e-9) });
   },
   () => {   // 平行四辺形で式を簡単に
@@ -5567,7 +5591,7 @@ gen('T4-6-1',
     const fig = vecFig(P4, { segs: [['A', 'B'], ['B', 'C'], ['C', 'D'], ['D', 'A'], ['A', 'C', 'thin'], ['B', 'D', 'thin']], dirs: { A: 225, B: 315, C: 45, D: 135 }, aria: '平行四辺形の図' });
     return qChoice(`平行四辺形 ABCD で、${expr} に等しいベクトルを選びなさい。`, right, shuffle(wr),
       { fig, idea: `${VEC('PQ')} + ${VEC('QR')} = ${VEC('PR')}（しりとり）。${MINUS}${VEC('PQ')} = ${VEC('QP')}。平行四辺形では ${VEC('AD')} = ${VEC('BC')}，${VEC('AB')} = ${VEC('DC')}。`,
-        hint: 'ひき算は向きを逆にしてたし算にし、しりとりの形にならべかえよう。', steps: [`${expr} = ${VEC(right.s)}`], verifyOpt: w => vnear(vv(w.s), tgt, 1e-9) });
+        hint: '引き算は向きを逆にしてたし算にし、しりとりの形に並べ替えよう。', steps: [`${expr} = ${VEC(right.s)}`], verifyOpt: w => vnear(vv(w.s), tgt, 1e-9) });
   });
 
 gen('T4-6-2',
@@ -5616,7 +5640,7 @@ gen('T4-6-3',
     const p = [nz(-3, 3), nz(-3, 3)], m = nz(-3, 3), q = vsc(p, m), which = ri(0, 1), k = q[which];
     const qs = which === 0 ? `(<i>k</i>, ${nstr(q[1])})` : `(${nstr(q[0])}, <i>k</i>)`;
     return qNum(`2つのベクトル ${vA} = ${cmp2(...p)}，${vB} = ${qs} が平行になるような <i>k</i> の値を求めなさい。`, F_(k),
-      { pre: '<i>k</i> =', idea: 'a ∥ b ⇔ b = ma（m は実数）。成分で a₁b₂ − a₂b₁ = 0 でもよい。', hint: `${vB} = <i>m</i>${vA} とおいて、わかっている成分から <i>m</i> を求めよう。`,
+      { pre: '<i>k</i> =', idea: 'a ∥ b ⇔ b = ma（m は実数）。成分で a₁b₂ − a₂b₁ = 0 でもよい。', hint: `${vB} = <i>m</i>${vA} とおいて、分かっている成分から <i>m</i> を求めよう。`,
         steps: [`<i>m</i> = ${nstr(m)}`, `<i>k</i> = ${nstr(k)}`], verify: v => { const b = which === 0 ? [v.toNumber(), q[1]] : [q[0], v.toNumber()]; return Math.abs(p[0] * b[1] - p[1] * b[0]) < 1e-9; } });
   },
   () => {   // c = s a + t b
@@ -5624,7 +5648,7 @@ gen('T4-6-3',
     const s = nz(-3, 3), t = nz(-3, 3), c = vadd(vsc(a, s), vsc(b, t));
     return qMulti(`${vA} = ${cmp2(...a)}，${vB} = ${cmp2(...b)}，${vC} = ${cmp2(...c)} のとき、${vC} = <i>s</i>${vA} + <i>t</i>${vB} となる <i>s</i>，<i>t</i> を求めなさい。`,
       [{ label: '<i>s</i>', answer: F_(s) }, { label: '<i>t</i>', answer: F_(t) }],
-      { idea: '成分をくらべて、s，t の連立方程式をつくる。', hint: `<i>x</i> 成分：${lcH([[a[0], '<i>s</i>'], [b[0], '<i>t</i>']])} = ${nstr(c[0])}，<i>y</i> 成分：${lcH([[a[1], '<i>s</i>'], [b[1], '<i>t</i>']])} = ${nstr(c[1])}。`,
+      { idea: '成分を比べて、s，t の連立方程式を作る。', hint: `<i>x</i> 成分：${lcH([[a[0], '<i>s</i>'], [b[0], '<i>t</i>']])} = ${nstr(c[0])}，<i>y</i> 成分：${lcH([[a[1], '<i>s</i>'], [b[1], '<i>t</i>']])} = ${nstr(c[1])}。`,
         steps: [`${lcH([[a[0], '<i>s</i>'], [b[0], '<i>t</i>']])} = ${nstr(c[0])}`, `${lcH([[a[1], '<i>s</i>'], [b[1], '<i>t</i>']])} = ${nstr(c[1])}`, `<i>s</i> = ${nstr(s)}，<i>t</i> = ${nstr(t)}`],
         verify: ([S, T]) => vnear(vadd(vsc(a, S.toNumber()), vsc(b, T.toNumber())), c) });
   });
@@ -5730,16 +5754,16 @@ gen('T4-6-6',
       claims: [{ k: 'ratio', p: [['O', 'C'], ['C', 'A']], v: p / q }, { k: 'ratio', p: [['O', 'D'], ['D', 'B']], v: r / u }, { k: 'col', p: ['A', 'P', 'D'] }, { k: 'col', p: ['B', 'P', 'C'] }] });
     return qMulti(`△OAB で、辺 OA を ${p}:${q} に内分する点を C，辺 OB を ${r}:${u} に内分する点を D とし、線分 AD と BC の交点を P とする。${VEC('OA')} = ${vA}，${VEC('OB')} = ${vB} とするとき、${VEC('OP')} = <i>s</i>${vA} + <i>t</i>${vB} の <i>s</i>，<i>t</i> を求めなさい。`,
       [{ label: '<i>s</i>', answer: sF }, { label: '<i>t</i>', answer: tF }],
-      { fig, idea: 'P は AD 上にも BC 上にもある。AP:PD = x:(1 − x)，BP:PC = y:(1 − y) とおいて2通りに表し、a，b の係数をくらべる（a と b は平行でない）。',
+      { fig, idea: 'P は AD 上にも BC 上にもある。AP:PD = x:(1 − x)，BP:PC = y:(1 − y) とおいて2通りに表し、a，b の係数を比べる（a と b は平行でない）。',
         hint: `${VEC('OP')} = (1 ${MINUS} <i>x</i>)${vA} + ${fracHTML(String(r), String(r + u))}<i>x</i>${vB} = ${fracHTML(String(p), String(p + q))}<i>y</i>${vA} + (1 ${MINUS} <i>y</i>)${vB}。`,
-        steps: [`係数をくらべて 1 ${MINUS} <i>x</i> = ${fracHTML(String(p), String(p + q))}<i>y</i>，${fracHTML(String(r), String(r + u))}<i>x</i> = 1 ${MINUS} <i>y</i>`, `<i>x</i> = ${fh(XF)}`, `${VEC('OP')} = ${abH(sF, tF)}`],
+        steps: [`係数を比べて 1 ${MINUS} <i>x</i> = ${fracHTML(String(p), String(p + q))}<i>y</i>，${fracHTML(String(r), String(r + u))}<i>x</i> = 1 ${MINUS} <i>y</i>`, `<i>x</i> = ${fh(XF)}`, `${VEC('OP')} = ${abH(sF, tF)}`],
         verify: ([S, T]) => { const P2 = vadd(vsc(A, S.toNumber()), vsc(B, T.toNumber())); const cr = (a, b, e) => (b[0] - a[0]) * (e[1] - a[1]) - (b[1] - a[1]) * (e[0] - a[0]); return Math.abs(cr(A, D, P2)) < 1e-9 && Math.abs(cr(B, C, P2)) < 1e-9; } });
   },
   () => {   // 3点が一直線
     const A = [ri(-3, 3), ri(-3, 3)], d = [nz(-3, 3), nz(-3, 3)], t = nz(-2, 3), B = vadd(A, d), C = vadd(A, vsc(d, t)), which = ri(0, 1), k = C[which];
     const cs = which === 0 ? `(<i>k</i>, ${nstr(C[1])})` : `(${nstr(C[0])}, <i>k</i>)`;
     return qNum(`3点 A${cmp2(...A)}，B${cmp2(...B)}，C${cs} が一直線上にあるような <i>k</i> の値を求めなさい。`, F_(k),
-      { pre: '<i>k</i> =', idea: `3点 A，B，C が一直線上 ⇔ ${VEC('AC')} = <i>t</i>${VEC('AB')} となる実数 <i>t</i> がある。`, hint: `${VEC('AB')} = ${cmp2(...d)}。${VEC('AC')} がこれの何倍かを、わかっている成分で調べよう。`,
+      { pre: '<i>k</i> =', idea: `3点 A，B，C が一直線上 ⇔ ${VEC('AC')} = <i>t</i>${VEC('AB')} となる実数 <i>t</i> がある。`, hint: `${VEC('AB')} = ${cmp2(...d)}。${VEC('AC')} がこれの何倍かを、分かっている成分で調べよう。`,
         steps: [`${VEC('AC')} = ${nstr(t)}${VEC('AB')}`, `<i>k</i> = ${nstr(k)}`], verify: v => { const C2 = which === 0 ? [v.toNumber(), C[1]] : [C[0], v.toNumber()]; return Math.abs(d[0] * (C2[1] - A[1]) - d[1] * (C2[0] - A[0])) < 1e-9; } });
   },
   () => {   // 内積の符号で角 A が鋭角・直角・鈍角
@@ -5801,7 +5825,7 @@ gen('T4-7-1',
     const A = p3(), B = p3(), sq = vdot(vsub(B, A), vsub(B, A)); if (!sq) return null;
     const R = rootAns(sq);
     return qNum(`2点 A${c3(A)}，B${c3(B)} の間の距離を求めなさい。`, R.coef,
-      { post: R.post, idea: 'AB = √{(x₂ − x₁)² + (y₂ − y₁)² + (z₂ − z₁)²}。', hint: `差は ${c3(vsub(B, A))}。2乗してたすと ${sq}。`, steps: [`AB = √${sq}${R.html === '√' + sq ? '' : ' = ' + R.html}`],
+      { post: R.post, idea: 'AB = √{(x₂ − x₁)² + (y₂ − y₁)² + (z₂ − z₁)²}。', hint: `差は ${c3(vsub(B, A))}。2乗して足すと ${sq}。`, steps: [`AB = √${sq}${R.html === '√' + sq ? '' : ' = ' + R.html}`],
         verify: v => nr(v.toNumber() * Math.sqrt(R.m), vlen(vsub(B, A))) });
   },
   () => {   // 対称な点
@@ -5816,7 +5840,7 @@ gen('T4-7-1',
     const A = p3(), B = p3(); if (A[0] === B[0]) return null;
     const x = F_(vdot(B, B) - vdot(A, A), 2 * (B[0] - A[0]));
     return qNum(`2点 A${c3(A)}，B${c3(B)} から等しい距離にある <i>x</i> 軸上の点 P の <i>x</i> 座標を求めなさい。`, x,
-      { idea: 'P(x, 0, 0) とおいて AP² = BP² をつくる。2乗どうしなら √ がいらない。', hint: `${sqT('<i>x</i>', A[0])} + ${A[1] ** 2 + A[2] ** 2} = ${sqT('<i>x</i>', B[0])} + ${B[1] ** 2 + B[2] ** 2}。`,
+      { idea: 'P(x, 0, 0) とおいて AP² = BP² を作る。2乗どうしなら √ がいらない。', hint: `${sqT('<i>x</i>', A[0])} + ${A[1] ** 2 + A[2] ** 2} = ${sqT('<i>x</i>', B[0])} + ${B[1] ** 2 + B[2] ** 2}。`,
         steps: [`展開すると <i>x</i><sup>2</sup> が消えて ${nstr(2 * (B[0] - A[0]))}<i>x</i> = ${nstr(vdot(B, B) - vdot(A, A))}`, `<i>x</i> = ${fh(x)}`],
         verify: v => { const P2 = [v.toNumber(), 0, 0]; return nr(vdot(vsub(P2, A), vsub(P2, A)), vdot(vsub(P2, B), vsub(P2, B))); } });
   });
@@ -5860,7 +5884,7 @@ gen('T4-7-3',
     const bs = b.map((v, i) => i === keep ? nstr(v) : i === idx[0] ? '<i>p</i>' : '<i>q</i>');
     return qMulti(`2つのベクトル ${vA} = ${c3(a)}，${vB} = (${bs.join(', ')}) が平行になるように、<i>p</i>，<i>q</i> の値を定めなさい。`,
       [{ label: '<i>p</i>', answer: F_(b[idx[0]]) }, { label: '<i>q</i>', answer: F_(b[idx[1]]) }],
-      { idea: 'a ∥ b ⇔ b = ka。わかっている成分から k を出す。', hint: `${vB} = <i>k</i>${vA} とすると、わかっている成分から <i>k</i> = ${nstr(m)}。`,
+      { idea: 'a ∥ b ⇔ b = ka。分かっている成分から k を出す。', hint: `${vB} = <i>k</i>${vA} とすると、分かっている成分から <i>k</i> = ${nstr(m)}。`,
         steps: [`<i>k</i> = ${nstr(m)}`, `<i>p</i> = ${nstr(b[idx[0]])}，<i>q</i> = ${nstr(b[idx[1]])}`],
         verify: ([P2, Q]) => { const bb = b.slice(); bb[idx[0]] = P2.toNumber(); bb[idx[1]] = Q.toNumber(); return vlen(vcross(a, bb)) < 1e-9; } });
   });
@@ -5869,7 +5893,7 @@ gen('T4-7-4',
   () => {   // 成分で内積
     const a = p3(), b = p3();
     return qNum(`${vA} = ${c3(a)}，${vB} = ${c3(b)} の内積 ${vA}·${vB} を求めなさい。`, F_(vdot(a, b)),
-      { idea: 'a·b = a₁b₁ + a₂b₂ + a₃b₃。', hint: '同じ成分どうしをかけてたそう。', steps: [`= ${a.map((v, i) => `${pn(v)} × ${pn(b[i])}`).join(' + ')} = ${nstr(vdot(a, b))}`],
+      { idea: 'a·b = a₁b₁ + a₂b₂ + a₃b₃。', hint: '同じ成分どうしを掛けて足そう。', steps: [`= ${a.map((v, i) => `${pn(v)} × ${pn(b[i])}`).join(' + ')} = ${nstr(vdot(a, b))}`],
         verify: v => nr(v.toNumber(), vlen(a) * vlen(b) * Math.cos(Math.atan2(vlen(vcross(a, b)), vdot(a, b)))) });
   },
   () => {   // なす角
@@ -5886,7 +5910,7 @@ gen('T4-7-4',
     if (y.d > 12 || z.d > 12) return null;
     return qMulti(`2つのベクトル ${vA} = ${c3(a)}，${vB} = ${c3(b)} の両方に垂直なベクトル ${vN} = (1, <i>y</i>, <i>z</i>) の <i>y</i>，<i>z</i> を求めなさい。`,
       [{ label: '<i>y</i>', answer: y }, { label: '<i>z</i>', answer: z }],
-      { idea: 'n·a = 0，n·b = 0 の連立方程式をつくる。', hint: `${lcH([[a[0], ''], [a[1], '<i>y</i>'], [a[2], '<i>z</i>']])} = 0，${lcH([[b[0], ''], [b[1], '<i>y</i>'], [b[2], '<i>z</i>']])} = 0。`,
+      { idea: 'n·a = 0，n·b = 0 の連立方程式を作る。', hint: `${lcH([[a[0], ''], [a[1], '<i>y</i>'], [a[2], '<i>z</i>']])} = 0，${lcH([[b[0], ''], [b[1], '<i>y</i>'], [b[2], '<i>z</i>']])} = 0。`,
         steps: [`${lcH([[a[0], ''], [a[1], '<i>y</i>'], [a[2], '<i>z</i>']])} = 0`, `${lcH([[b[0], ''], [b[1], '<i>y</i>'], [b[2], '<i>z</i>']])} = 0`, `<i>y</i> = ${fh(y)}，<i>z</i> = ${fh(z)}`],
         verify: ([Y, Z]) => { const v = [1, Y.toNumber(), Z.toNumber()]; return Math.abs(vdot(v, a)) < 1e-9 && Math.abs(vdot(v, b)) < 1e-9; } });
   },
@@ -5917,7 +5941,7 @@ gen('T4-7-5',
     const G = [0, 1, 2].map(i => F_(A[i] + B[i] + C[i], 3));
     return qMulti(`3点 A${c3(A)}，B${c3(B)}，C${c3(C)} を頂点とする △ABC の重心の座標を求めなさい。`,
       G.map((v, i) => ({ label: ['<i>x</i>', '<i>y</i>', '<i>z</i>'][i] + ' 座標', answer: v })),
-      { idea: '重心は3つの頂点の座標の平均。', hint: '成分ごとに3つたして3でわろう。', steps: [`(${G.map(fh).join(', ')})`],
+      { idea: '重心は3つの頂点の座標の平均。', hint: '成分ごとに3つ足して3で割ろう。', steps: [`(${G.map(fh).join(', ')})`],
         verify: Fs => { const Q = Fs.map(f => f.toNumber()), M = vsc(vadd(B, C), 0.5); return vnear(vsub(Q, A), vsc(vsub(M, A), 2 / 3)); } });
   },
   () => {   // 直方体の対角線と三角形の交点
@@ -5946,7 +5970,7 @@ gen('T4-7-6',
     if (!n[keep]) return null;
     const ds = D.map((v, i) => i === keep ? '<i>k</i>' : nstr(v));
     return qNum(`4点 A${c3(A)}，B${c3(B)}，C${c3(C)}，D(${ds.join(', ')}) が同じ平面上にあるような <i>k</i> の値を求めなさい。`, F_(D[keep]),
-      { pre: '<i>k</i> =', idea: `D が平面 ABC 上 ⇔ ${VEC('AD')} = <i>s</i>${VEC('AB')} + <i>t</i>${VEC('AC')} となる実数 <i>s</i>，<i>t</i> がある。`, hint: `${VEC('AB')} = ${c3(vsub(B, A))}，${VEC('AC')} = ${c3(vsub(C, A))}。わかっている2つの成分から <i>s</i>，<i>t</i> を求めよう。`,
+      { pre: '<i>k</i> =', idea: `D が平面 ABC 上 ⇔ ${VEC('AD')} = <i>s</i>${VEC('AB')} + <i>t</i>${VEC('AC')} となる実数 <i>s</i>，<i>t</i> がある。`, hint: `${VEC('AB')} = ${c3(vsub(B, A))}，${VEC('AC')} = ${c3(vsub(C, A))}。分かっている2つの成分から <i>s</i>，<i>t</i> を求めよう。`,
         steps: [`<i>s</i> = ${nstr(s)}，<i>t</i> = ${nstr(t)}`, `<i>k</i> = ${nstr(D[keep])}`], verify: v => { const D2 = D.slice(); D2[keep] = v.toNumber(); return Math.abs(vdot(n, vsub(D2, A))) < 1e-9; } });
   },
   () => {   // 空間の三角形の面積
@@ -6134,7 +6158,7 @@ gen('T5-1-1',
     const a = nz(-6, 6), b = nz(-6, 6), R = rootAns(a * a + b * b);
     const F = cplane([['A', a, b]]); F.seg('O', 'A', 'thin');
     return qNum(`複素数平面上の点 A(${Z}) で、${Z} = ${cH(a, b)} です。${Z} の絶対値 |${Z}| を求めなさい。`, R.coef,
-      { post: R.post, fig: F.done(), idea: `|${Z}| は原点 O と点 ${Z} のきょり。${Z} = <i>a</i> + <i>b</i>${II} なら |${Z}| = √(<i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>)。`,
+      { post: R.post, fig: F.done(), idea: `|${Z}| は原点 O と点 ${Z} の距離。${Z} = <i>a</i> + <i>b</i>${II} なら |${Z}| = √(<i>a</i><sup>2</sup> + <i>b</i><sup>2</sup>)。`,
         hint: `三平方の定理を使おう。実部 ${nstr(a)}，虚部 ${nstr(b)}。`,
         steps: [`|${Z}| = √(${sup(pn(a), 2)} + ${sup(pn(b), 2)})`, `= √${a * a + b * b}${R.html !== '√' + (a * a + b * b) ? ' = ' + R.html : ''}`],
         verify: v => nr(v.toNumber() * Math.sqrt(R.m), cAbsN([a, b]), 1e-9) });
@@ -6144,8 +6168,8 @@ gen('T5-1-1',
     if (dx === 0 || dy === 0) return null;
     if (!farPts([[a1, b1], [a2, b2]])) return null;
     const R = rootAns(dx * dx + dy * dy), F = cplane([['A', a1, b1], ['B', a2, b2]]); F.seg('A', 'B');
-    return qNum(`複素数平面上の2点 A(α)，B(β) の間のきょりを求めなさい。ただし α = ${cH(a1, b1)}，β = ${cH(a2, b2)} です。`, R.coef,
-      { post: R.post, fig: F.done(), idea: '2点 A(α)，B(β) の間のきょりは |β − α|。', hint: `β − α を計算してから、その絶対値を求めよう。`,
+    return qNum(`複素数平面上の2点 A(α)，B(β) の間の距離を求めなさい。ただし α = ${cH(a1, b1)}，β = ${cH(a2, b2)} です。`, R.coef,
+      { post: R.post, fig: F.done(), idea: '2点 A(α)，B(β) の間の距離は |β − α|。', hint: `β − α を計算してから、その絶対値を求めよう。`,
         steps: [`β − α = ${cH(dx, dy)}`, `AB = |β − α| = √(${sup(pn(dx), 2)} + ${sup(pn(dy), 2)}) = ${R.html}`],
         verify: v => nr(v.toNumber() * Math.sqrt(R.m), Math.hypot(a1 - a2, b1 - b2), 1e-9) });
   },
@@ -6154,8 +6178,8 @@ gen('T5-1-1',
       ['実軸に関して対称移動した点', ([x, y]) => [x, -y]],
       ['原点に関して対称移動した点', ([x, y]) => [-x, -y]],
       ['虚軸に関して対称移動した点', ([x, y]) => [-x, y]],
-      [`原点のまわりに ${piH(F_(1, 2))} だけ回転した点`, ([x, y]) => [-y, x]],
-      [`原点のまわりに ${piH(F_(3, 2))} だけ回転した点`, ([x, y]) => [y, -x]],
+      [`原点の周りに ${piH(F_(1, 2))} だけ回転した点`, ([x, y]) => [-y, x]],
+      [`原点の周りに ${piH(F_(3, 2))} だけ回転した点`, ([x, y]) => [y, -x]],
       ['原点を中心として3倍に拡大した点', ([x, y]) => [3 * x, 3 * y]]];
     const opts = [[ZB, ([x, y]) => [x, -y]], [MINUS + Z, ([x, y]) => [-x, -y]], [MINUS + ZB, ([x, y]) => [-x, y]], [II + Z, ([x, y]) => [-y, x]],
       [MINUS + II + Z, ([x, y]) => [y, -x]], ['3' + Z, ([x, y]) => [3 * x, 3 * y]], [Z + ' + 3', ([x, y]) => [x + 3, y]], [II + ZB, ([x, y]) => [y, x]]].map(([h, f]) => ({ html: h, key: 'Z' + h, f }));
@@ -6163,7 +6187,7 @@ gen('T5-1-1',
     const same = o => samp.every(z => cnear(o.f(z), g(z), 1e-12));
     const right = opts.find(same);
     return qChoice(`複素数平面上で、点 P(${Z}) を${desc}を表す複素数はどれですか。`, right, shuffle(opts.filter(o => !same(o))),
-      { idea: `${Z} = <i>x</i> + <i>y</i>${II} とすると、${ZB} = <i>x</i> − <i>y</i>${II}（実軸に関して対称）、−${Z} は原点に関して対称、${II}${Z} は原点のまわりに ${piH(F_(1, 2))} 回転した点。`,
+      { idea: `${Z} = <i>x</i> + <i>y</i>${II} とすると、${ZB} = <i>x</i> − <i>y</i>${II}（実軸に関して対称）、−${Z} は原点に関して対称、${II}${Z} は原点の周りに ${piH(F_(1, 2))} 回転した点。`,
         hint: `${Z} = <i>x</i> + <i>y</i>${II}（点 (<i>x</i>, <i>y</i>)）として、移した点の座標を考えよう。`,
         steps: [`${Z} = <i>x</i> + <i>y</i>${II} → 点 (<i>x</i>, <i>y</i>)`, `${desc}は ${right.html}`],
         verifyOpt: same });
@@ -6177,7 +6201,7 @@ gen('T5-1-1',
       const F = cplane([['A', a1, b1], ['B', a2, b2]]); F.seg('O', 'A').seg('O', 'B');
       return qMulti(`複素数平面上に O(0)，A(α)，B(β) があり、α = ${cH(a1, b1)}，β = ${cH(a2, b2)} です。四角形 OACB が平行四辺形になるような点 C(γ) について、γ = <i>a</i> + <i>b</i>${II} の <i>a</i>，<i>b</i> を求めなさい。`,
         [{ label: '<i>a</i>', answer: F_(g[0]) }, { label: '<i>b</i>', answer: F_(g[1]) }],
-        { fig: F.done(), idea: '複素数の和 α + β は、ベクトルの和と同じ。O，A，B と α + β の点は平行四辺形をつくる。', hint: 'OACB が平行四辺形 ⇔ 対角線 OC と AB の中点が一致する。',
+        { fig: F.done(), idea: '複素数の和 α + β は、ベクトルの和と同じ。O，A，B と α + β の点は平行四辺形を作る。', hint: 'OACB が平行四辺形 ⇔ 対角線 OC と AB の中点が一致する。',
           steps: [`γ = α + β`, `= (${cH(a1, b1)}) + (${cH(a2, b2)}) = ${cH(...g)}`],
           verify: ([a, b]) => { const c = [a.toNumber(), b.toNumber()]; return cnear([c[0] - a2, c[1] - b2], [a1, b1], 1e-12) && cnear([c[0] - a1, c[1] - b1], [a2, b2], 1e-12); } });
     }
@@ -6200,7 +6224,7 @@ gen('T5-1-2',
     const d = pick(POLD), z = polPick(d, ri(1, 3)), zv = [sqV(z.a), sqV(z.b)];
     return qMulti(`複素数 ${Z} = ${zsH(z.a, z.b)} を極形式 <i>r</i>(cos θ + ${II} sin θ) で表すとき、<i>r</i> と θ を求めなさい。ただし <i>r</i> &gt; 0，0 ≦ θ &lt; 2π とします。`,
       [{ label: '<i>r</i>', answer: F_(z.r[0]), post: rPost(z.r) }, { label: 'θ', answer: piCoef(d), post: 'π' }],
-      { idea: '<i>r</i> = |z|（絶対値）、θ は偏角。cos θ = (実部)/<i>r</i>，sin θ = (虚部)/<i>r</i> になる θ をさがす。', hint: `まず <i>r</i> = |${Z}| を求め、cos θ = ${fracHTML('実部', '<i>r</i>')}，sin θ = ${fracHTML('虚部', '<i>r</i>')} を考えよう。`,
+      { idea: '<i>r</i> = |z|（絶対値）、θ は偏角。cos θ = (実部)/<i>r</i>，sin θ = (虚部)/<i>r</i> になる θ を探す。', hint: `まず <i>r</i> = |${Z}| を求め、cos θ = ${fracHTML('実部', '<i>r</i>')}，sin θ = ${fracHTML('虚部', '<i>r</i>')} を考えよう。`,
         steps: [`<i>r</i> = |${Z}| = ${rStr(z.r)}`, `cos θ = ${trigH(d, 'cos')}，sin θ = ${trigH(d, 'sin')}`, `θ = ${piC(d)}`, `${Z} = ${polH(rStr(z.r), d)}`],
         verify: ([r, t]) => { const tv = t.toNumber(); return tv >= 0 && tv < 2 && cnear(cPolN(r.toNumber() * Math.sqrt(z.r[1]), tv * 180), zv, 1e-9); } });
   },
@@ -6210,22 +6234,22 @@ gen('T5-1-2',
     const R = mul ? F_(r1 * r2) : F_(r1, r2), what = mul ? Z1 + Z2 : fracHTML(Z1, Z2);
     return qMulti(`${Z1} = ${polH(String(r1), d1)}，${Z2} = ${polH(String(r2), d2)} のとき、${what} の絶対値と偏角 θ（0 ≦ θ &lt; 2π）を求めなさい。`,
       [{ label: '絶対値', answer: R }, { label: '偏角 θ', answer: piCoef(dd), post: 'π' }],
-      { idea: mul ? '積：絶対値はかけ算、偏角はたし算。|z₁z₂| = |z₁||z₂|，arg z₁z₂ = arg z₁ + arg z₂。' : '商：絶対値はわり算、偏角はひき算。|z₁/z₂| = |z₁|/|z₂|，arg(z₁/z₂) = arg z₁ − arg z₂。',
-        hint: mul ? `絶対値は ${r1} × ${r2}、偏角は ${piC(d1)} + ${piC(d2)}。` : `絶対値は ${r1} ÷ ${r2}、偏角は ${piC(d1)} − ${piC(d2)}。0 ≦ θ &lt; 2π になるように 2π をたしひきしよう。`,
+      { idea: mul ? '積：絶対値は掛け算、偏角はたし算。|z₁z₂| = |z₁||z₂|，arg z₁z₂ = arg z₁ + arg z₂。' : '商：絶対値は割り算、偏角は引き算。|z₁/z₂| = |z₁|/|z₂|，arg(z₁/z₂) = arg z₁ − arg z₂。',
+        hint: mul ? `絶対値は ${r1} × ${r2}、偏角は ${piC(d1)} + ${piC(d2)}。` : `絶対値は ${r1} ÷ ${r2}、偏角は ${piC(d1)} − ${piC(d2)}。0 ≦ θ &lt; 2π になるように 2π を足し引きしよう。`,
         steps: [`絶対値：${mul ? `${r1} × ${r2}` : `${r1} ÷ ${r2}`} = ${fh(R)}`, `偏角：${piC(d1)} ${mul ? '+' : MINUS} ${piC(d2)} = ${piH(piCoef(mul ? d1 + d2 : d1 - d2))}${(mul ? d1 + d2 : d1 - d2) !== dd ? ` → ${piC(dd)}` : ''}`],
         verify: ([r, t]) => { const tv = t.toNumber(); if (!(tv >= 0 && tv < 2)) return false; const w1 = cPolN(r1, d1), w2 = cPolN(r2, d2), w = mul ? cM(w1, w2) : cDivN(w1, w2); return cnear(cPolN(r.toNumber(), tv * 180), w, 1e-9); } });
   },
-  () => {   // 原点のまわりの回転
-    const ops = [[`原点のまわりに ${piH(F_(1, 2))} だけ回転した点`, [0, 1], 90, 1, II], [`原点のまわりに π だけ回転した点`, [-1, 0], 180, 1, MINUS + '1'],
-      [`原点のまわりに ${MINUS}${piH(F_(1, 2))} だけ回転した点`, [0, -1], -90, 1, MINUS + II],
-      [`原点のまわりに ${piH(F_(1, 4))} だけ回転し、原点からのきょりを √2 倍した点`, [1, 1], 45, Math.SQRT2, `1 + ${II}`],
-      [`原点のまわりに ${piH(F_(3, 4))} だけ回転し、原点からのきょりを √2 倍した点`, [-1, 1], 135, Math.SQRT2, `${MINUS}1 + ${II}`],
-      [`原点のまわりに ${MINUS}${piH(F_(1, 4))} だけ回転し、原点からのきょりを √2 倍した点`, [1, -1], -45, Math.SQRT2, `1 ${MINUS} ${II}`]];
+  () => {   // 原点の周りの回転
+    const ops = [[`原点の周りに ${piH(F_(1, 2))} だけ回転した点`, [0, 1], 90, 1, II], [`原点の周りに π だけ回転した点`, [-1, 0], 180, 1, MINUS + '1'],
+      [`原点の周りに ${MINUS}${piH(F_(1, 2))} だけ回転した点`, [0, -1], -90, 1, MINUS + II],
+      [`原点の周りに ${piH(F_(1, 4))} だけ回転し、原点からの距離を √2 倍した点`, [1, 1], 45, Math.SQRT2, `1 + ${II}`],
+      [`原点の周りに ${piH(F_(3, 4))} だけ回転し、原点からの距離を √2 倍した点`, [-1, 1], 135, Math.SQRT2, `${MINUS}1 + ${II}`],
+      [`原点の周りに ${MINUS}${piH(F_(1, 4))} だけ回転し、原点からの距離を √2 倍した点`, [1, -1], -45, Math.SQRT2, `1 ${MINUS} ${II}`]];
     const [desc, u, deg, sc, uh] = pick(ops), z = zF(nz(-5, 5), nz(-5, 5)), w = cmulF(z, zF(...u));
     const rot = sc === 1 ? `cos(${piH(piCoef(deg))}) + ${II} sin(${piH(piCoef(deg))})` : `√2{cos(${piH(piCoef(deg))}) + ${II} sin(${piH(piCoef(deg))})}`;
     return qMulti(`複素数平面上で、点 ${Z} = ${zHtml(z)} を${desc}を表す複素数を <i>a</i> + <i>b</i>${II} の形で表すとき、<i>a</i>，<i>b</i> を求めなさい。`,
       [{ label: '<i>a</i>', answer: w[0] }, { label: '<i>b</i>', answer: w[1] }],
-      { idea: '点 z を原点のまわりに θ 回転し、きょりを r 倍した点は、z × r(cos θ + i sin θ)。', hint: `${Z} に ${rot} = ${uh} をかけよう。`,
+      { idea: '点 z を原点の周りに θ 回転し、距離を r 倍した点は、z × r(cos θ + i sin θ)。', hint: `${Z} に ${rot} = ${uh} を掛けよう。`,
         steps: [`${rot} = ${uh}`, `(${zHtml(z)})(${uh}) = ${zHtml(w)}`],
         verify: ([a, b]) => cnear(cDivN([a.toNumber(), b.toNumber()], zNum(z)), cPolN(sc, deg), 1e-9) });
   });
@@ -6343,7 +6367,7 @@ gen('T5-1-4',
     } else if (kind === 1) {
       const k = pick([2, 3]), a = ri(-6, 6), b = ri(-6, 6), r = ri(1, 6); if (a === 0 && b === 0) return null;
       cx = F_(a, k); cy = F_(b, k); R = F_(r, k); eq = `|${zMinusH(a, b, k)}| = ${r}`; test = p => nr(Math.hypot(k * p[0] - a, k * p[1] - b), r, 1e-9);
-      steps = [`両辺を ${k} でわる：|${zMinusH(cx, cy)}| = ${fh(R)}`, `中心 ${cH(cx, cy)}，半径 ${fh(R)} の円`];
+      steps = [`両辺を ${k} で割る：|${zMinusH(cx, cy)}| = ${fh(R)}`, `中心 ${cH(cx, cy)}，半径 ${fh(R)} の円`];
     } else {
       const [dx, dy] = pick([[3, 0], [0, 3], [3, 4], [4, 3], [-3, 4], [4, -3], [6, 0], [0, -6], [-5, 0]]), b1 = ri(-3, 3), b2 = ri(-3, 3), a1 = b1 + dx, a2 = b2 + dy;
       cx = F_(4 * b1 - a1, 3); cy = F_(4 * b2 - a2, 3); R = F_(2 * Math.hypot(dx, dy), 3);
@@ -6353,7 +6377,7 @@ gen('T5-1-4',
     if ([cx, cy, R].some(v => v.d > 6)) return null;
     return qMulti(`複素数平面上で、等式 ${eq} を満たす点 ${Z} 全体は円になります。円の中心を表す複素数を <i>a</i> + <i>b</i>${II} とするときの <i>a</i>，<i>b</i> と、円の半径を求めなさい。`,
       [{ label: '中心の <i>a</i>', answer: cx }, { label: '中心の <i>b</i>', answer: cy }, { label: '半径', answer: R }],
-      { idea: kind === 2 ? '|z − α| = k|z − β|（k ≠ 1）は円（アポロニウスの円）。z = x + yi とおいて計算する。' : '|z − α| = r は、点 α からのきょりが r の点の集まり → 中心 α，半径 r の円。',
+      { idea: kind === 2 ? '|z − α| = k|z − β|（k ≠ 1）は円（アポロニウスの円）。z = x + yi とおいて計算する。' : '|z − α| = r は、点 α からの距離が r の点の集まり → 中心 α，半径 r の円。',
         hint: kind === 1 ? '左の絶対値の中を z の係数でくくり、|kz − α| = k|z − α/k| とする。' : kind === 2 ? `${Z} = <i>x</i> + <i>y</i>${II} とおいて、両辺を2乗しよう。` : `|${Z} − α| の形に直して、α を読みとろう。`,
         steps,
         verify: ([a, b, r]) => r.toNumber() > 0 && [0.4, 1.9, 4.2].every(t => test([a.toNumber() + r.toNumber() * Math.cos(t), b.toNumber() + r.toNumber() * Math.sin(t)])) });
@@ -6366,7 +6390,7 @@ gen('T5-1-4',
     const F = cplane([['A', a1, b1], ['B', a2, b2]]); F.seg('A', 'B');
     return qMulti(`複素数平面上で、等式 |${zMinusH(a1, b1)}| = |${zMinusH(a2, b2)}| を満たす点 ${Z} 全体は直線になります。${Z} = <i>x</i> + <i>y</i>${II} として、この直線の方程式を <i>y</i> = <i>m</i><i>x</i> + <i>c</i> の形で表すとき、<i>m</i>，<i>c</i> を求めなさい。`,
       [{ label: '<i>m</i>', answer: m }, { label: '<i>c</i>', answer: c }],
-      { fig: F.done(), idea: '|z − α| = |z − β| は、2点 A(α)，B(β) から等しいきょりにある点 → 線分 AB の垂直二等分線。', hint: `A(${cH(a1, b1)})，B(${cH(a2, b2)}) の中点を通り、AB に垂直な直線を求めよう。`,
+      { fig: F.done(), idea: '|z − α| = |z − β| は、2点 A(α)，B(β) から等しい距離にある点 → 線分 AB の垂直二等分線。', hint: `A(${cH(a1, b1)})，B(${cH(a2, b2)}) の中点を通り、AB に垂直な直線を求めよう。`,
         steps: [`AB の中点：(${fh(mx)}, ${fh(my)})`, a2 === a1 ? 'AB は虚軸に平行 → 垂直二等分線は実軸に平行（傾き 0）' : `AB の傾き ${fh(F_(b2 - b1, a2 - a1))} → 垂直な直線の傾きは ${fh(m)}`, `<i>y</i> = ${lcH([[m, X], [c, '']])}`],
         verify: ([mm, cc]) => [0, 1.7, -2.3].every(x => { const y = mm.toNumber() * x + cc.toNumber(); return nr(Math.hypot(x - a1, y - b1), Math.hypot(x - a2, y - b2), 1e-9); }) });
   },
@@ -6387,7 +6411,7 @@ gen('T5-1-4',
     const right = opts.find(o => sameK(o, W.v)); if (!right) return null;
     const ab = Math.hypot(...W.v), argd = Math.round(Math.atan2(W.v[1], W.v[0]) * 180 / Math.PI);
     return qChoice(`異なる3点 A(α)，B(β)，C(γ) について、次の等式が成り立つとき、△ABC はどんな三角形ですか。`, right, shuffle(opts.filter(o => !sameK(o, W.v))),
-      { expr: `${fracHTML('γ − α', 'β − α')} = ${W.h}`, idea: '(γ − α)/(β − α) の絶対値は AC/AB、偏角は ∠BAC（向きつき）。この2つから形がわかる。',
+      { expr: `${fracHTML('γ − α', 'β − α')} = ${W.h}`, idea: '(γ − α)/(β − α) の絶対値は AC/AB、偏角は ∠BAC（向きつき）。この2つから形が分かる。',
         hint: `${W.h} を極形式で表して、AC : AB と ∠BAC を読みとろう。`,
         steps: [`${W.h} の絶対値は ${ab === 1 ? '1' : Math.abs(ab - Math.SQRT2) < 1e-9 ? '√2' : Math.abs(ab - Math.SQRT1_2) < 1e-9 ? fracHTML('√2', 2) : fh(F_(Math.round(ab * 2), 2))}、偏角は ${piH(F_(argd, 180))}`,
           `AC/AB = ${ab === 1 ? '1' : Math.abs(ab - Math.SQRT2) < 1e-9 ? '√2' : Math.abs(ab - Math.SQRT1_2) < 1e-9 ? fracHTML('√2', 2) : fh(F_(Math.round(ab * 2), 2))}，∠BAC = ${piC(Math.abs(argd))}`, `△ABC は${right.html}`],
@@ -6468,19 +6492,19 @@ gen('T5-2-1',
     const fp = ax === 'y' ? `(${fh(p)}, 0)` : `(0, ${fh(p)})`;
     return qNum(`焦点が F${fp}、準線が直線 <i>${v}</i> = ${fh(p.neg())} の放物線の方程式を求めなさい。`, k,
       { pre: ax === 'y' ? `${Y2} =` : `${X2} =`, post: ax === 'y' ? X : Y, fig: F.done(),
-        idea: '放物線は「焦点からのきょり = 準線からのきょり」となる点の集まり。焦点 (p, 0)・準線 x = −p なら y² = 4px。',
-        hint: `点 P(${X}, ${Y}) で、PF = (準線までのきょり) の式を2乗して整理しよう。`,
+        idea: '放物線は「焦点からの距離 = 準線からの距離」となる点の集まり。焦点 (p, 0)・準線 x = −p なら y² = 4px。',
+        hint: `点 P(${X}, ${Y}) で、PF = (準線までの距離) の式を2乗して整理しよう。`,
         steps: [ax === 'y' ? `√{(${X} ${p.isNeg() ? '+' : MINUS} ${fh(p.abs())})<sup>2</sup> + ${Y2}} = |${X} ${p.isNeg() ? MINUS : '+'} ${fh(p.abs())}|` : `√{${X2} + (${Y} ${p.isNeg() ? '+' : MINUS} ${fh(p.abs())})<sup>2</sup>} = |${Y} ${p.isNeg() ? MINUS : '+'} ${fh(p.abs())}|`,
           `両辺を2乗して整理：${ax === 'y' ? `${Y2} = ${lcH([[k, X]])}` : `${X2} = ${lcH([[k, Y]])}`}`],
         verify: c => { const cv = c.toNumber(); if (cv === 0) return false; return [-2, 1, 3.5].every(t => { const P0 = ax === 'y' ? [t * t / cv, t] : [t, t * t / cv]; const Fp = ax === 'y' ? [pv, 0] : [0, pv]; return nr(dist(P0, Fp), Math.abs((ax === 'y' ? P0[0] : P0[1]) + pv), 1e-9); }); } });
   },
-  () => {   // 放物線上の点と焦点のきょり
+  () => {   // 放物線上の点と焦点の距離
     const p = ri(1, 3) * sgn(), y0 = nz(-6, 6), k = 4 * p, x0 = F_(y0 * y0, k);
     const F = parFig(k, 'y'); F.pt('F', p, 0, p > 0 ? 300 : 240).pt('P', x0.toNumber(), y0).seg('P', 'F', 'hl');
     return qNum(`放物線 ${Y2} = ${lcH([[k, X]])} 上の点で、<i>y</i> 座標が ${nstr(y0)} の点を P とします。焦点を F とするとき、線分 PF の長さを求めなさい。`, x0.add(F_(p)).abs(),
-      { fig: F.done(), idea: '放物線上の点では、焦点までのきょり = 準線までのきょり。準線 x = −p までのきょりは |x + p|。',
+      { fig: F.done(), idea: '放物線上の点では、焦点までの距離 = 準線までの距離。準線 x = −p までの距離は |x + p|。',
         hint: `まず P の <i>x</i> 座標を求めよう（${Y2} = ${k}${X} に <i>y</i> = ${nstr(y0)} を入れる）。`,
-        steps: [`<i>p</i> = ${nstr(p)}：焦点 F(${nstr(p)}, 0)，準線 ${X} = ${nstr(-p)}`, `P の <i>x</i> 座標：${y0 * y0} = ${k}${X} より ${X} = ${fh(x0)}`, `PF = (準線までのきょり) = |${fh(x0)} ${p > 0 ? '+' : MINUS} ${Math.abs(p)}| = ${fh(x0.add(F_(p)).abs())}`],
+        steps: [`<i>p</i> = ${nstr(p)}：焦点 F(${nstr(p)}, 0)，準線 ${X} = ${nstr(-p)}`, `P の <i>x</i> 座標：${y0 * y0} = ${k}${X} より ${X} = ${fh(x0)}`, `PF = (準線までの距離) = |${fh(x0)} ${p > 0 ? '+' : MINUS} ${Math.abs(p)}| = ${fh(x0.add(F_(p)).abs())}`],
         verify: v => nr(v.toNumber(), Math.hypot(y0 * y0 / k - p, y0), 1e-9) });
   });
 
@@ -6494,8 +6518,8 @@ gen('T5-2-2',
     return qMulti(`だ円 ${eq} について、焦点の <i>${v}</i> 座標（正のほう）、長軸の長さ、短軸の長さを求めなさい。`,
       [{ label: `焦点の <i>${v}</i> 座標`, answer: R.coef, post: R.post }, { label: '長軸の長さ', answer: F_(2 * big) }, { label: '短軸の長さ', answer: F_(2 * sm) }],
       { fig: ellFig(a, b).done(), idea: `だ円 ${conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', 1)}（<i>a</i> &gt; <i>b</i> &gt; 0）の焦点は (±√(<i>a</i><sup>2</sup> − <i>b</i><sup>2</sup>), 0)、長軸 2<i>a</i>、短軸 2<i>b</i>。<i>b</i> &gt; <i>a</i> なら焦点は <i>y</i> 軸上。`,
-        hint: (form ? `両辺を ${L} でわって ${conicH(a * a, b * b, 1)} の形にしよう。` : '') + `分母の大きいほうが長軸の向き。焦点は √(大きい分母 − 小さい分母)。`,
-        steps: [form ? `両辺を ${L} でわる：${conicH(a * a, b * b, 1)}` : `<i>a</i> = ${a}，<i>b</i> = ${b}`, `${xMaj ? '<i>x</i>' : '<i>y</i>'} 軸方向が長い：焦点 ${xMaj ? `(±√(${big * big} − ${sm * sm}), 0)` : `(0, ±√(${big * big} − ${sm * sm}))`} = ${xMaj ? `(±${R.html}, 0)` : `(0, ±${R.html})`}`, `長軸 2 × ${big} = ${2 * big}，短軸 2 × ${sm} = ${2 * sm}`],
+        hint: (form ? `両辺を ${L} で割って ${conicH(a * a, b * b, 1)} の形にしよう。` : '') + `分母の大きいほうが長軸の向き。焦点は √(大きい分母 − 小さい分母)。`,
+        steps: [form ? `両辺を ${L} で割る：${conicH(a * a, b * b, 1)}` : `<i>a</i> = ${a}，<i>b</i> = ${b}`, `${xMaj ? '<i>x</i>' : '<i>y</i>'} 軸方向が長い：焦点 ${xMaj ? `(±√(${big * big} − ${sm * sm}), 0)` : `(0, ±√(${big * big} − ${sm * sm}))`} = ${xMaj ? `(±${R.html}, 0)` : `(0, ±${R.html})`}`, `長軸 2 × ${big} = ${2 * big}，短軸 2 × ${sm} = ${2 * sm}`],
         verify: ([cc, Lg, Sh]) => { const c = cc.toNumber() * Math.sqrt(R.m), F1 = xMaj ? [c, 0] : [0, c], F2 = xMaj ? [-c, 0] : [0, -c];
           const okSum = [0.3, 1.4, 2.9, 4.4].every(t => { const P0 = [a * Math.cos(t), b * Math.sin(t)]; return nr(dist(P0, F1) + dist(P0, F2), Lg.toNumber(), 1e-9); });
           const h = Sh.toNumber() / 2, Q = xMaj ? [0, h] : [h, 0]; return okSum && h > 0 && nr(Q[0] * Q[0] / (a * a) + Q[1] * Q[1] / (b * b), 1, 1e-9); } });
@@ -6504,10 +6528,10 @@ gen('T5-2-2',
     const c = ri(1, 5), s = ri(c + 1, c + 3), xF = Math.random() < 0.6, A2 = s * s, B2 = s * s - c * c;
     const A = xF ? A2 : B2, B = xF ? B2 : A2;
     const F = ellFig(Math.sqrt(A), Math.sqrt(B)); if (xF) F.pt('F', c, 0, 270).pt('F′', -c, 0, 270); else F.pt('F', 0, c, 0).pt('F′', 0, -c, 0);
-    return qMulti(`2点 F(${xF ? `${c}, 0` : `0, ${c}`})，F′(${xF ? `${MINUS}${c}, 0` : `0, ${MINUS}${c}`}) からのきょりの和が ${2 * s} である点 P の軌跡は だ円です。その方程式を ${conicH('<i>A</i>', '<i>B</i>', 1)} と表すとき、<i>A</i>，<i>B</i> を求めなさい。`,
+    return qMulti(`2点 F(${xF ? `${c}, 0` : `0, ${c}`})，F′(${xF ? `${MINUS}${c}, 0` : `0, ${MINUS}${c}`}) からの距離の和が ${2 * s} である点 P の軌跡は だ円です。その方程式を ${conicH('<i>A</i>', '<i>B</i>', 1)} と表すとき、<i>A</i>，<i>B</i> を求めなさい。`,
       [{ label: '<i>A</i>', answer: F_(A) }, { label: '<i>B</i>', answer: F_(B) }],
-      { fig: F.done(), idea: `焦点が ${xF ? '(±c, 0)' : '(0, ±c)'}、きょりの和が 2<i>a</i> のだ円は ${xF ? conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', 1) : conicH('<i>b</i><sup>2</sup>', '<i>a</i><sup>2</sup>', 1)}，<i>b</i><sup>2</sup> = <i>a</i><sup>2</sup> − <i>c</i><sup>2</sup>。`,
-        hint: `きょりの和 ${2 * s} = 2<i>a</i> から <i>a</i> を、<i>b</i><sup>2</sup> = <i>a</i><sup>2</sup> − <i>c</i><sup>2</sup> から <i>b</i><sup>2</sup> を求めよう。`,
+      { fig: F.done(), idea: `焦点が ${xF ? '(±c, 0)' : '(0, ±c)'}、距離の和が 2<i>a</i> のだ円は ${xF ? conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', 1) : conicH('<i>b</i><sup>2</sup>', '<i>a</i><sup>2</sup>', 1)}，<i>b</i><sup>2</sup> = <i>a</i><sup>2</sup> − <i>c</i><sup>2</sup>。`,
+        hint: `距離の和 ${2 * s} = 2<i>a</i> から <i>a</i> を、<i>b</i><sup>2</sup> = <i>a</i><sup>2</sup> − <i>c</i><sup>2</sup> から <i>b</i><sup>2</sup> を求めよう。`,
         steps: [`2<i>a</i> = ${2 * s} より <i>a</i> = ${s}，<i>c</i> = ${c}`, `<i>b</i><sup>2</sup> = ${s * s} − ${c * c} = ${B2}`, conicH(A, B, 1)],
         verify: ([p, q]) => { const pv = p.toNumber(), qv = q.toNumber(); if (pv <= 0 || qv <= 0) return false; const F1 = xF ? [c, 0] : [0, c], F2 = xF ? [-c, 0] : [0, -c];
           return [0.2, 1.3, 2.6, 4.0].every(t => { const P0 = [Math.sqrt(pv) * Math.cos(t), Math.sqrt(qv) * Math.sin(t)]; return nr(dist(P0, F1) + dist(P0, F2), 2 * s, 1e-9); }); } });
@@ -6542,16 +6566,16 @@ gen('T5-2-3',
     const eq = form ? `${lcH([[s * b * b, X2], [-s * a * a, Y2]])} = ${a * a * b * b}` : conicH(a * a, b * b, -1, s), slope = F_(b, a);
     return qNum(`双曲線 ${eq} の漸近線のうち、傾きが正のものの傾きを求めなさい。`, slope,
       { fig: hypFig(a, b, s).done(), idea: `双曲線 ${conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', -1)}（右辺が −1 でも同じ）の漸近線は <i>y</i> = ±${fracHTML('<i>b</i>', '<i>a</i>')}<i>x</i>。`,
-        hint: (form ? `まず両辺を ${a * a * b * b} でわって標準形にしよう。` : '') + `右辺を 0 にした式 ${conicH(a * a, b * b, -1, 0)} を変形しよう。`,
-        steps: [form ? `両辺を ${a * a * b * b} でわる：${conicH(a * a, b * b, -1, s)}` : `<i>a</i> = ${a}，<i>b</i> = ${b}`, `漸近線 <i>y</i> = ±${fh(slope)}<i>x</i>`],
+        hint: (form ? `まず両辺を ${a * a * b * b} で割って標準形にしよう。` : '') + `右辺を 0 にした式 ${conicH(a * a, b * b, -1, 0)} を変形しよう。`,
+        steps: [form ? `両辺を ${a * a * b * b} で割る：${conicH(a * a, b * b, -1, s)}` : `<i>a</i> = ${a}，<i>b</i> = ${b}`, `漸近線 <i>y</i> = ±${fh(slope)}<i>x</i>`],
         verify: m => { const x = 1e6 * a, y = b * Math.sqrt(x * x / (a * a) - s); return nr(m.toNumber(), y / x, 1e-7); } });
   },
   () => {   // 焦点と距離の差から方程式
     const s0 = ri(1, 4), c = ri(s0 + 1, s0 + 3), A = s0 * s0, B = c * c - s0 * s0;
     const F = hypFig(s0, Math.sqrt(B), 1, false); F.pt('F', c, 0, 270).pt('F′', -c, 0, 270);
-    return qMulti(`2点 F(${c}, 0)，F′(${MINUS}${c}, 0) からのきょりの差が ${2 * s0} である点 P の軌跡は双曲線です。その方程式を ${conicH('<i>A</i>', '<i>B</i>', -1)} と表すとき、<i>A</i>，<i>B</i> を求めなさい。`,
+    return qMulti(`2点 F(${c}, 0)，F′(${MINUS}${c}, 0) からの距離の差が ${2 * s0} である点 P の軌跡は双曲線です。その方程式を ${conicH('<i>A</i>', '<i>B</i>', -1)} と表すとき、<i>A</i>，<i>B</i> を求めなさい。`,
       [{ label: '<i>A</i>', answer: F_(A) }, { label: '<i>B</i>', answer: F_(B) }],
-      { fig: F.done(), idea: `焦点 (±<i>c</i>, 0)、きょりの差が 2<i>a</i> の双曲線は ${conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', -1)}，<i>b</i><sup>2</sup> = <i>c</i><sup>2</sup> − <i>a</i><sup>2</sup>。`,
+      { fig: F.done(), idea: `焦点 (±<i>c</i>, 0)、距離の差が 2<i>a</i> の双曲線は ${conicH('<i>a</i><sup>2</sup>', '<i>b</i><sup>2</sup>', -1)}，<i>b</i><sup>2</sup> = <i>c</i><sup>2</sup> − <i>a</i><sup>2</sup>。`,
         hint: `2<i>a</i> = ${2 * s0} から <i>a</i>、<i>b</i><sup>2</sup> = <i>c</i><sup>2</sup> − <i>a</i><sup>2</sup> から <i>b</i><sup>2</sup>。`,
         steps: [`2<i>a</i> = ${2 * s0} より <i>a</i> = ${s0}，<i>c</i> = ${c}`, `<i>b</i><sup>2</sup> = ${c * c} − ${s0 * s0} = ${B}`, conicH(A, B, -1)],
         verify: ([p, q]) => { const pv = p.toNumber(), qv = q.toNumber(); if (pv <= 0 || qv <= 0) return false; return [-1.1, 0.3, 1.6].every(t => { const P0 = [Math.sqrt(pv) * Math.cosh(t), Math.sqrt(qv) * Math.sinh(t)]; return nr(Math.abs(dist(P0, [c, 0]) - dist(P0, [-c, 0])), 2 * s0, 1e-9); }); } });
@@ -6617,7 +6641,7 @@ gen('T5-2-5',
     const cnt = D4 > 0 ? 2 : D4 === 0 ? 1 : 0;
     return qNum(`だ円 ${conicH(A2, B2, 1)} と直線 <i>y</i> = ${lcH([[m, X], [k, '']])} の共有点の個数を求めなさい。`, F_(cnt),
       { post: '個', idea: '直線の式をだ円の式に代入して <i>x</i> の2次方程式にする。判別式 D &gt; 0 なら2個、D = 0 なら1個（接する）、D &lt; 0 なら0個。',
-        hint: `<i>y</i> = ${lcH([[m, X], [k, '']])} を代入し、両辺に ${A2 * B2} をかけて整理しよう。`,
+        hint: `<i>y</i> = ${lcH([[m, X], [k, '']])} を代入し、両辺に ${A2 * B2} を掛けて整理しよう。`,
         steps: [`代入して整理：${lcH([[qa, X2], [2 * qb, X], [qc, '']])} = 0`, `D/4 = ${sup(pn(qb), 2)} − ${pn(qa)}·${pn(qc)} = ${nstr(D4)}`, `D ${D4 > 0 ? '&gt;' : D4 === 0 ? '=' : '&lt;'} 0 より ${cnt} 個`],
         verify: v => { const g = x => x * x / A2 + (m * x + k) ** 2 / B2 - 1, xs = -(m * k / B2) / (1 / A2 + m * m / B2), gm = g(xs); const n = Math.abs(gm) < 1e-9 ? 1 : gm < 0 ? 2 : 0; return v.eq(F_(n)); } });
   },
@@ -6632,7 +6656,7 @@ gen('T5-2-5',
     return qMulti(`${name} ${eq} 上の点 P(${nstr(x1)}, ${nstr(y1)}) における接線の方程式を <i>y</i> = <i>m</i><i>x</i> + <i>c</i> の形で表すとき、<i>m</i>，<i>c</i> を求めなさい。`,
       [{ label: '<i>m</i>', answer: m }, { label: '<i>c</i>', answer: c }],
       { fig: F.done(), idea: `${s > 0 ? 'だ円 x²/a² + y²/b² = 1' : '双曲線 x²/a² − y²/b² = 1'} 上の点 (x₁, y₁) での接線は ${s > 0 ? 'x₁x/a² + y₁y/b² = 1' : 'x₁x/a² − y₁y/b² = 1'}。<i>p</i>x² ${s > 0 ? '+' : '−'} <i>q</i>y² = <i>r</i> の形なら <i>p</i>x₁x ${s > 0 ? '+' : '−'} <i>q</i>y₁y = <i>r</i>。`,
-        hint: `${X2} を ${cpre(x1)}${X}（x₁x）に、${Y2} を ${cpre(y1)}${Y}（y₁y）におきかえよう。`,
+        hint: `${X2} を ${cpre(x1)}${X}（x₁x）に、${Y2} を ${cpre(y1)}${Y}（y₁y）に置き換えよう。`,
         steps: [`接線：${lcH([[p * x1, X], [s * q * y1, Y]])} = ${nstr(r)}`, `<i>y</i> について解く：<i>y</i> = ${lcH([[m, X], [c, '']])}`],
         verify: ([mm, cc]) => { const mv = mm.toNumber(), cv = cc.toNumber(); if (!nr(mv * x1 + cv, y1, 1e-9)) return false;
           const A = p + s * q * mv * mv, B = 2 * s * q * mv * cv, C = s * q * cv * cv - r, D = B * B - 4 * A * C; return Math.abs(D) <= 1e-9 * Math.max(1, B * B, Math.abs(4 * A * C)); } });
@@ -6645,7 +6669,7 @@ gen('T5-2-5',
     return qMulti(`だ円 ${pqrH(p, q, r)} と直線 <i>y</i> = ${lcH([[m, X], [k, '']])} は2点で交わります。この2つの交点を結ぶ線分の中点の座標を求めなさい。`,
       [{ label: '中点の <i>x</i> 座標', answer: mx }, { label: '中点の <i>y</i> 座標', answer: my }],
       { idea: '交点の <i>x</i> 座標は、代入してできる2次方程式の2つの解 α，β。中点の <i>x</i> 座標は (α + β)/2 で、解と係数の関係から求められる。',
-        hint: `代入して ${X} の2次方程式をつくり、2つの解の和を解と係数の関係で求めよう。`,
+        hint: `代入して ${X} の2次方程式を作り、2つの解の和を解と係数の関係で求めよう。`,
         steps: [`代入して整理：${lcH([[A, X2], [B, X], [C, '']])} = 0`, `α + β = ${fh(F_(-B, A))} より 中点の <i>x</i> 座標は ${fh(mx)}`, `<i>y</i> = ${lcH([[m, X], [k, '']])} に代入：${fh(my)}`],
         verify: ([u, w]) => { const xs = rq(p + q * m * m, 2 * q * m * k, q * k * k - r); if (xs.length < 2) return false; const ys = xs.map(x => m * x + k);
           return nr(u.toNumber(), (xs[0] + xs[1]) / 2, 1e-9) && nr(w.toNumber(), (ys[0] + ys[1]) / 2, 1e-9) && xs.every((x, i) => nr(p * x * x + q * ys[i] * ys[i], r, 1e-9)); } });
@@ -6664,7 +6688,7 @@ gen('T5-2-6',
   () => {   // 離心率
     const E = ecPick(), e = F_(E.c, E.a), name = E.ell ? 'だ円' : '双曲線';
     return qNum(`${name} ${conicH(E.a * E.a, E.b2, E.ell ? 1 : -1)} の離心率 <i>e</i> を求めなさい。`, e,
-      { pre: '<i>e</i> =', idea: `離心率 <i>e</i> = ${fracHTML('<i>c</i>', '<i>a</i>')}（<i>c</i> は原点から焦点までのきょり）。だ円は 0 &lt; <i>e</i> &lt; 1、双曲線は <i>e</i> &gt; 1。`,
+      { pre: '<i>e</i> =', idea: `離心率 <i>e</i> = ${fracHTML('<i>c</i>', '<i>a</i>')}（<i>c</i> は原点から焦点までの距離）。だ円は 0 &lt; <i>e</i> &lt; 1、双曲線は <i>e</i> &gt; 1。`,
         hint: `焦点 (±<i>c</i>, 0) を求めよう：<i>c</i> = √(${E.a * E.a} ${E.ell ? MINUS : '+'} ${E.b2})。`,
         steps: [`<i>c</i> = √(${E.a * E.a} ${E.ell ? MINUS : '+'} ${E.b2}) = ${E.c}`, `<i>e</i> = ${fracHTML(E.c, E.a)}${e.d !== E.a ? ' = ' + fh(e) : ''}`],
         verify: v => { const ev = v.toNumber(); if (ev <= 0) return false; const Fp = [E.a * ev, 0], dx = E.a / ev; return ecPts(E).every(P0 => nr(dist(P0, Fp), ev * Math.abs(P0[0] - dx), 1e-9)); } });
@@ -6672,7 +6696,7 @@ gen('T5-2-6',
   () => {   // 準線
     const E = ecPick(), name = E.ell ? 'だ円' : '双曲線', d = F_(E.a * E.a, E.c);
     return qNum(`${name} ${conicH(E.a * E.a, E.b2, E.ell ? 1 : -1)} の焦点 F(${E.c}, 0) に対応する準線の方程式を <i>x</i> = <i>d</i> の形で表すとき、<i>d</i> を求めなさい。`, d,
-      { pre: '<i>x</i> =', idea: `焦点 (<i>c</i>, 0) に対応する準線は <i>x</i> = ${fracHTML('<i>a</i><sup>2</sup>', '<i>c</i>')}（= <i>a</i>/<i>e</i>）。曲線上の点 P は PF = <i>e</i> × (準線までのきょり)。`,
+      { pre: '<i>x</i> =', idea: `焦点 (<i>c</i>, 0) に対応する準線は <i>x</i> = ${fracHTML('<i>a</i><sup>2</sup>', '<i>c</i>')}（= <i>a</i>/<i>e</i>）。曲線上の点 P は PF = <i>e</i> × (準線までの距離)。`,
         hint: `<i>a</i><sup>2</sup> = ${E.a * E.a}，<i>c</i> = ${E.c}。`,
         steps: [`<i>a</i><sup>2</sup> = ${E.a * E.a}，<i>c</i> = ${E.c}`, `準線 <i>x</i> = ${E.c === 1 ? E.a * E.a : fracHTML(E.a * E.a, E.c) + (d.d !== E.c ? ' = ' + fh(d) : '')}`],
         verify: v => { const ev = Math.sqrt(E.a * E.a + (E.ell ? -1 : 1) * E.b2) / E.a, Fp = [E.c, 0], dv = v.toNumber(); return dv > 0 && ecPts(E).every(P0 => nr(dist(P0, Fp), ev * Math.abs(P0[0] - dv), 1e-9)); } });
@@ -6683,8 +6707,8 @@ gen('T5-2-6',
     const opts = ['だ円', '放物線', '双曲線', '円'].map(h => ({ html: h, key: 'C' + h }));
     const truth = () => { const A = 1 - (m / n) ** 2; return Math.abs(A) < 1e-12 ? '放物線' : A > 0 ? (Math.abs(A - 1) < 1e-12 ? '円' : 'だ円') : '双曲線'; };
     const right = opts.find(o => o.html === truth());
-    return qChoice(`点 F(${nstr(c)}, 0) からのきょりと、直線 <i>x</i> = ${nstr(dd)} からのきょりの比が ${m} : ${n} である点 P の軌跡は、どんな曲線ですか。`, right, shuffle(opts.filter(o => o !== right)),
-      { idea: '定点 F と定直線 ℓ からのきょりの比 PF : PH = <i>e</i> : 1 が一定の点の軌跡は、0 &lt; <i>e</i> &lt; 1 ならだ円、<i>e</i> = 1 なら放物線、<i>e</i> &gt; 1 なら双曲線。',
+    return qChoice(`点 F(${nstr(c)}, 0) からの距離と、直線 <i>x</i> = ${nstr(dd)} からの距離の比が ${m} : ${n} である点 P の軌跡は、どんな曲線ですか。`, right, shuffle(opts.filter(o => o !== right)),
+      { idea: '定点 F と定直線 ℓ からの距離の比 PF : PH = <i>e</i> : 1 が一定の点の軌跡は、0 &lt; <i>e</i> &lt; 1 ならだ円、<i>e</i> = 1 なら放物線、<i>e</i> &gt; 1 なら双曲線。',
         hint: `PF : PH = ${m} : ${n} より 離心率 <i>e</i> = ${fh(e)}。1 と比べよう。`,
         steps: [`<i>e</i> = ${n === 1 ? m : fracHTML(m, n) + (e.d !== n ? ' = ' + fh(e) : '')}`, `<i>e</i> ${m < n ? '&lt;' : m === n ? '=' : '&gt;'} 1 より ${right.html}`],
         verifyOpt: o => o.html === truth() });
@@ -6754,7 +6778,7 @@ gen('T5-2-8',
     const d = pick(PD), k = ri(1, 3), P0 = ppick(d, k), x = psV(P0.x), y = psV(P0.y);
     return qMulti(`直交座標が (${psH(P0.x)}, ${psH(P0.y)}) である点 P の極座標 (<i>r</i>, θ) を求めなさい。ただし <i>r</i> &gt; 0，0 ≦ θ &lt; 2π とします。`,
       [{ label: '<i>r</i>', answer: F_(P0.r[0]), post: P0.r[1] === 1 ? '' : '√' + P0.r[1] }, { label: 'θ', answer: piCoef(d), post: 'π' }],
-      { fig: polFig(x, y, d).done(), idea: '<i>r</i> = √(x² + y²)（原点からのきょり）、θ は x 軸の正の向きから測った角。x = r cos θ，y = r sin θ。',
+      { fig: polFig(x, y, d).done(), idea: '<i>r</i> = √(x² + y²)（原点からの距離）、θ は x 軸の正の向きから測った角。x = r cos θ，y = r sin θ。',
         hint: `<i>r</i> = √(${X2} + ${Y2}) を計算し、cos θ = ${fracHTML(X, '<i>r</i>')}，sin θ = ${fracHTML(Y, '<i>r</i>')} から θ を求めよう。`,
         steps: [`<i>r</i> = √(${sup(`(${psH(P0.x)})`, 2)} + ${sup(`(${psH(P0.y)})`, 2)}) = ${psH(P0.r)}`, `θ = ${piH(piCoef(d))}`],
         verify: ([r, t]) => { const tv = t.toNumber(); return tv >= 0 && tv < 2 && cnear(cPolN(r.toNumber() * Math.sqrt(P0.r[1]), tv * 180), [x, y], 1e-9); } });
@@ -6773,7 +6797,7 @@ gen('T5-2-8',
     const R = rootAns(a * a + b * b), eq = `<i>r</i> = ${lcH([[2 * a, 'cos θ'], [2 * b, 'sin θ']])}`;
     return qMulti(`極方程式 ${eq} が表す円の、中心の直交座標 (<i>x</i>, <i>y</i>) と半径を求めなさい。`,
       [{ label: '中心の <i>x</i>', answer: F_(a) }, { label: '中心の <i>y</i>', answer: F_(b) }, { label: '半径', answer: R.coef, post: R.post }],
-      { idea: '両辺に <i>r</i> をかけて、<i>r</i>² = x² + y²，<i>r</i> cos θ = x，<i>r</i> sin θ = y におきかえる。', hint: `両辺に <i>r</i> をかけると <i>r</i><sup>2</sup> = ${lcH([[2 * a, '<i>r</i> cos θ'], [2 * b, '<i>r</i> sin θ']])}。`,
+      { idea: '両辺に <i>r</i> を掛けて、<i>r</i>² = x² + y²，<i>r</i> cos θ = x，<i>r</i> sin θ = y に置き換える。', hint: `両辺に <i>r</i> を掛けると <i>r</i><sup>2</sup> = ${lcH([[2 * a, '<i>r</i> cos θ'], [2 * b, '<i>r</i> sin θ']])}。`,
         steps: [`${X2} + ${Y2} = ${lcH([[2 * a, X], [2 * b, Y]])}`, `${sqT('x', a)} + ${sqT('y', b)} = ${a * a + b * b}`, `中心 (${nstr(a)}, ${nstr(b)})，半径 ${R.html}`],
         verify: ([u, w, rr]) => { const rv = rr.toNumber() * Math.sqrt(R.m); if (rv <= 0) return false; return [0.3, 1.1, 2.0, 2.9].every(t => { const r = 2 * a * Math.cos(t) + 2 * b * Math.sin(t); return nr(Math.hypot(r * Math.cos(t) - u.toNumber(), r * Math.sin(t) - w.toNumber()), rv, 1e-9); }); } });
   },
@@ -6791,7 +6815,7 @@ gen('T5-2-8',
     const pts = [0, 0.4, -0.7].map(dl => { const t = d2r(al) + dl, r = dd / Math.cos(dl); return [r * Math.cos(t), r * Math.sin(t)]; });
     const ok = o => pts.every(([x, y]) => nr(o.co[0] * x + o.co[1] * y, o.co[2], 1e-9));
     return qChoice(`極方程式 <i>r</i> cos(θ − ${piH(piCoef(al))}) = ${dd} が表す直線を、直交座標の方程式で表したものはどれですか。`, right, shuffle(wr.filter(o => !ok(o))),
-      { idea: '加法定理で cos(θ − α) = cos θ cos α + sin θ sin α と展開し、<i>r</i> cos θ = x，<i>r</i> sin θ = y におきかえる。',
+      { idea: '加法定理で cos(θ − α) = cos θ cos α + sin θ sin α と展開し、<i>r</i> cos θ = x，<i>r</i> sin θ = y に置き換える。',
         hint: `cos(θ − ${piH(piCoef(al))}) を加法定理で展開しよう。`,
         steps: [`<i>r</i> cos θ cos ${piH(piCoef(al))} + <i>r</i> sin θ sin ${piH(piCoef(al))} = ${dd}`, `${X} · (${al === 45 || al === 135 ? (al === 45 ? '' : MINUS) + fracHTML('√2', 2) : al === 30 ? fracHTML('√3', 2) : al === 150 ? MINUS + fracHTML('√3', 2) : al === 60 ? fracHTML(1, 2) : MINUS + fracHTML(1, 2)}) + ${Y} · (${al === 45 || al === 135 ? fracHTML('√2', 2) : al === 30 || al === 150 ? fracHTML(1, 2) : fracHTML('√3', 2)}) = ${dd}`, `両辺を ${al === 45 || al === 135 ? '√2 倍' : '2 倍'}：${right.html}`],
         verifyOpt: ok });
@@ -6859,7 +6883,7 @@ gen('T5-2-8',
       const g = x => (a * x + b) / (x + d);
       return qMulti(`関数 <i>y</i> = ${fracHTML(lineH(a, b), P.lin(1, d).html())} のグラフの漸近線は、2直線 ${X} = <i>p</i>，<i>y</i> = <i>q</i> である。<i>p</i>，<i>q</i> を求めなさい。`,
         [{ label: '<i>p</i>', answer: F_(-d) }, { label: '<i>q</i>', answer: F_(a) }],
-        { idea: '分子を分母でわって <i>y</i> = k/(x − p) + q の形（基本形）になおす。漸近線は x = p，y = q。',
+        { idea: '分子を分母で割って <i>y</i> = k/(x − p) + q の形（基本形）に直す。漸近線は x = p，y = q。',
           hint: `${lineH(a, b)} = ${nstr(a)}(${P.lin(1, d).html()}) ${k < 0 ? MINUS : '+'} ${Math.abs(k)} と変形しよう。`,
           steps: [`<i>y</i> = ${fracHTML(`${nstr(a)}(${P.lin(1, d).html()}) ${k < 0 ? MINUS : '+'} ${Math.abs(k)}`, P.lin(1, d).html())} = ${hypH(k, -d, a)}`, `漸近線は ${X} = ${nstr(-d)}，<i>y</i> = ${nstr(a)}`],
           verify: ([A, B]) => { const x = A.toNumber(); return Math.abs(g(x + 1e-7)) > 1e5 && Math.abs(g(x - 1e-7)) > 1e5 && nr(g(1e9), B.toNumber(), 1e-6); } });
@@ -6874,8 +6898,8 @@ gen('T5-2-8',
       const fig = hypFig(k, p, q, { line: [a, b], pts: [['A', r1, L(r1)], ['B', r2, L(r2)]] });
       return qMulti(`分数関数 <i>y</i> = ${hypH(k, p, q)} のグラフと直線 <i>y</i> = ${lineH(a, b)} の共有点の ${X} 座標を求めなさい（${X}<sub>1</sub> &lt; ${X}<sub>2</sub>）。`,
         [{ label: `${X}<sub>1</sub>`, answer: F_(r1) }, { label: `${X}<sub>2</sub>`, answer: F_(r2) }],
-        { fig, idea: '2つの式を = でつなぎ、両辺に分母をかけて2次方程式にする。分母が 0 になる x は解にしない。',
-          hint: `${hypH(k, p, q)} = ${lineH(a, b)} の両辺に (${P.lin(1, -p).html()}) をかけよう。`,
+        { fig, idea: '2つの式を = でつなぎ、両辺に分母を掛けて2次方程式にする。分母が 0 になる x は解にしない。',
+          hint: `${hypH(k, p, q)} = ${lineH(a, b)} の両辺に (${P.lin(1, -p).html()}) を掛けよう。`,
           steps: [`${nstr(k)} ${q ? `${q < 0 ? MINUS : '+'} ${Math.abs(q)}(${P.lin(1, -p).html()})` : ''} = (${lineH(a, b)})(${P.lin(1, -p).html()})`,
             `整理して ${pH([a, b - q - a * p, (q - b) * p - k])} = 0`, `${a === 1 ? '' : a === -1 ? MINUS : nstr(a)}${fct2(r1, r2)} = 0 → ${X} = ${nstr(r1)}，${nstr(r2)}（どちらも ${X} ≠ ${nstr(p)}）`],
           verify: ([u, v]) => { const U = u.toNumber(), V = v.toNumber(); return U < V && U !== p && V !== p && nr(f(U), L(U), 1e-9) && nr(f(V), L(V), 1e-9); } });
@@ -6897,9 +6921,9 @@ gen('T5-2-8',
       const numH = `${-a === 1 ? '' : -a === -1 ? MINUS : nstr(-a)}${fct2(r1, r2)}`;
       return chooseIv('次の不等式を解きなさい。', right, wrongs, t => t !== p && (gt ? f(t) > L(t) : f(t) < L(t)), ptsAround(c),
         { expr: `${hypH(k, p, q)} ${rel} ${lineH(a, b)}`, fig,
-          idea: '分母の符号がわからないので、両辺に分母をかけてはいけない。左辺 − 右辺 を1つの分数にまとめて、分子・分母の符号を表で調べる。グラフで、曲線が直線より上（下）にある x の範囲を見てもよい。',
+          idea: '分母の符号が分からないので、両辺に分母を掛けてはいけない。左辺 − 右辺 を1つの分数にまとめて、分子・分母の符号を表で調べる。グラフで、曲線が直線より上（下）にある x の範囲を見てもよい。',
           hint: `左辺 − 右辺 を通分すると ${fracHTML(numH, P.lin(1, -p).html())} になるよ。`,
-          steps: [`左辺 − 右辺 = ${fracHTML(numH, P.lin(1, -p).html())}`, `符号がかわる所は ${X} = ${c.map(nstr).join('，')}（${X} = ${nstr(p)} は分母が 0）`, `これが${gt ? '正' : '負'}になる範囲は ${right.html}`] });
+          steps: [`左辺 − 右辺 = ${fracHTML(numH, P.lin(1, -p).html())}`, `符号が変わる所は ${X} = ${c.map(nstr).join('，')}（${X} = ${nstr(p)} は分母が 0）`, `これが${gt ? '正' : '負'}になる範囲は ${right.html}`] });
     });
 
   gen('T5-3-2',
@@ -6912,7 +6936,7 @@ gen('T5-2-8',
       const fig = sqFig(1, a, b, c, { lo: a > 0 ? Math.min(xd, x0) - 0.5 : x0 - 1, hi: a > 0 ? x1 + 1 : Math.max(xd, x1) + 0.5, hl: [x0, x1], pts: [['A', x0, f(x0)], ['B', x1, f(x1)]] });
       return qMulti(`関数 <i>y</i> = ${sqH(a, b)}${c ? ` ${c < 0 ? MINUS : '+'} ${Math.abs(c)}` : ''}（${nstr(x0)} ≦ ${X} ≦ ${nstr(x1)}）の値域を <i>p</i> ≦ <i>y</i> ≦ <i>q</i> と表すとき、<i>p</i>，<i>q</i> を求めなさい。`,
         [{ label: '<i>p</i>', answer: lo }, { label: '<i>q</i>', answer: hi }],
-        { fig, idea: `√ の中の ${X} の係数が${a > 0 ? '正なので、x が大きいほど y は大きい（増加）' : '負なので、x が大きいほど y は小さい（減少）'}。両はしの値を調べればよい。`,
+        { fig, idea: `√ の中の ${X} の係数が${a > 0 ? '正なので、x が大きいほど y は大きい（増加）' : '負なので、x が大きいほど y は小さい（減少）'}。両端の値を調べればよい。`,
           hint: `${X} = ${nstr(x0)} と ${X} = ${nstr(x1)} のときの <i>y</i> の値を計算しよう。`,
           steps: [`${X} = ${nstr(x0)} のとき <i>y</i> = √${a * x0 + b}${c ? ` ${c < 0 ? MINUS : '+'} ${Math.abs(c)}` : ''} = ${nstr(Math.round(f(x0)))}`, `${X} = ${nstr(x1)} のとき <i>y</i> = √${a * x1 + b}${c ? ` ${c < 0 ? MINUS : '+'} ${Math.abs(c)}` : ''} = ${nstr(Math.round(f(x1)))}`, `${a > 0 ? '増加' : '減少'}するので ${fh(lo)} ≦ <i>y</i> ≦ ${fh(hi)}`],
           verify: ([P1, Q1]) => { let mn = Infinity, mx = -Infinity; for (let i = 0; i <= 400; i++) { const v = f(x0 + (x1 - x0) * i / 400); mn = Math.min(mn, v); mx = Math.max(mx, v); } return nr(P1.toNumber(), mn, 1e-9) && nr(Q1.toNumber(), mx, 1e-9); } });
@@ -6981,8 +7005,8 @@ gen('T5-2-8',
         const o = (p, q) => fnOpt(`<i>y</i> = ${lcH([[p, X], [q, '']])}`, x => p.toNumber() * x + q.toNumber());
         const right = o(F_(1, a), F_(-b, a));
         return chooseInv(`関数 <i>y</i> = ${lineH(a, b)} の逆関数を選びなさい。`, f, right, [o(F_(a), F_(-b)), o(F_(1, a), F_(b, a)), o(F_(1, a), F_(-b)), o(F_(-1, a), F_(b, a)), o(F_(a), F_(b))], SAMP_T,
-          { idea: '<i>y</i> = <i>f</i>(<i>x</i>) を <i>x</i> について解き、<i>x</i> と <i>y</i> を入れかえる。', hint: `<i>y</i> = ${lineH(a, b)} を ${X} について解くと ${X} = ${fracHTML(`<i>y</i> ${b < 0 ? '+' : MINUS} ${Math.abs(b)}`, nstr(a))}。`,
-            steps: [`${X} = ${fracHTML(`<i>y</i> ${b < 0 ? '+' : MINUS} ${Math.abs(b)}`, nstr(a))}`, `${X} と <i>y</i> を入れかえて ${right.html}`] });
+          { idea: '<i>y</i> = <i>f</i>(<i>x</i>) を <i>x</i> について解き、<i>x</i> と <i>y</i> を入れ替える。', hint: `<i>y</i> = ${lineH(a, b)} を ${X} について解くと ${X} = ${fracHTML(`<i>y</i> ${b < 0 ? '+' : MINUS} ${Math.abs(b)}`, nstr(a))}。`,
+            steps: [`${X} = ${fracHTML(`<i>y</i> ${b < 0 ? '+' : MINUS} ${Math.abs(b)}`, nstr(a))}`, `${X} と <i>y</i> を入れ替えて ${right.html}`] });
       }
       if (ty === 'frac') {
         const c = pick([1, 1, 2]), a = nz(-4, 4), d = nz(-5, 5), b = ri(-6, 6);
@@ -6991,9 +7015,9 @@ gen('T5-2-8',
         const right = fr(-d, b, c, -a);
         return chooseInv(`関数 <i>y</i> = ${fracHTML(lineH(a, b), lineH(c, d))} の逆関数を選びなさい。`, f, right,
           [fr(d, b, c, -a), fr(-d, b, c, a), fr(c, d, a, b), fr(-d, -b, c, -a), fr(a, -b, c, d), fr(d, -b, c, a)], SAMP_T,
-          { idea: '<i>y</i> = (ax + b)/(cx + d) の両辺に分母をかけて x について解き、x と y を入れかえる。',
-            hint: `<i>y</i>(${lineH(c, d)}) = ${lineH(a, b)} から、${X} をふくむ項を左辺に集めよう。`,
-            steps: [`<i>y</i>(${lineH(c, d)}) = ${lineH(a, b)}`, `(${lcH([[c, '<i>y</i>'], [-a, '']])})${X} = ${lcH([[-d, '<i>y</i>'], [b, '']])}`, `${X} と <i>y</i> を入れかえて ${right.html}`] });
+          { idea: '<i>y</i> = (ax + b)/(cx + d) の両辺に分母を掛けて x について解き、x と y を入れ替える。',
+            hint: `<i>y</i>(${lineH(c, d)}) = ${lineH(a, b)} から、${X} を含む項を左辺に集めよう。`,
+            steps: [`<i>y</i>(${lineH(c, d)}) = ${lineH(a, b)}`, `(${lcH([[c, '<i>y</i>'], [-a, '']])})${X} = ${lcH([[-d, '<i>y</i>'], [b, '']])}`, `${X} と <i>y</i> を入れ替えて ${right.html}`] });
       }
       const base = pick([2, 3]), p = ri(-3, 3), q = ri(-4, 4), f = x => Math.pow(base, x - p) + q;
       const eH = p === 0 ? X : P.lin(1, -p).html(), inner = q === 0 ? X : `(${P.lin(1, -q).html()})`;
@@ -7001,9 +7025,9 @@ gen('T5-2-8',
       const right = lo(q, p);
       const wr = [lo(-q, p), lo(q, -p), lo(p, q), fnOpt(`<i>y</i> = ${base}<sup>${q === 0 ? X : P.lin(1, -q).html()}</sup>${p ? ` ${p < 0 ? MINUS : '+'} ${Math.abs(p)}` : ''}`, x => Math.pow(base, x - q) + p), lo(-q, -p)];
       return chooseInv(`関数 <i>y</i> = ${base}<sup>${eH}</sup>${q ? ` ${q < 0 ? MINUS : '+'} ${Math.abs(q)}` : ''} の逆関数を選びなさい。`, f, right, wr, SAMP_T.map(t => Math.abs(t) + q + 0.05),
-        { idea: `<i>y</i> = ${base}<sup><i>x</i></sup> と <i>y</i> = ${LG(base, X)} はたがいに逆関数。<i>y</i> = … を ${X} について解いて、${X} と <i>y</i> を入れかえる。`,
+        { idea: `<i>y</i> = ${base}<sup><i>x</i></sup> と <i>y</i> = ${LG(base, X)} は互いに逆関数。<i>y</i> = … を ${X} について解いて、${X} と <i>y</i> を入れ替える。`,
           hint: `${base}<sup>${eH}</sup> = <i>y</i>${q ? ` ${q < 0 ? '+' : MINUS} ${Math.abs(q)}` : ''} として、両辺の ${base} を底とする対数をとろう。`,
-          steps: [`${base}<sup>${eH}</sup> = ${q === 0 ? '<i>y</i>' : lcH([[1, '<i>y</i>'], [-q, '']])}`, `${eH} = ${LG(base, q === 0 ? '<i>y</i>' : `(${lcH([[1, '<i>y</i>'], [-q, '']])})`)}`, `${X} と <i>y</i> を入れかえて ${right.html}（${X} &gt; ${nstr(q)}）`] });
+          steps: [`${base}<sup>${eH}</sup> = ${q === 0 ? '<i>y</i>' : lcH([[1, '<i>y</i>'], [-q, '']])}`, `${eH} = ${LG(base, q === 0 ? '<i>y</i>' : `(${lcH([[1, '<i>y</i>'], [-q, '']])})`)}`, `${X} と <i>y</i> を入れ替えて ${right.html}（${X} &gt; ${nstr(q)}）`] });
     },
     () => {   // 逆関数の値 f⁻¹(k)
       const ty = pick(['lin', 'frac', 'exp', 'sqrt']);
@@ -7014,7 +7038,7 @@ gen('T5-2-8',
       else if (ty === 'exp') { const base = pick([2, 3]), q = ri(-3, 3); m = ri(-2, 3); k = F_(q).add(m >= 0 ? F_(base ** m) : F_(1, base ** -m)); f = x => Math.pow(base, x) + q; fH = `${base}<sup><i>x</i></sup>${q ? ` ${q < 0 ? MINUS : '+'} ${Math.abs(q)}` : ''}`; stepS = `${base}<sup><i>a</i></sup> = ${fh(k.sub(F_(q)))}`; }
       else { const b = ri(-5, 5), s = ri(0, 5); m = s * s - b; k = F_(s); f = x => x + b < 0 ? NaN : Math.sqrt(x + b); fH = sqH(1, b); stepS = `${sqH(1, b).replace(/<i>x<\/i>/g, '<i>a</i>')} = ${s} → ${P.lin(1, b, 'a').html()} = ${s * s}`; }
       return qNum(`関数 <i>f</i>(${X}) = ${fH} の逆関数を ${inv}(${X}) とするとき、${inv}(${fh(k)}) の値を求めなさい。`, F_(m),
-        { idea: `${inv}(<i>b</i>) = <i>a</i> ⇔ <i>f</i>(<i>a</i>) = <i>b</i>。逆関数の式を求めなくても、<i>f</i>(<i>a</i>) = ${fh(k)} となる <i>a</i> をさがせばよい。`,
+        { idea: `${inv}(<i>b</i>) = <i>a</i> ⇔ <i>f</i>(<i>a</i>) = <i>b</i>。逆関数の式を求めなくても、<i>f</i>(<i>a</i>) = ${fh(k)} となる <i>a</i> を探せばよい。`,
           hint: `${inv}(${fh(k)}) = <i>a</i> とおくと <i>f</i>(<i>a</i>) = ${fh(k)}。この方程式を解こう。`,
           steps: [`${inv}(${fh(k)}) = <i>a</i> とおくと <i>f</i>(<i>a</i>) = ${fh(k)}`, stepS, `<i>a</i> = ${nstr(m)}`],
           verify: v => { const y = f(v.toNumber()); return Number.isFinite(y) && nr(y, k.toNumber(), 1e-9); } });
@@ -7125,30 +7149,30 @@ gen('T5-2-8',
         cands = ty === 'eq' ? [cOpt(F_(a, d)), INF, MINF, OSC, cOpt(F_(d, a)), cOpt(F_(0))]
           : ty === 'up' ? [a > 0 ? INF : MINF, a > 0 ? MINF : INF, cOpt(F_(a, d)), OSC, cOpt(F_(0))] : [cOpt(F_(0)), cOpt(F_(a, d)), INF, MINF, OSC];
         const dd = ty === 'up' ? Ni : `${Ni}<sup>2</sup>`;
-        hint = `分子・分母を分母の最高次の項 ${dd} でわってみよう。`;
-        st = `分子・分母を ${dd} でわると、${ty === 'eq' ? `分子 → ${nstr(a)}，分母 → ${d}` : ty === 'up' ? `分子 → ${a > 0 ? '' : MINUS}∞，分母 → ${d}` : `分子 → 0，分母 → ${d}`}`;
+        hint = `分子・分母を分母の最高次の項 ${dd} で割ってみよう。`;
+        st = `分子・分母を ${dd} で割ると、${ty === 'eq' ? `分子 → ${nstr(a)}，分母 → ${d}` : ty === 'up' ? `分子 → ${a > 0 ? '' : MINUS}∞，分母 → ${d}` : `分子 → 0，分母 → ${d}`}`;
       } else if (ty === 'osc') {
         const a = nz(-4, 4), b = ri(-4, 4), d = ri(1, 4), e = ri(1, 5);
         html = `${SG}·${fracHTML(nP([a, b]), nP([d, e]))}`; f = n => sgn(n) * (a * n + b) / (d * n + e);
         cands = [OSC, cOpt(F_(a, d)), cOpt(F_(0)), INF, MINF];
-        hint = `${SG} は 1 と ${MINUS}1 をくり返す。残りの ${fracHTML(nP([a, b]), nP([d, e]))} の極限を調べよう。`;
+        hint = `${SG} は 1 と ${MINUS}1 を繰り返す。残りの ${fracHTML(nP([a, b]), nP([d, e]))} の極限を調べよう。`;
         st = `${fracHTML(nP([a, b]), nP([d, e]))} → ${fh(F_(a, d))} なので、偶数番目は ${fh(F_(a, d))}，奇数番目は ${fh(F_(-a, d))} に近づく`;
       } else if (ty === 'poly') {
         const a = nz(-6, 6), b = nz(-3, 3), c = ri(-5, 5);
         html = lcH([[a, Ni], [-b, `${Ni}<sup>2</sup>`], [c, '']]); f = n => a * n - b * n * n + c;
         cands = [b > 0 ? MINF : INF, b > 0 ? INF : MINF, cOpt(F_(0)), OSC, cOpt(F_(a))];
         hint = `いちばん次数の高い ${Ni}<sup>2</sup> でくくってみよう。`;
-        st = `<i>a</i><sub><i>n</i></sub> = ${Ni}<sup>2</sup>(${nstr(-b)} ${a < 0 ? MINUS : '+'} ${fracHTML(Math.abs(a), Ni)} …) で、かっこの中 → ${nstr(-b)}`;
+        st = `<i>a</i><sub><i>n</i></sub> = ${Ni}<sup>2</sup>(${nstr(-b)} ${a < 0 ? MINUS : '+'} ${fracHTML(Math.abs(a), Ni)} …) で、括弧の中 → ${nstr(-b)}`;
       } else {
         const c = nz(-5, 5), d = ri(1, 3), e = ri(0, 4);
         html = `${c < 0 ? MINUS : ''}${fracHTML(`${Math.abs(c)}·${SG}`, nP([d, e]))}`; f = n => c * sgn(n) / (d * n + e);
         cands = [cOpt(F_(0)), OSC, cOpt(F_(c, d)), INF, MINF];
-        hint = `${SG} は 1 と ${MINUS}1 をくり返すけれど、分母はどんどん大きくなるね。`;
+        hint = `${SG} は 1 と ${MINUS}1 を繰り返すけれど、分母はどんどん大きくなるね。`;
         st = `|<i>a</i><sub><i>n</i></sub>| = ${fracHTML(Math.abs(c), nP([d, e]))} → 0`;
       }
       const tr = seqKind(f), right = cands[0];
       return chooseL(`数列 {<i>a</i><sub><i>n</i></sub>} の一般項が <i>a</i><sub><i>n</i></sub> = ${html} のとき、極限を調べなさい。`, right, shuffle(cands.slice(1)), tr,
-        { idea: '分数の形は、分母の最高次の項で分子・分母をわってから n → ∞。(−1)ⁿ がつくと、偶数番目と奇数番目で近づく先が変わることがある。',
+        { idea: '分数の形は、分母の最高次の項で分子・分母を割ってから n → ∞。(−1)ⁿ がつくと、偶数番目と奇数番目で近づく先が変わることがある。',
           hint, steps: [st, `答え：${right.html}`] });
     },
     () => {   // 分数式の極限
@@ -7160,37 +7184,37 @@ gen('T5-2-8',
         if (den.every((c, i) => i === 0 || c === 0) && Math.random() < 0.5) return null;
         if (polyF(den)(1e5) === 0) return null;
         ans = F_(num[0], den[0]); expr = fracHTML(nP(num), nP(den)); f = n => polyF(num)(n) / polyF(den)(n);
-        hint = `分子・分母を ${deg === 1 ? Ni : `${Ni}<sup>${deg}</sup>`} でわろう。`;
-        steps = [`分子・分母を ${deg === 1 ? Ni : `${Ni}<sup>${deg}</sup>`} でわる`, `${fracHTML(1, Ni)} → 0 などを使うと ${qv(num[0], den[0])}`];
+        hint = `分子・分母を ${deg === 1 ? Ni : `${Ni}<sup>${deg}</sup>`} で割ろう。`;
+        steps = [`分子・分母を ${deg === 1 ? Ni : `${Ni}<sup>${deg}</sup>`} で割る`, `${fracHTML(1, Ni)} → 0 などを使うと ${qv(num[0], den[0])}`];
       } else if (ty === 'prod') {
         const p = nz(-3, 3), q = ri(-4, 4), r = ri(1, 3), s = ri(-4, 4), d = ri(1, 6), e = ri(1, 6);
         ans = F_(p * r, d); expr = fracHTML(`(${nP([p, q])})(${nP([r, s])})`, nP([d, 0, e]));
         f = n => (p * n + q) * (r * n + s) / (d * n * n + e);
-        hint = `分子・分母を ${Ni}<sup>2</sup> でわる。分子は (${nstr(p)} ${pmf(q, Ni)})(${r} ${pmf(s, Ni)}) になるね。`;
+        hint = `分子・分母を ${Ni}<sup>2</sup> で割る。分子は (${nstr(p)} ${pmf(q, Ni)})(${r} ${pmf(s, Ni)}) になるね。`;
         steps = [`= ${LN} ${fracHTML(`(${nstr(p)} ${pmf(q, Ni)})(${r} ${pmf(s, Ni)})`, `${d} + ${fracHTML(e, `${Ni}<sup>2</sup>`)}`)}`, `= ${fracHTML(`${nstr(p)} × ${r}`, d)} = ${fh(ans)}`];
       } else {
         const m = ri(1, 4), b = nz(-5, 5), c = nz(-4, 4), d = ri(1, 5), e = ri(0, 5);
         if (m + c === 0) return null;
         ans = F_(m + c, d); expr = fracHTML(`√(${nP([m * m, 0, b])}) ${c < 0 ? MINUS : '+'} ${Math.abs(c) === 1 ? '' : Math.abs(c)}${Ni}`, nP([d, e]));
         f = n => (Math.sqrt(m * m * n * n + b) + c * n) / (d * n + e);
-        hint = `分子・分母を ${Ni} でわる。√ の中は ${Ni}<sup>2</sup> でわることになるよ。`;
-        steps = [`分子・分母を ${Ni} でわると ${fracHTML(`√(${m * m} ${pmf(b, `${Ni}<sup>2</sup>`)}) ${c < 0 ? MINUS : '+'} ${Math.abs(c)}`, `${d} + ${fracHTML(e, Ni)}`)}`, `→ ${fracHTML(`${m} ${c < 0 ? MINUS : '+'} ${Math.abs(c)}`, d)} = ${fh(ans)}`];
+        hint = `分子・分母を ${Ni} で割る。√ の中は ${Ni}<sup>2</sup> で割ることになるよ。`;
+        steps = [`分子・分母を ${Ni} で割ると ${fracHTML(`√(${m * m} ${pmf(b, `${Ni}<sup>2</sup>`)}) ${c < 0 ? MINUS : '+'} ${Math.abs(c)}`, `${d} + ${fracHTML(e, Ni)}`)}`, `→ ${fracHTML(`${m} ${c < 0 ? MINUS : '+'} ${Math.abs(c)}`, d)} = ${fh(ans)}`];
       }
-      return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`, idea: '∞/∞ の形は、分母の最高次の項で分子・分母をわってから n → ∞ にする（1/n → 0）。', hint, steps,
+      return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`, idea: '∞/∞ の形は、分母の最高次の項で分子・分母を割ってから n → ∞ にする（1/n → 0）。', hint, steps,
         verify: v => nr(v.toNumber(), rich(f, 1e5), 1e-6) });
     },
     () => {   // 和の公式を使う数列の極限
       const ty = pick(['k', 'k2', 'k3', 'lin']), c = ri(1, 4), d = ri(-3, 3);
       let expr, ans, sumF, steps, hint;
       if (ty === 'k') { ans = F_(1, 2 * c); expr = fracHTML(`1 + 2 + 3 + … + ${Ni}`, nP([c, 0, d])); sumF = N => { let s = 0; for (let k = 1; k <= N; k++) s += k; return s / (c * N * N + d); };
-        hint = `1 + 2 + … + ${Ni} = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)。`; steps = [`分子 = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)`, `分子・分母を ${Ni}<sup>2</sup> でわると → ${fracHTML(fracHTML(1, 2), c)} = ${fh(ans)}`]; }
+        hint = `1 + 2 + … + ${Ni} = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)。`; steps = [`分子 = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)`, `分子・分母を ${Ni}<sup>2</sup> で割ると → ${fracHTML(fracHTML(1, 2), c)} = ${fh(ans)}`]; }
       else if (ty === 'k2') { ans = F_(1, 3 * c); expr = fracHTML(`1<sup>2</sup> + 2<sup>2</sup> + … + ${Ni}<sup>2</sup>`, nP([c, 0, d, 0])); sumF = N => { let s = 0; for (let k = 1; k <= N; k++) s += k * k; return s / (c * N ** 3 + d * N); };
-        hint = `1<sup>2</sup> + 2<sup>2</sup> + … + ${Ni}<sup>2</sup> = ${fracHTML('1', '6')}${Ni}(${Ni} + 1)(2${Ni} + 1)。`; steps = [`分子 = ${fracHTML('1', '6')}${Ni}(${Ni} + 1)(2${Ni} + 1)`, `分子・分母を ${Ni}<sup>3</sup> でわると → ${fracHTML(fracHTML(2, 6), c)} = ${fh(ans)}`]; }
+        hint = `1<sup>2</sup> + 2<sup>2</sup> + … + ${Ni}<sup>2</sup> = ${fracHTML('1', '6')}${Ni}(${Ni} + 1)(2${Ni} + 1)。`; steps = [`分子 = ${fracHTML('1', '6')}${Ni}(${Ni} + 1)(2${Ni} + 1)`, `分子・分母を ${Ni}<sup>3</sup> で割ると → ${fracHTML(fracHTML(2, 6), c)} = ${fh(ans)}`]; }
       else if (ty === 'k3') { ans = F_(1, 4 * c); expr = fracHTML(`1<sup>3</sup> + 2<sup>3</sup> + … + ${Ni}<sup>3</sup>`, nP([c, 0, 0, 0, d])); sumF = N => { let s = 0; for (let k = 1; k <= N; k++) s += k ** 3; return s / (c * N ** 4 + d); };
-        hint = `1<sup>3</sup> + 2<sup>3</sup> + … + ${Ni}<sup>3</sup> = {${fracHTML('1', '2')}${Ni}(${Ni} + 1)}<sup>2</sup>。`; steps = [`分子 = ${fracHTML('1', '4')}${Ni}<sup>2</sup>(${Ni} + 1)<sup>2</sup>`, `分子・分母を ${Ni}<sup>4</sup> でわると → ${fracHTML(fracHTML(1, 4), c)} = ${fh(ans)}`]; }
+        hint = `1<sup>3</sup> + 2<sup>3</sup> + … + ${Ni}<sup>3</sup> = {${fracHTML('1', '2')}${Ni}(${Ni} + 1)}<sup>2</sup>。`; steps = [`分子 = ${fracHTML('1', '4')}${Ni}<sup>2</sup>(${Ni} + 1)<sup>2</sup>`, `分子・分母を ${Ni}<sup>4</sup> で割ると → ${fracHTML(fracHTML(1, 4), c)} = ${fh(ans)}`]; }
       else { const a = nz(-5, 5), b = ri(-5, 5); ans = F_(a, 2 * c); expr = `${fracHTML(1, nP([c, 0, 0]))} ${SIG('<i>k</i>=1', Ni)} (${kP([a, b])})`; sumF = N => { let s = 0; for (let k = 1; k <= N; k++) s += a * k + b; return s / (c * N * N); };
-        hint = `${SIG('<i>k</i>=1', Ni)} <i>k</i> = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)，${SIG('<i>k</i>=1', Ni)} 1 = ${Ni}。`; steps = [`${SIG('<i>k</i>=1', Ni)} (${kP([a, b])}) = ${fracHTML(nstr(a), 2)}${Ni}(${Ni} + 1) ${b < 0 ? MINUS : '+'} ${Math.abs(b)}${Ni}`, `${Ni}<sup>2</sup> の係数をくらべて → ${fracHTML(fracHTML(nstr(a), 2), c)} = ${fh(ans)}`]; }
-      return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`, idea: '和の公式（4巻：数列）で分子を n の式にしてから、分母の最高次の項でわる。', hint, steps,
+        hint = `${SIG('<i>k</i>=1', Ni)} <i>k</i> = ${fracHTML('1', '2')}${Ni}(${Ni} + 1)，${SIG('<i>k</i>=1', Ni)} 1 = ${Ni}。`; steps = [`${SIG('<i>k</i>=1', Ni)} (${kP([a, b])}) = ${fracHTML(nstr(a), 2)}${Ni}(${Ni} + 1) ${b < 0 ? MINUS : '+'} ${Math.abs(b)}${Ni}`, `${Ni}<sup>2</sup> の係数を比べて → ${fracHTML(fracHTML(nstr(a), 2), c)} = ${fh(ans)}`]; }
+      return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`, idea: '和の公式（4巻：数列）で分子を n の式にしてから、分母の最高次の項で割る。', hint, steps,
         verify: v => nr(v.toNumber(), rich(sumF, 2000), 1e-5) });
     });
 
@@ -7201,39 +7225,39 @@ gen('T5-2-8',
       if (ty === 'a') {
         const p = pick([1, 1, 2, 3]), a = nz(-8, 8), b = ri(-5, 5);
         ans = F_(a, 2 * p); expr = `(√(${nP([p * p, a, b])}) ${MINUS} ${p === 1 ? '' : p}${Ni})`; f = n => Math.sqrt(p * p * n * n + a * n + b) - p * n;
-        hint = `分子・分母に √(${nP([p * p, a, b])}) + ${p === 1 ? '' : p}${Ni} をかけて有理化しよう。`;
-        steps = [`= ${LN} ${fracHTML(nP([a, b]), `√(${nP([p * p, a, b])}) + ${p === 1 ? '' : p}${Ni}`)}`, `分子・分母を ${Ni} でわる → ${fracHTML(nstr(a), `${p} + ${p}`)} = ${fh(ans)}`];
+        hint = `分子・分母に √(${nP([p * p, a, b])}) + ${p === 1 ? '' : p}${Ni} を掛けて有理化しよう。`;
+        steps = [`= ${LN} ${fracHTML(nP([a, b]), `√(${nP([p * p, a, b])}) + ${p === 1 ? '' : p}${Ni}`)}`, `分子・分母を ${Ni} で割る → ${fracHTML(nstr(a), `${p} + ${p}`)} = ${fh(ans)}`];
       } else if (ty === 'ab') {
         const a = nz(-6, 6); let b; do { b = nz(-6, 6); } while (b === a);
         ans = F_(a - b, 2); expr = `{√(${nP([1, a, 0])}) ${MINUS} √(${nP([1, b, 0])})}`; f = n => Math.sqrt(n * n + a * n) - Math.sqrt(n * n + b * n);
-        hint = `分子・分母に √(${nP([1, a, 0])}) + √(${nP([1, b, 0])}) をかけよう。`;
-        steps = [`= ${LN} ${fracHTML(nP([a - b, 0]), `√(${nP([1, a, 0])}) + √(${nP([1, b, 0])})`)}`, `分子・分母を ${Ni} でわる → ${fracHTML(nstr(a - b), '1 + 1')} = ${fh(ans)}`];
+        hint = `分子・分母に √(${nP([1, a, 0])}) + √(${nP([1, b, 0])}) を掛けよう。`;
+        steps = [`= ${LN} ${fracHTML(nP([a - b, 0]), `√(${nP([1, a, 0])}) + √(${nP([1, b, 0])})`)}`, `分子・分母を ${Ni} で割る → ${fracHTML(nstr(a - b), '1 + 1')} = ${fh(ans)}`];
       } else if (ty === 'n') {
         const a = nz(-8, 8);
         ans = F_(a, 2); expr = `${Ni}(√(${nP([1, 0, a])}) ${MINUS} ${Ni})`; f = n => n * (Math.sqrt(n * n + a) - n);
-        hint = `かっこの中を有理化すると ${fracHTML(nstr(a), `√(${nP([1, 0, a])}) + ${Ni}`)} になるよ。`;
-        steps = [`= ${LN} ${fracHTML(nP([a, 0]), `√(${nP([1, 0, a])}) + ${Ni}`)}`, `分子・分母を ${Ni} でわる → ${fracHTML(nstr(a), '1 + 1')} = ${fh(ans)}`];
+        hint = `括弧の中を有理化すると ${fracHTML(nstr(a), `√(${nP([1, 0, a])}) + ${Ni}`)} になるよ。`;
+        steps = [`= ${LN} ${fracHTML(nP([a, 0]), `√(${nP([1, 0, a])}) + ${Ni}`)}`, `分子・分母を ${Ni} で割る → ${fracHTML(nstr(a), '1 + 1')} = ${fh(ans)}`];
       } else {
         const a = nz(-8, 8);
         ans = F_(2, a); expr = fracHTML(1, `√(${nP([1, a, 0])}) ${MINUS} ${Ni}`); f = n => 1 / (Math.sqrt(n * n + a * n) - n);
-        hint = `分子・分母に √(${nP([1, a, 0])}) + ${Ni} をかけよう。`;
-        steps = [`= ${LN} ${fracHTML(`√(${nP([1, a, 0])}) + ${Ni}`, nP([a, 0]))}`, `分子・分母を ${Ni} でわる → ${fracHTML('1 + 1', nstr(a))} = ${fh(ans)}`];
+        hint = `分子・分母に √(${nP([1, a, 0])}) + ${Ni} を掛けよう。`;
+        steps = [`= ${LN} ${fracHTML(`√(${nP([1, a, 0])}) + ${Ni}`, nP([a, 0]))}`, `分子・分母を ${Ni} で割る → ${fracHTML('1 + 1', nstr(a))} = ${fh(ans)}`];
       }
       return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`, idea: '∞ − ∞ の形は、そのままでは決まらない。√ の差は「分子の有理化」をして分数の形にしてから考える。', hint, steps,
         verify: v => nr(v.toNumber(), rich(f, 1e4), 1e-6) });
     },
-    () => {   // はさみうちの原理
+    () => {   // 挟みうちの原理
       const ty = pick(['sin', 'cos', 'alt', 'zero']), a = nz(-6, 6), b = ri(1, 5), c = ri(1, 4);
       let expr, f, ans, steps;
       const trig = ty === 'cos' ? `cos ${Ni}` : `sin ${Ni}`, tf = ty === 'cos' ? Math.cos : Math.sin;
       if (ty === 'zero') { ans = F_(0); expr = fracHTML(`${c === 1 ? '' : c}sin ${Ni}`, nP([b, 0])); f = n => c * Math.sin(n) / (b * n);
-        steps = [`${MINUS}1 ≦ sin ${Ni} ≦ 1 より ${MINUS}${fracHTML(c, nP([b, 0]))} ≦ ${expr} ≦ ${fracHTML(c, nP([b, 0]))}`, `両はしは 0 に収束するので、はさみうちの原理より 0`]; }
+        steps = [`${MINUS}1 ≦ sin ${Ni} ≦ 1 より ${MINUS}${fracHTML(c, nP([b, 0]))} ≦ ${expr} ≦ ${fracHTML(c, nP([b, 0]))}`, `両端は 0 に収束するので、挟みうちの原理より 0`]; }
       else if (ty === 'alt') { const d = ri(1, 5); ans = F_(a, b); expr = fracHTML(`${nP([a, 0])} + ${c === 1 ? '' : c}${SG}`, nP([b, d])); f = n => (a * n + c * sgn(n)) / (b * n + d);
-        steps = [`分子・分母を ${Ni} でわると ${fracHTML(`${nstr(a)} + ${fracHTML(`${c === 1 ? '' : c}${SG}`, Ni)}`, `${b} + ${fracHTML(d, Ni)}`)}`, `|${fracHTML(`${c === 1 ? '' : c}${SG}`, Ni)}| ≦ ${fracHTML(c, Ni)} → 0（はさみうち）`, `極限は ${fracHTML(nstr(a), b)} = ${fh(ans)}`]; }
+        steps = [`分子・分母を ${Ni} で割ると ${fracHTML(`${nstr(a)} + ${fracHTML(`${c === 1 ? '' : c}${SG}`, Ni)}`, `${b} + ${fracHTML(d, Ni)}`)}`, `|${fracHTML(`${c === 1 ? '' : c}${SG}`, Ni)}| ≦ ${fracHTML(c, Ni)} → 0（挟みうち）`, `極限は ${fracHTML(nstr(a), b)} = ${fh(ans)}`]; }
       else { const d = ri(1, 5); ans = F_(a, b); expr = fracHTML(`${nP([a, 0, 0])} + ${c === 1 ? '' : c}${Ni} ${trig}`, nP([b, 0, d])); f = n => (a * n * n + c * n * tf(n)) / (b * n * n + d);
-        steps = [`分子・分母を ${Ni}<sup>2</sup> でわると ${fracHTML(`${nstr(a)} + ${fracHTML(`${c === 1 ? '' : c}${trig}`, Ni)}`, `${b} + ${fracHTML(d, `${Ni}<sup>2</sup>`)}`)}`, `${MINUS}1 ≦ ${trig} ≦ 1 より |${fracHTML(`${c === 1 ? '' : c}${trig}`, Ni)}| ≦ ${fracHTML(c, Ni)} → 0（はさみうち）`, `極限は ${fracHTML(nstr(a), b)} = ${fh(ans)}`]; }
+        steps = [`分子・分母を ${Ni}<sup>2</sup> で割ると ${fracHTML(`${nstr(a)} + ${fracHTML(`${c === 1 ? '' : c}${trig}`, Ni)}`, `${b} + ${fracHTML(d, `${Ni}<sup>2</sup>`)}`)}`, `${MINUS}1 ≦ ${trig} ≦ 1 より |${fracHTML(`${c === 1 ? '' : c}${trig}`, Ni)}| ≦ ${fracHTML(c, Ni)} → 0（挟みうち）`, `極限は ${fracHTML(nstr(a), b)} = ${fh(ans)}`]; }
       return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${expr}`,
-        idea: 'sin n・cos n・(−1)ⁿ は収束しないが、−1 以上 1 以下におさまる。両側を収束する式ではさむ（はさみうちの原理）。', hint: `${ty === 'alt' ? SG : ty === 'cos' ? 'cos ' + Ni : 'sin ' + Ni} は ${MINUS}1 以上 1 以下。${ty === 'zero' ? '' : '分子・分母を分母の最高次の項でわってから、'}はさみうちの原理を使おう。`, steps,
+        idea: 'sin n・cos n・(−1)ⁿ は収束しないが、−1 以上 1 以下におさまる。両側を収束する式で挟む（挟みうちの原理）。', hint: `${ty === 'alt' ? SG : ty === 'cos' ? 'cos ' + Ni : 'sin ' + Ni} は ${MINUS}1 以上 1 以下。${ty === 'zero' ? '' : '分子・分母を分母の最高次の項で割ってから、'}挟みうちの原理を使おう。`, steps,
         verify: v => { const N = 1e7; return nr(v.toNumber(), (f(N) + f(N + 1)) / 2, 1e-5); } });
     },
     () => {   // 極限の性質（和・差・積・商）
@@ -7247,7 +7271,7 @@ gen('T5-2-8',
       else { if (be + r === 0) return null; expr = fracHTML(`${A}<sup>2</sup>`, `${B}${cst(r)}`); g = (u, w) => u * u / (w + r); ans = F_(al * al, be + r); }
       return qNum(`数列 {${A}}，{${B}} が ${LN} ${A} = ${nstr(al)}，${LN} ${B} = ${nstr(be)} を満たすとき、次の極限を求めなさい。`, ans, { expr: `${LN} ${expr}`,
         idea: '収束する数列どうしなら、和・差・定数倍・積・商（分母の極限が 0 でない）の極限は、極限値どうしの計算でよい。',
-        hint: `${A} を ${nstr(al)}，${B} を ${nstr(be)} におきかえて計算しよう。`,
+        hint: `${A} を ${nstr(al)}，${B} を ${nstr(be)} に置き換えて計算しよう。`,
         steps: [`${A} → ${nstr(al)}，${B} → ${nstr(be)}`, `${expr.replace(/<i>a<\/i><sub><i>n<\/i><\/sub>/g, `(${nstr(al)})`).replace(/<i>b<\/i><sub><i>n<\/i><\/sub>/g, `(${nstr(be)})`)} = ${fh(ans)}`],
         verify: v => { const n = 1e8; return nr(v.toNumber(), g(al + 1 / n, be - 2 / (n + 1)), 1e-6); } });
     });
@@ -7275,9 +7299,9 @@ gen('T5-2-8',
       const num = sw ? two(be, B, al, A) : two(al, A, be, B), den = two(ga, A, de, B);
       const f = n => (al * A ** n + be * B ** n) / (ga * A ** n + de * B ** n);
       return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${fracHTML(num, den)}`,
-        idea: `いちばん大きい底 ${A} の ${A}<sup>${Ni}</sup> で分子・分母をわる。(${fracHTML(B, A)})<sup>${Ni}</sup> → 0 を使う。`,
-        hint: `分子・分母を ${A}<sup>${Ni}</sup> でわろう。${A}<sup>${Ni}+1</sup> = ${A}·${A}<sup>${Ni}</sup> だよ。`,
-        steps: [`分子・分母を ${A}<sup>${Ni}</sup> でわる`, `(${fracHTML(B, A)})<sup>${Ni}</sup> → 0 より ${fracHTML(nstr(al), nstr(ga))} = ${fh(ans)}`],
+        idea: `いちばん大きい底 ${A} の ${A}<sup>${Ni}</sup> で分子・分母を割る。(${fracHTML(B, A)})<sup>${Ni}</sup> → 0 を使う。`,
+        hint: `分子・分母を ${A}<sup>${Ni}</sup> で割ろう。${A}<sup>${Ni}+1</sup> = ${A}·${A}<sup>${Ni}</sup> だよ。`,
+        steps: [`分子・分母を ${A}<sup>${Ni}</sup> で割る`, `(${fracHTML(B, A)})<sup>${Ni}</sup> → 0 より ${fracHTML(nstr(al), nstr(ga))} = ${fh(ans)}`],
         verify: v => nr(v.toNumber(), f(150), 1e-9) });
     },
     () => {   // 無限等比数列が収束する x の範囲（4択）
@@ -7305,7 +7329,7 @@ gen('T5-2-8',
       const term = k => c / ((a * k + b) * (a * k + d2));
       const cf = F_(c, a * m), pf = `${cf.eq(F_(1)) ? '' : fh(cf)}(${fracHTML(1, f1)} ${MINUS} ${fracHTML(1, f2)})`;
       return qNum('次の無限級数の和を求めなさい。', ans, { expr: `${SIG('<i>k</i>=1', '∞')} ${fracHTML(c, den)}`,
-        idea: '部分分数に分けて部分和 Sₙ を求めると、となり合う項が消し合う。そのあと n → ∞ の極限をとる。',
+        idea: '部分分数に分けて部分和 Sₙ を求めると、隣り合う項が消し合う。そのあと n → ∞ の極限をとる。',
         hint: `${fracHTML(c, `${par(f1)}${par(f2)}`)} = ${pf} と分けよう。`,
         steps: [`${fracHTML(c, `${par(f1)}${par(f2)}`)} = ${pf}`, `部分和 <i>S</i><sub><i>n</i></sub> では、はじめの ${m === 1 ? '1つ' : m + 'つ'}（${Array.from({ length: m }, (_, j) => fracHTML(1, a * (j + 1) + b)).join('，')}）と、おわりの${m === 1 ? '1' : m}つの項だけが残る`,
           `${Ni} → ∞ でおわりの項は 0 に近づくので、和 = ${fh(ans)}`],
@@ -7322,7 +7346,7 @@ gen('T5-2-8',
       const f1 = kP([1, p]), f2 = kP([1, p + 1]);
       return chooseFn(`無限級数 ${SIG('<i>k</i>=1', '∞')} ${fracHTML(c, `${par(f1)}${par(f2)}`)} の第 ${Ni} 項までの部分和 <i>S</i><sub><i>n</i></sub> を選びなさい。`, right, wr,
         n => { let s = 0; for (let k = 1; k <= n; k++) s += c / ((k + p) * (k + p + 1)); return s; }, SAMP_N,
-        { idea: '部分分数に分けて書き並べると、まん中の項が消し合い、最初と最後だけが残る。',
+        { idea: '部分分数に分けて書き並べると、真ん中の項が消し合い、最初と最後だけが残る。',
           hint: `${fracHTML(c, `${par(f1)}${par(f2)}`)} = ${c === 1 ? '' : c}(${fracHTML(1, f1)} ${MINUS} ${fracHTML(1, f2)})。`,
           steps: [`<i>S</i><sub><i>n</i></sub> = ${c === 1 ? '' : c}{(${fracHTML(1, m1)} ${MINUS} ${fracHTML(1, m1 + 1)}) + (${fracHTML(1, m1 + 1)} ${MINUS} ${fracHTML(1, m1 + 2)}) + … + (${fracHTML(1, `${Ni} + ${p}`.replace(' + 0', ''))} ${MINUS} ${fracHTML(1, `${Ni} + ${m1}`)})}`,
             `= ${c === 1 ? '' : c}(${fracHTML(1, m1)} ${MINUS} ${fracHTML(1, `${Ni} + ${m1}`)}) = ${fracHTML(cn, dH(m1, m1))}`] });
@@ -7338,11 +7362,11 @@ gen('T5-2-8',
       else if (ty === 'log') { body = `log ${fracHTML(`${Ki} + 1`, Ki)}`; term = k => Math.log((k + 1) / k); cands = [INF, cOpt(F_(0)), OSC, MINF, cOpt(F_(1))];
         st = `<i>S</i><sub><i>n</i></sub> = log 2 − log 1 + log 3 − log 2 + … = log(${Ni} + 1) → ∞`; }
       else { const c = pick([1, 2, 3]); body = `${c === 1 ? '' : c}(${MINUS}1)<sup>${Ki}+1</sup>`; term = k => c * (k % 2 ? 1 : -1); cands = [OSC, cOpt(F_(c, 2)), cOpt(F_(0)), INF, cOpt(F_(c))];
-        st = `<i>S</i><sub><i>n</i></sub> は ${c}，0，${c}，0，… をくり返す`; }
+        st = `<i>S</i><sub><i>n</i></sub> は ${c}，0，${c}，0，… を繰り返す`; }
       const tr = serKind(term), right = cands[0];
       return chooseL('次の無限級数の収束・発散を調べなさい。収束するときはその和を選びなさい。', right, shuffle(cands.slice(1)), tr, { expr: `${SIG('<i>k</i>=1', '∞')} ${body}`,
         idea: '無限級数は、部分和 Sₙ の極限で調べる。項が 0 に近づいても、和が収束するとはかぎらない。',
-        hint: '第 n 項までの部分和 Sₙ を書き並べて、消し合う項をさがそう。', steps: [st, `答え：${right.html}`] });
+        hint: '第 n 項までの部分和 Sₙ を書き並べて、消し合う項を探そう。', steps: [st, `答え：${right.html}`] });
     });
 
   gen('T5-4-5',
@@ -7358,7 +7382,7 @@ gen('T5-2-8',
         steps: [`初項 ${nstr(a)}，公比 ${fh(r)}（|${fh(r)}| &lt; 1 なので収束）`, `和 = ${fracHTML(nstr(a), `1 ${r.isNeg() ? '+' : MINUS} ${fh(r.abs())}`)} = ${fh(ans)}`],
         verify: v => { let s = 0, t = a; const rr = r.toNumber(); for (let i = 0; i < 4000; i++) { s += t; t *= rr; } return nr(v.toNumber(), s, 1e-9); } });
     },
-    () => {   // 無限等比級数が収束する x の範囲（初項が 0 のときもふくむ）
+    () => {   // 無限等比級数が収束する x の範囲（初項が 0 のときも含む）
       const b = ri(2, 4), c = ri(-3, 3);
       let a; do { a = ri(-8, 8); } while (a >= c - b && a <= c + b);
       const fst = P.lin(1, -a).html(), rH = `(${fracHTML(P.lin(1, -c).html(), b)})`;
@@ -7371,7 +7395,7 @@ gen('T5-2-8',
         { expr: `(${fst}) + (${fst})${rH} + (${fst})${rH}<sup>2</sup> + …`,
           idea: '無限等比級数は「初項 = 0」または「−1 < 公比 < 1」のとき収束する。初項が 0 になる場合を忘れないように。',
           hint: `初項は ${fst}、公比は ${rH}。初項 = 0 のときと、${MINUS}1 &lt; 公比 &lt; 1 のときに分けよう。`,
-          steps: [`初項 = 0：${X} = ${nstr(a)}（和は 0）`, `${MINUS}1 &lt; ${rH} &lt; 1 → ${nstr(lo)} &lt; ${X} &lt; ${nstr(hi)}`, `あわせて ${right.html}`] });
+          steps: [`初項 = 0：${X} = ${nstr(a)}（和は 0）`, `${MINUS}1 &lt; ${rH} &lt; 1 → ${nstr(lo)} &lt; ${X} &lt; ${nstr(hi)}`, `合わせて ${right.html}`] });
     },
     () => {   // 循環小数を分数に
       const I = pick([0, 0, 0, 1, 2]), L = pick([0, 0, 1]), R = pick([1, 2, 2, 3]);
@@ -7385,12 +7409,12 @@ gen('T5-2-8',
       const shown = `${I}.${pre}${rep.repeat(R === 1 ? 5 : R === 2 ? 3 : 2)}…`;
       const want = (I + pre + rep.repeat(30)).slice(0, 24);
       const head = F_(Number(String(I) + pre), 10 ** L), first = F_(Number(rep), 10 ** (L + R));
-      return qNum(`循環小数 ${shown}（${rep} がくり返す）を分数で表しなさい。`, v, {
-        idea: 'くり返す部分を、無限等比級数の和とみる。初項 = くり返す部分を小数にしたもの、公比 = 1/10<sup>(くり返す桁数)</sup>。',
+      return qNum(`循環小数 ${shown}（${rep} が繰り返す）を分数で表しなさい。`, v, {
+        idea: '繰り返す部分を、無限等比級数の和とみる。初項 = 繰り返す部分を小数にしたもの、公比 = 1/10<sup>(繰り返す桁数)</sup>。',
         hint: `${'0.' + '0'.repeat(L) + rep} + ${'0.' + '0'.repeat(L + R) + rep} + … の形に分けて、無限等比級数の和の公式を使おう。`,
         steps: [`${shown} = ${L || I ? fh(head) + ' + ' : ''}${fh(first)} + ${fh(first.div(F_(10 ** R)))} + …`,
           `初項 ${fh(first)}，公比 ${fh(F_(1, 10 ** R))} の無限等比級数の和は ${fracHTML(fh(first), `1 ${MINUS} ${fh(F_(1, 10 ** R))}`)} = ${fh(first.div(F_(1).sub(F_(1, 10 ** R))))}`,
-          `あわせて ${fh(v)}`],
+          `合わせて ${fh(v)}`],
         verify: w => { if (w.isNeg()) return false; let n = w.n, d = w.d, s = String(Math.floor(n / d)); n %= d; while (s.length < 24) { n *= 10; s += Math.floor(n / d); n %= d; } return s === want; } });
     });
 
@@ -7447,35 +7471,35 @@ gen('T5-2-8',
             `|${fh(p)}| &lt; 1 なので (${fh(p)})<sup><i>n</i>${MINUS}1</sup> → 0。よって極限値は ${fh(al)}`],
           verify: v => { let x = a1; const pp = p.toNumber(); for (let i = 0; i < 400; i++) x = pp * x + q; return nr(v.toNumber(), x, 1e-9); } });
     },
-    () => {   // はさみうち：Σ の極限
+    () => {   // 挟みうち：Σ の極限
       const ty = pick(['rat', 'sqrt']);
       if (ty === 'rat') {
         const a = ri(1, 5), b = ri(1, 4), ans = F_(a, b), S = N => { let s = 0; for (let k = 1; k <= N; k++) s += a * N / (b * N * N + k); return s; };
         const tm = fracHTML(`${a === 1 ? '' : a}${Ni}`, `${b === 1 ? '' : b}${Ni}<sup>2</sup> + <i>k</i>`);
         return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${SIG('<i>k</i>=1', Ni)} ${tm}`,
-          idea: '和のままでは計算できないので、いちばん小さい項・いちばん大きい項ではさむ（はさみうちの原理）。',
+          idea: '和のままでは計算できないので、いちばん小さい項・いちばん大きい項で挟む（挟みうちの原理）。',
           hint: `<i>k</i> = 1，2，…，${Ni} なので ${fracHTML(`${a === 1 ? '' : a}${Ni}`, `${b === 1 ? '' : b}${Ni}<sup>2</sup> + ${Ni}`)} ≦ ${tm} ≦ ${fracHTML(`${a === 1 ? '' : a}${Ni}`, `${b === 1 ? '' : b}${Ni}<sup>2</sup> + 1`)}。${Ni} 個たそう。`,
           steps: [`${fracHTML(`${a === 1 ? '' : a}${Ni}<sup>2</sup>`, `${b === 1 ? '' : b}${Ni}<sup>2</sup> + ${Ni}`)} ≦ ${SIG('<i>k</i>=1', Ni)} ${tm} ≦ ${fracHTML(`${a === 1 ? '' : a}${Ni}<sup>2</sup>`, `${b === 1 ? '' : b}${Ni}<sup>2</sup> + 1`)}`,
-            `両はしはどちらも ${fracHTML(a, b)} に収束する`, `はさみうちの原理より ${fh(ans)}`],
+            `両端はどちらも ${fracHTML(a, b)} に収束する`, `挟みうちの原理より ${fh(ans)}`],
           verify: v => nr(v.toNumber(), rich(S, 2000), 1e-5) });
       }
       const b = ri(1, 4), c = ri(1, 5), ans = F_(c, b), S = N => { let s = 0; for (let k = 1; k <= N; k++) s += c / Math.sqrt(b * b * N * N + k); return s; };
       const tm = fracHTML(c, `√(${b * b === 1 ? '' : b * b}${Ni}<sup>2</sup> + <i>k</i>)`);
       return qNum('次の極限を求めなさい。', ans, { expr: `${LN} ${SIG('<i>k</i>=1', Ni)} ${tm}`,
-        idea: '和のままでは計算できないので、いちばん小さい項・いちばん大きい項ではさむ（はさみうちの原理）。',
+        idea: '和のままでは計算できないので、いちばん小さい項・いちばん大きい項で挟む（挟みうちの原理）。',
         hint: `${fracHTML(c, `√(${b * b === 1 ? '' : b * b}${Ni}<sup>2</sup> + ${Ni})`)} ≦ ${tm} ≦ ${fracHTML(c, `√(${b * b === 1 ? '' : b * b}${Ni}<sup>2</sup> + 1)`)}。${Ni} 個たそう。`,
         steps: [`${fracHTML(`${c}${Ni}`, `√(${b * b === 1 ? '' : b * b}${Ni}<sup>2</sup> + ${Ni})`)} ≦ ${SIG('<i>k</i>=1', Ni)} ${tm} ≦ ${fracHTML(`${c}${Ni}`, `√(${b * b === 1 ? '' : b * b}${Ni}<sup>2</sup> + 1)`)}`,
-          `両はしはどちらも ${fracHTML(c, b)} に収束する`, `はさみうちの原理より ${fh(ans)}`],
+          `両端はどちらも ${fracHTML(c, b)} に収束する`, `挟みうちの原理より ${fh(ans)}`],
         verify: v => nr(v.toNumber(), rich(S, 2000), 1e-5) });
     },
-    () => {   // はさみうち：(aⁿ + bⁿ (+ cⁿ))^(1/n)
+    () => {   // 挟みうち：(aⁿ + bⁿ (+ cⁿ))^(1/n)
       const k = pick([2, 2, 3]), bs = []; while (bs.length < k) { const t = ri(2, 7); if (!bs.includes(t)) bs.push(t); }
       const M = Math.max(...bs), inner = bs.map(b => `${b}<sup>${Ni}</sup>`).join(' + ');
       const est = (() => { const n = 1e6; return M * Math.exp(Math.log(bs.reduce((s, b) => s + Math.pow(b / M, n), 0)) / n); })();
       return qNum('次の極限を求めなさい。', F_(M), { expr: `${LN} (${inner})<sup>${fracHTML(1, Ni)}</sup>`,
-        idea: `いちばん大きい ${M}<sup>${Ni}</sup> を使ってはさむ：${M}<sup>${Ni}</sup> ≦ ${inner} ≦ ${k} × ${M}<sup>${Ni}</sup>。`,
+        idea: `いちばん大きい ${M}<sup>${Ni}</sup> を使って挟む：${M}<sup>${Ni}</sup> ≦ ${inner} ≦ ${k} × ${M}<sup>${Ni}</sup>。`,
         hint: `${M}<sup>${Ni}</sup> ≦ ${inner} ≦ ${k}·${M}<sup>${Ni}</sup> の各辺を ${fracHTML(1, Ni)} 乗しよう。${k}<sup>${fracHTML(1, Ni)}</sup> → 1 だよ。`,
-        steps: [`${M} ≦ (${inner})<sup>${fracHTML(1, Ni)}</sup> ≦ ${k}<sup>${fracHTML(1, Ni)}</sup> × ${M}`, `${k}<sup>${fracHTML(1, Ni)}</sup> → 1 なので、右はしも ${M} に収束`, `はさみうちの原理より ${M}`],
+        steps: [`${M} ≦ (${inner})<sup>${fracHTML(1, Ni)}</sup> ≦ ${k}<sup>${fracHTML(1, Ni)}</sup> × ${M}`, `${k}<sup>${fracHTML(1, Ni)}</sup> → 1 なので、右端も ${M} に収束`, `挟みうちの原理より ${M}`],
         verify: v => nr(v.toNumber(), est, 1e-5) });
     });
 
@@ -7502,12 +7526,12 @@ gen('T5-2-8',
       const q = ri(1, 5), r = ri(-3, 3), b = q * q - r, ty = pick(['n', 'd', 'two']);
       let expr, f, ans, at = r, steps;
       if (ty === 'n') { ans = F_(1, 2 * q); expr = fracHTML(`${sqx(1, b)} ${MINUS} ${q}`, P.lin(1, -r).html()); f = x => (Math.sqrt(x + b) - q) / (x - r);
-        steps = [`分子・分母に ${sqx(1, b)} + ${q} をかける`, `= ${LX(nstr(r))} ${fracHTML(P.lin(1, -r).html(), `(${P.lin(1, -r).html()})(${sqx(1, b)} + ${q})`)} = ${LX(nstr(r))} ${fracHTML(1, `${sqx(1, b)} + ${q}`)}`, `= ${fracHTML(1, `${q} + ${q}`)} = ${fh(ans)}`]; }
+        steps = [`分子・分母に ${sqx(1, b)} + ${q} を掛ける`, `= ${LX(nstr(r))} ${fracHTML(P.lin(1, -r).html(), `(${P.lin(1, -r).html()})(${sqx(1, b)} + ${q})`)} = ${LX(nstr(r))} ${fracHTML(1, `${sqx(1, b)} + ${q}`)}`, `= ${fracHTML(1, `${q} + ${q}`)} = ${fh(ans)}`]; }
       else if (ty === 'd') { ans = F_(2 * q); expr = fracHTML(P.lin(1, -r).html(), `${sqx(1, b)} ${MINUS} ${q}`); f = x => (x - r) / (Math.sqrt(x + b) - q);
-        steps = [`分子・分母に ${sqx(1, b)} + ${q} をかける`, `= ${LX(nstr(r))} (${sqx(1, b)} + ${q})`, `= ${q} + ${q} = ${fh(ans)}`]; }
+        steps = [`分子・分母に ${sqx(1, b)} + ${q} を掛ける`, `= ${LX(nstr(r))} (${sqx(1, b)} + ${q})`, `= ${q} + ${q} = ${fh(ans)}`]; }
       else { at = 0; ans = F_(1, q); expr = fracHTML(`${sqx(1, q * q)} ${MINUS} ${sqx(-1, q * q)}`, X); f = x => (Math.sqrt(q * q + x) - Math.sqrt(q * q - x)) / x;
-        steps = [`分子・分母に ${sqx(1, q * q)} + ${sqx(-1, q * q)} をかけると 分子 = 2${X}`, `= ${LX('0')} ${fracHTML(2, `${sqx(1, q * q)} + ${sqx(-1, q * q)}`)}`, `= ${fracHTML(2, `${q} + ${q}`)} = ${fh(ans)}`]; }
-      return qNum('次の極限値を求めなさい。', ans, { expr: `${LX(nstr(at))} ${expr}`, idea: '√ をふくむ 0/0 の形は、√ のある側を有理化して 0 になる因数を約分する。',
+        steps = [`分子・分母に ${sqx(1, q * q)} + ${sqx(-1, q * q)} を掛けると 分子 = 2${X}`, `= ${LX('0')} ${fracHTML(2, `${sqx(1, q * q)} + ${sqx(-1, q * q)}`)}`, `= ${fracHTML(2, `${q} + ${q}`)} = ${fh(ans)}`]; }
+      return qNum('次の極限値を求めなさい。', ans, { expr: `${LX(nstr(at))} ${expr}`, idea: '√ を含む 0/0 の形は、√ のある側を有理化して 0 になる因数を約分する。',
         hint: '(√A − B)(√A + B) = A − B² を使って、√ のある側を有理化しよう。', steps,
         verify: v => nr(v.toNumber(), rlim0(f, at), 1e-7) });
     },
@@ -7561,17 +7585,17 @@ gen('T5-2-8',
         for (let i = 0; i < deg; i++) { num.push(ri(-6, 6)); den.push(ri(-6, 6)); }
         const ans = F_(num[0], den[0]), f = x => polyF(num)(x) / polyF(den)(x);
         return qNum('次の極限を求めなさい。', ans, { expr: `${LX(inf)} ${fracHTML(pH(num), pH(den))}`,
-          idea: '分母の最高次の項で分子・分母をわる。1/x → 0（x → ±∞）。', hint: `分子・分母を ${deg === 1 ? X : `${X}<sup>${deg}</sup>`} でわろう。`,
-          steps: [`分子・分母を ${deg === 1 ? X : `${X}<sup>${deg}</sup>`} でわる`, `→ ${qv(num[0], den[0])}`],
+          idea: '分母の最高次の項で分子・分母を割る。1/x → 0（x → ±∞）。', hint: `分子・分母を ${deg === 1 ? X : `${X}<sup>${deg}</sup>`} で割ろう。`,
+          steps: [`分子・分母を ${deg === 1 ? X : `${X}<sup>${deg}</sup>`} で割る`, `→ ${qv(num[0], den[0])}`],
           verify: v => nr(v.toNumber(), rich(t => f(s * t), 1e5), 1e-6) });
       }
       const m = ri(1, 3), a = nz(-6, 6), b = ri(-5, 5), c = ri(1, 9), ans = F_(s * a, m);
       const f = x => (a * x + b) / Math.sqrt(m * m * x * x + c);
       return qNum('次の極限を求めなさい。', ans, { expr: `${LX(inf)} ${fracHTML(lineH4(a, b), `√(${pH([m * m, 0, c])})`)}`,
-        idea: s > 0 ? '分子・分母を x でわる。x > 0 のとき √(x²) = x。' : 'x → −∞ では x < 0 なので √(x²) = −x。x = −t とおきかえると安全。',
-        hint: s > 0 ? `分子・分母を ${X} でわろう。√ の中は ${X}<sup>2</sup> でわることになる。` : `${X} = ${MINUS}<i>t</i> とおくと、<i>t</i> → ∞ の極限になるよ。√(${X}<sup>2</sup>) = ${MINUS}${X} に注意。`,
-        steps: s > 0 ? [`分子・分母を ${X} でわると ${fracHTML(`${nstr(a)} ${pmf(b, X)}`, `√(${m * m} + ${fracHTML(c, `${X}<sup>2</sup>`)})`)}`, `→ ${qv(a, m)}`]
-          : [`${X} = ${MINUS}<i>t</i> とおくと ${fracHTML(lcH([[-a, '<i>t</i>'], [b, '']]), `√(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [c, '']])})`)}（<i>t</i> → ∞）`, `分子・分母を <i>t</i> でわる → ${qv(-a, m)}`],
+        idea: s > 0 ? '分子・分母を x で割る。x > 0 のとき √(x²) = x。' : 'x → −∞ では x < 0 なので √(x²) = −x。x = −t と置き換えると安全。',
+        hint: s > 0 ? `分子・分母を ${X} で割ろう。√ の中は ${X}<sup>2</sup> で割ることになる。` : `${X} = ${MINUS}<i>t</i> とおくと、<i>t</i> → ∞ の極限になるよ。√(${X}<sup>2</sup>) = ${MINUS}${X} に注意。`,
+        steps: s > 0 ? [`分子・分母を ${X} で割ると ${fracHTML(`${nstr(a)} ${pmf(b, X)}`, `√(${m * m} + ${fracHTML(c, `${X}<sup>2</sup>`)})`)}`, `→ ${qv(a, m)}`]
+          : [`${X} = ${MINUS}<i>t</i> とおくと ${fracHTML(lcH([[-a, '<i>t</i>'], [b, '']]), `√(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [c, '']])})`)}（<i>t</i> → ∞）`, `分子・分母を <i>t</i> で割る → ${qv(-a, m)}`],
         verify: v => nr(v.toNumber(), rich(t => f(s * t), 1e5), 1e-6) });
     },
     () => {   // √ の差（x → ±∞）
@@ -7580,10 +7604,10 @@ gen('T5-2-8',
       const expr = `${LX(s > 0 ? '∞' : MINUS + '∞')} (√(${pH([m * m, a, b])}) ${s > 0 ? MINUS : '+'} ${m === 1 ? '' : m}${X})`;
       const res = s > 0 ? F_(a, 2 * m) : F_(-a, 2 * m);   // x → −∞ では x = −t とおくと −a/(2m)
       return qNum('次の極限を求めなさい。', res, { expr,
-        idea: '∞ − ∞ の形は、分子の有理化をして分数の形にする。x → −∞ のときは x = −t とおいて t → ∞ にするとまちがえにくい。',
-        hint: s > 0 ? `分子・分母に √(${pH([m * m, a, b])}) + ${m === 1 ? '' : m}${X} をかけよう。` : `${X} = ${MINUS}<i>t</i> とおくと √(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [-a, '<i>t</i>'], [b, '']])}) ${MINUS} ${m === 1 ? '' : m}<i>t</i>（<i>t</i> → ∞）になるよ。`,
-        steps: s > 0 ? [`= ${LX('∞')} ${fracHTML(pH([a, b]), `√(${pH([m * m, a, b])}) + ${m === 1 ? '' : m}${X}`)}`, `分子・分母を ${X} でわる → ${fracHTML(nstr(a), `${m} + ${m}`)} = ${fh(res)}`]
-          : [`${X} = ${MINUS}<i>t</i> とおくと ${LX('∞').replace(X, '<i>t</i>')} (√(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [-a, '<i>t</i>'], [b, '']])}) ${MINUS} ${m === 1 ? '' : m}<i>t</i>)`, `有理化して <i>t</i> でわる → ${fracHTML(nstr(-a), `${m} + ${m}`)} = ${fh(res)}`],
+        idea: '∞ − ∞ の形は、分子の有理化をして分数の形にする。x → −∞ のときは x = −t とおいて t → ∞ にすると間違えにくい。',
+        hint: s > 0 ? `分子・分母に √(${pH([m * m, a, b])}) + ${m === 1 ? '' : m}${X} を掛けよう。` : `${X} = ${MINUS}<i>t</i> とおくと √(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [-a, '<i>t</i>'], [b, '']])}) ${MINUS} ${m === 1 ? '' : m}<i>t</i>（<i>t</i> → ∞）になるよ。`,
+        steps: s > 0 ? [`= ${LX('∞')} ${fracHTML(pH([a, b]), `√(${pH([m * m, a, b])}) + ${m === 1 ? '' : m}${X}`)}`, `分子・分母を ${X} で割る → ${fracHTML(nstr(a), `${m} + ${m}`)} = ${fh(res)}`]
+          : [`${X} = ${MINUS}<i>t</i> とおくと ${LX('∞').replace(X, '<i>t</i>')} (√(${lcH([[m * m, '<i>t</i><sup>2</sup>'], [-a, '<i>t</i>'], [b, '']])}) ${MINUS} ${m === 1 ? '' : m}<i>t</i>)`, `有理化して <i>t</i> で割る → ${fracHTML(nstr(-a), `${m} + ${m}`)} = ${fh(res)}`],
         verify: v => nr(v.toNumber(), rich(t => f(s * t), 1e4), 1e-6) });
     },
     () => {   // 指数・対数の極限
@@ -7596,9 +7620,9 @@ gen('T5-2-8',
         if (!Number.isFinite(f(s * 150))) return null;
         const big = s > 0 ? A : B;
         return qNum('次の極限を求めなさい。', ans, { expr: `${LX(s > 0 ? '∞' : MINUS + '∞')} ${fracHTML(two(al, A, be, B), two(ga, A, de, B))}`,
-          idea: s > 0 ? `${X} → ∞ では底の大きい ${A}<sup>${X}</sup> がいちばん大きくなる。分子・分母を ${A}<sup>${X}</sup> でわる。` : `${X} → ${MINUS}∞ では、底の小さい ${B === 1 ? '1（定数）' : B + '<sup>' + X + '</sup>'} のほうが ${A}<sup>${X}</sup> より大きい（${A}<sup>${X}</sup> のほうが速く 0 に近づく）。分子・分母をそれでわる。`,
-          hint: s > 0 ? `分子・分母を ${A}<sup>${X}</sup> でわると (${fracHTML(B, A)})<sup>${X}</sup> → 0 が使えるよ。` : `分子・分母を ${big === 1 ? '1' : big + '<sup>' + X + '</sup>'} でわると (${fracHTML(A, B)})<sup>${X}</sup> → 0（${X} → ${MINUS}∞）が使えるよ。`,
-          steps: [`分子・分母を ${big === 1 ? '1' : big + '<sup>' + X + '</sup>'} でわる`, `${s > 0 ? `(${fracHTML(B, A)})<sup>${X}</sup> → 0` : `(${fracHTML(A, B)})<sup>${X}</sup> → 0`} より ${fh(ans)}`],
+          idea: s > 0 ? `${X} → ∞ では底の大きい ${A}<sup>${X}</sup> がいちばん大きくなる。分子・分母を ${A}<sup>${X}</sup> で割る。` : `${X} → ${MINUS}∞ では、底の小さい ${B === 1 ? '1（定数）' : B + '<sup>' + X + '</sup>'} のほうが ${A}<sup>${X}</sup> より大きい（${A}<sup>${X}</sup> のほうが速く 0 に近づく）。分子・分母をそれで割る。`,
+          hint: s > 0 ? `分子・分母を ${A}<sup>${X}</sup> で割ると (${fracHTML(B, A)})<sup>${X}</sup> → 0 が使えるよ。` : `分子・分母を ${big === 1 ? '1' : big + '<sup>' + X + '</sup>'} で割ると (${fracHTML(A, B)})<sup>${X}</sup> → 0（${X} → ${MINUS}∞）が使えるよ。`,
+          steps: [`分子・分母を ${big === 1 ? '1' : big + '<sup>' + X + '</sup>'} で割る`, `${s > 0 ? `(${fracHTML(B, A)})<sup>${X}</sup> → 0` : `(${fracHTML(A, B)})<sup>${X}</sup> → 0`} より ${fh(ans)}`],
           verify: v => nr(v.toNumber(), f(s * 150), 1e-9) });
       }
       const base = pick([2, 3]), k = ri(-2, 3); let a, c;
@@ -7617,15 +7641,15 @@ gen('T5-2-8',
       if (ty === 'poly') { const a = nz(-3, 3), b = ri(-5, 5), c = ri(-5, 5); html = pH([a, b, 0, c]); f = x => a * x ** 3 + b * x * x + c; const pos = a * s > 0;
         cands = [pos ? INF : MINF, pos ? MINF : INF, OSC, cOpt(F_(0))]; st = `${X}<sup>3</sup> でくくると ${X}<sup>3</sup>(${nstr(a)} + …)。${X}<sup>3</sup> → ${s > 0 ? '∞' : MINUS + '∞'}`; }
       else if (ty === 'rat') { const a = nz(-4, 4), b = ri(1, 5), c = ri(1, 3), d = ri(-4, 4); html = fracHTML(pH([a, 0, b]), pH([c, d])); f = x => (a * x * x + b) / (c * x + d); const pos = a * s > 0;
-        cands = [pos ? INF : MINF, pos ? MINF : INF, cOpt(F_(a, c)), OSC]; st = `分子・分母を ${X} でわると ${fracHTML(`${nstr(a)}${X} + ${fracHTML(b, X)}`, `${c} ${pmf(d, X)}`)}。分子 → ${(a * s > 0) ? '' : MINUS}∞，分母 → ${c}`; }
+        cands = [pos ? INF : MINF, pos ? MINF : INF, cOpt(F_(a, c)), OSC]; st = `分子・分母を ${X} で割ると ${fracHTML(`${nstr(a)}${X} + ${fracHTML(b, X)}`, `${c} ${pmf(d, X)}`)}。分子 → ${(a * s > 0) ? '' : MINUS}∞，分母 → ${c}`; }
       else if (ty === 'osc') { at = 1; const k = pick(['sin', 'cos', 'xsin']); html = k === 'sin' ? `sin ${X}` : k === 'cos' ? `cos ${X}` : `${X} sin ${X}`; f = k === 'sin' ? Math.sin : k === 'cos' ? Math.cos : (x => x * Math.sin(x));
         cands = [OSC, cOpt(F_(0)), INF, cOpt(F_(1))]; st = `${k === 'cos' ? 'cos' : 'sin'} ${X} は ${MINUS}1 と 1 の間を行ったり来たりして、一定の値に近づかない`; }
       else { const a = nz(-4, 4), c = ri(1, 3), k = pick(['sin', 'cos']); html = fracHTML(`${ax(a)} + ${c === 1 ? '' : c}${k} ${X}`, X); f = x => (a * x + c * (k === 'sin' ? Math.sin(x) : Math.cos(x))) / x;
-        cands = [cOpt(F_(a)), OSC, INF, cOpt(F_(a + c)), cOpt(F_(0))]; st = `${fracHTML(`${c === 1 ? '' : c}${k} ${X}`, X)} は、|${k} ${X}| ≦ 1 より |…| ≦ ${fracHTML(c, `|${X}|`)} → 0（はさみうち）。極限は ${nstr(a)}`; }
+        cands = [cOpt(F_(a)), OSC, INF, cOpt(F_(a + c)), cOpt(F_(0))]; st = `${fracHTML(`${c === 1 ? '' : c}${k} ${X}`, X)} は、|${k} ${X}| ≦ 1 より |…| ≦ ${fracHTML(c, `|${X}|`)} → 0（挟みうち）。極限は ${nstr(a)}`; }
       const tr = fnInf(f, at), right = cands[0], infH = at > 0 ? '∞' : MINUS + '∞';
       return chooseL('次の極限を調べなさい。', right, shuffle(cands.slice(1)), tr, { expr: `${LX(infH)} ${html}`,
-        idea: '多項式はいちばん次数の高い項で決まる。sin x・cos x は振動するが、−1 以上 1 以下なので、x でわればはさみうちで 0 に近づく。',
-        hint: ty === 'osc' ? `${X} が大きくなるとき、グラフがどうなるかを考えよう。` : '最高次の項でくくったり、分子・分母を x でわったりしよう。', steps: [st, `答え：${right.html}`] });
+        idea: '多項式はいちばん次数の高い項で決まる。sin x・cos x は振動するが、−1 以上 1 以下なので、x でわれば挟みうちで 0 に近づく。',
+        hint: ty === 'osc' ? `${X} が大きくなるとき、グラフがどうなるかを考えよう。` : '最高次の項でくくったり、分子・分母を x で割ったりしよう。', steps: [st, `答え：${right.html}`] });
     });
 
   gen('T5-4-9',
@@ -7648,13 +7672,13 @@ gen('T5-2-8',
       let expr, f, ans, steps;
       const oc = `1 ${MINUS} ${cosH(a)}`, mul = `(1 + ${cosH(a)})`;
       if (ty === 'x2') { ans = F_(a * a, 2); expr = fracHTML(oc, `${X}<sup>2</sup>`); f = x => (1 - Math.cos(a * x)) / (x * x);
-        steps = [`分子・分母に ${mul} をかけると ${fracHTML(`sin<sup>2</sup> ${a === 1 ? '' : a}${X}`, `${X}<sup>2</sup>${mul}`)}`, `= (${fracHTML(sinH(a), ax(a))})<sup>2</sup> × ${fracHTML(a * a, mul)} → 1 × ${qv(a * a, 2)}`]; }
+        steps = [`分子・分母に ${mul} を掛けると ${fracHTML(`sin<sup>2</sup> ${a === 1 ? '' : a}${X}`, `${X}<sup>2</sup>${mul}`)}`, `= (${fracHTML(sinH(a), ax(a))})<sup>2</sup> × ${fracHTML(a * a, mul)} → 1 × ${qv(a * a, 2)}`]; }
       else if (ty === 'xs') { ans = F_(a * a, 2 * b); expr = fracHTML(oc, `${X} ${sinH(b)}`); f = x => (1 - Math.cos(a * x)) / (x * Math.sin(b * x));
-        steps = [`分子・分母に ${mul} をかけると ${fracHTML(`sin<sup>2</sup> ${a === 1 ? '' : a}${X}`, `${X} ${sinH(b)}${mul}`)}`, `= (${fracHTML(sinH(a), ax(a))})<sup>2</sup> × ${fracHTML(ax(b), sinH(b))} × ${fracHTML(a * a, `${b}${mul}`)} → ${qv(a * a, 2 * b)}`]; }
+        steps = [`分子・分母に ${mul} を掛けると ${fracHTML(`sin<sup>2</sup> ${a === 1 ? '' : a}${X}`, `${X} ${sinH(b)}${mul}`)}`, `= (${fracHTML(sinH(a), ax(a))})<sup>2</sup> × ${fracHTML(ax(b), sinH(b))} × ${fracHTML(a * a, `${b}${mul}`)} → ${qv(a * a, 2 * b)}`]; }
       else { ans = F_(2 * a, b * b); expr = fracHTML(`${X} ${sinH(a)}`, `1 ${MINUS} ${cosH(b)}`); f = x => x * Math.sin(a * x) / (1 - Math.cos(b * x));
-        steps = [`分子・分母に (1 + ${cosH(b)}) をかけると ${fracHTML(`${X} ${sinH(a)}(1 + ${cosH(b)})`, `sin<sup>2</sup> ${b === 1 ? '' : b}${X}`)}`, `= ${fracHTML(sinH(a), ax(a))} × (${fracHTML(ax(b), sinH(b))})<sup>2</sup> × ${fracHTML(`${a}(1 + ${cosH(b)})`, b * b)} → ${qv(2 * a, b * b)}`]; }
+        steps = [`分子・分母に (1 + ${cosH(b)}) を掛けると ${fracHTML(`${X} ${sinH(a)}(1 + ${cosH(b)})`, `sin<sup>2</sup> ${b === 1 ? '' : b}${X}`)}`, `= ${fracHTML(sinH(a), ax(a))} × (${fracHTML(ax(b), sinH(b))})<sup>2</sup> × ${fracHTML(`${a}(1 + ${cosH(b)})`, b * b)} → ${qv(2 * a, b * b)}`]; }
       return qNum('次の極限値を求めなさい。', ans, { expr: `${LX('0')} ${expr}`,
-        idea: '1 − cos θ は (1 + cos θ) をかけて sin²θ にする（1 − cos²θ = sin²θ）。そのあと sin θ/θ → 1 を使う。',
+        idea: '1 − cos θ は (1 + cos θ) を掛けて sin²θ にする（1 − cos²θ = sin²θ）。そのあと sin θ/θ → 1 を使う。',
         hint: `(1 ${MINUS} cos θ)(1 + cos θ) = sin<sup>2</sup> θ を使おう。`, steps, verify: v => nr(v.toNumber(), rlim0(f, 0), 1e-6) });
     },
     () => {   // いろいろな三角関数の極限
@@ -7662,7 +7686,7 @@ gen('T5-2-8',
       if (ty === 'deg') {
         const k = pick([1, 2, 3, 5, 6, 9, 10, 12, 15, 18, 20, 30, 36, 45, 60, 90]), ans = F_(k, 180), f = x => Math.sin(k * x * Math.PI / 180) / x;
         return qNum(`次の極限値を求めなさい。ただし ${X}° は度数法の角である（答えは □π の □ を入れる）。`, ans, { post: 'π', expr: `${LX('0')} ${fracHTML(`sin ${k === 1 ? '' : k}${X}°`, X)}`,
-          idea: 'sin x/x → 1 は弧度法（x がラジアン）のときの式。度数法の角は弧度法になおしてから使う：1° = π/180。',
+          idea: 'sin x/x → 1 は弧度法（x がラジアン）のときの式。度数法の角は弧度法に直してから使う：1° = π/180。',
           hint: `${k === 1 ? '' : k}${X}° = ${fracHTML(`${k === 1 ? '' : k}π`, 180)}${X}（ラジアン）だよ。`,
           steps: [`${k === 1 ? '' : k}${X}° = ${fh(ans)}π${X}（弧度法）`, `= ${LX('0')} ${fracHTML(`sin ${fh(ans)}π${X}`, `${fh(ans)}π${X}`)} × ${fh(ans)}π`, `= ${fh(ans)}π`],
           verify: v => nr(v.toNumber() * Math.PI, rlim0(f, 0), 1e-7) });
@@ -7674,11 +7698,11 @@ gen('T5-2-8',
         steps = [`${fracHTML(1, X)} = <i>t</i> とおくと ${LX('∞').replace(X, '<i>t</i>').replace('∞', '+0')} ${fracHTML(`sin ${a === 1 ? '' : a}<i>t</i>`, '<i>t</i>')}`, `= ${a} × 1 = ${a}`]; }
       else if (ty === 'x2cos') { ans = F_(a * a, 2); expr = `${LX('∞')} ${X}<sup>2</sup>(1 ${MINUS} cos ${fracHTML(a, X)})`; f = t => (1 - Math.cos(a * t)) / (t * t);
         idea = '1/x = t とおくと、x → ∞ のとき t → +0。(1 − cos at)/t² の形になる。';
-        steps = [`${fracHTML(1, X)} = <i>t</i> とおくと ${fracHTML(`1 ${MINUS} cos ${a === 1 ? '' : a}<i>t</i>`, '<i>t</i><sup>2</sup>')}（<i>t</i> → +0）`, `(1 + cos ${a === 1 ? '' : a}<i>t</i>) をかけて sin<sup>2</sup> にすると → ${qv(a * a, 2)}`]; }
+        steps = [`${fracHTML(1, X)} = <i>t</i> とおくと ${fracHTML(`1 ${MINUS} cos ${a === 1 ? '' : a}<i>t</i>`, '<i>t</i><sup>2</sup>')}（<i>t</i> → +0）`, `(1 + cos ${a === 1 ? '' : a}<i>t</i>) を掛けて sin<sup>2</sup> にすると → ${qv(a * a, 2)}`]; }
       else { ans = F_(a + b, c); expr = `${LX('0')} ${fracHTML(`${sinH(a)} + ${sinH(b)}`, ax(c))}`; f = x => (Math.sin(a * x) + Math.sin(b * x)) / (c * x);
         idea = '分数を2つに分けて、それぞれ sin □/□ → 1 の形にする。';
         steps = [`= ${LX('0')} (${fracHTML(sinH(a), ax(c))} + ${fracHTML(sinH(b), ax(c))})`, `= ${fracHTML(a, c)} + ${fracHTML(b, c)} = ${fh(ans)}`]; }
-      return qNum('次の極限値を求めなさい。', ans, { expr, idea, hint: ty === 'sum' ? `${fracHTML(sinH(a), ax(c))} = ${fracHTML(sinH(a), ax(a))} × ${fracHTML(a, c)} と変形しよう。` : `${fracHTML(1, X)} = <i>t</i> とおきかえよう。`, steps,
+      return qNum('次の極限値を求めなさい。', ans, { expr, idea, hint: ty === 'sum' ? `${fracHTML(sinH(a), ax(c))} = ${fracHTML(sinH(a), ax(a))} × ${fracHTML(a, c)} と変形しよう。` : `${fracHTML(1, X)} = <i>t</i> と置き換えよう。`, steps,
         verify: v => nr(v.toNumber(), rlim0(f, 0), 1e-6) });
     });
 
@@ -7720,9 +7744,9 @@ gen('T5-2-8',
       const right = mk(S), wr = [mk([lo, ...S]), mk(S.filter(t => t !== hi)), mk([lo, ...S.filter(t => t !== hi)]), ty === 'fl2' ? mk(ints) : null, ty === 'mfl' ? mk([...S, m]) : null, mk(S.filter(t => t !== S[0]))];
       const same = w => w.set.length === truthSet.length && w.set.every((v, i) => Math.abs(v - truthSet[i]) < 1e-9);
       return qChoice(`${nstr(lo)} ≦ ${X} ≦ ${nstr(hi)} で定義された関数 <i>f</i>(${X}) = ${fH} が不連続になる ${X} の値を、すべて選んだものはどれか。ただし、[${X}] は ${X} をこえない最大の整数を表す。`, right, shuffle(wr).filter(w => w && !same(w)),
-        { verifyOpt: same, idea: '[x] は x が整数をこえるところでとびが生じる。そこで右側極限と左側極限（または f の値）がくらべて等しいかを調べる。定義域の左はしは右側だけ、右はしは左側だけで考える。',
-          hint: ty === 'fl2' ? `[2${X}] は 2${X} が整数になるところ、つまり ${X} = ${fracHTML(1, 2)} きざみでとびが生じるかもしれない。` : ty === 'mfl' ? `${X} = ${nstr(m)} では (${X} ${MINUS} ${nstr(m)}) が 0 になるので、とびが消えるかもしれないよ。` : `${X} が整数のところで、左から近づけた値と <i>f</i> の値をくらべよう。`,
-          steps: [`とびが生じうるのは ${ty === 'fl2' ? `2${X}` : X} が整数になるところ`, `左はし ${X} = ${nstr(lo)} では右側極限 = <i>f</i>(${nstr(lo)}) なので連続${ty === 'mfl' ? `。${X} = ${nstr(m)} では両側の極限が 0 = <i>f</i>(${nstr(m)}) で連続` : ''}`, `答え：${right.html}`] });
+        { verifyOpt: same, idea: '[x] は x が整数をこえるところでとびが生じる。そこで右側極限と左側極限（または f の値）が比べて等しいかを調べる。定義域の左端は右側だけ、右端は左側だけで考える。',
+          hint: ty === 'fl2' ? `[2${X}] は 2${X} が整数になるところ、つまり ${X} = ${fracHTML(1, 2)} きざみでとびが生じるかもしれない。` : ty === 'mfl' ? `${X} = ${nstr(m)} では (${X} ${MINUS} ${nstr(m)}) が 0 になるので、とびが消えるかもしれないよ。` : `${X} が整数のところで、左から近づけた値と <i>f</i> の値を比べよう。`,
+          steps: [`とびが生じうるのは ${ty === 'fl2' ? `2${X}` : X} が整数になるところ`, `左端 ${X} = ${nstr(lo)} では右側極限 = <i>f</i>(${nstr(lo)}) なので連続${ty === 'mfl' ? `。${X} = ${nstr(m)} では両側の極限が 0 = <i>f</i>(${nstr(m)}) で連続` : ''}`, `答え：${right.html}`] });
     },
     () => {   // 中間値の定理：解がある区間（4択）
       const ty = pick(['cub', 'cub', 'exp']);
@@ -7737,7 +7761,7 @@ gen('T5-2-8',
       return qChoice(`方程式 ${fH} = 0 はただ1つの実数解をもつ。その解がある区間を選びなさい。`, right, wr,
         { verifyOpt: w => f(w.lo) * f(w.hi) < 0, idea: '中間値の定理：f(x) が a ≦ x ≦ b で連続で、f(a) と f(b) の符号がちがえば、f(c) = 0 となる c が a と b の間に少なくとも1つある。',
           hint: `${X} = ${[0, 1, 2, 3, 4].map(i => nstr(s + i)).join('，')} での <i>f</i>(${X}) = ${fH} の値の符号を調べよう。`,
-          steps: [htable([X, ...[0, 1, 2, 3, 4].map(i => nstr(s + i))], [['<i>f</i>(' + X + ')', ...[0, 1, 2, 3, 4].map(i => fh(fF(s + i)))]]), `<i>f</i>(${nstr(k)}) と <i>f</i>(${nstr(k + 1)}) の符号がちがうので、中間値の定理より ${right.html} に解がある`] });
+          steps: [htable([X, ...[0, 1, 2, 3, 4].map(i => nstr(s + i))], [['<i>f</i>(' + X + ')', ...[0, 1, 2, 3, 4].map(i => fh(fF(s + i)))]]), `<i>f</i>(${nstr(k)}) と <i>f</i>(${nstr(k + 1)}) の符号が違うので、中間値の定理より ${right.html} に解がある`] });
     });
 
   gen('T5-4-X2',
@@ -7754,8 +7778,8 @@ gen('T5-2-8',
       const f = polyF(cs), xs = []; for (let x = ch[0]; x <= ch[2] + 1; x++) xs.push(x);
       return qMulti(`方程式 ${pH(cs)} = 0 は3つの実数解をもち、それらは <i>n</i> &lt; ${X} &lt; <i>n</i> + 1（<i>n</i> は整数）の形の区間に1つずつある。3つの区間の <i>n</i> を小さい順に <i>n</i><sub>1</sub>，<i>n</i><sub>2</sub>，<i>n</i><sub>3</sub> とするとき、それぞれ求めなさい。`,
         [1, 2, 3].map((i, j) => ({ label: `<i>n</i><sub>${i}</sub>`, answer: F_(ch[j]) })),
-        { idea: '中間値の定理：となり合う整数で f(x) の符号が変われば、その間に解がある。3次方程式の解は3つまでなので、符号の変化が3回あれば、それで全部。',
-          hint: `整数 ${X} = ${nstr(xs[0])}，${nstr(xs[1])}，… を代入して <i>f</i>(${X}) の符号の表をつくろう。`,
+        { idea: '中間値の定理：隣り合う整数で f(x) の符号が変われば、その間に解がある。3次方程式の解は3つまでなので、符号の変化が3回あれば、それで全部。',
+          hint: `整数 ${X} = ${nstr(xs[0])}，${nstr(xs[1])}，… を代入して <i>f</i>(${X}) の符号の表を作ろう。`,
           steps: [htable([X, ...xs.map(nstr)], [['<i>f</i>(' + X + ')', ...xs.map(x => nstr(f(x)))]]), `符号が変わるのは ${ch.map(n => `${nstr(n)} と ${nstr(n + 1)}`).join('，')} の間`, `<i>n</i><sub>1</sub> = ${nstr(ch[0])}，<i>n</i><sub>2</sub> = ${nstr(ch[1])}，<i>n</i><sub>3</sub> = ${nstr(ch[2])}`],
           verify: ns => ns.every(n => n.isInt()) && ns[0].n < ns[1].n && ns[1].n < ns[2].n && ns.every(n => f(n.n) * f(n.n + 1) < 0) });
     },
@@ -7841,14 +7865,14 @@ gen('T5-2-8',
           { pre: fp(nstr(t)) + ' =', idea: '<i>f</i>′(<i>a</i>) = lim<sub><i>h</i>→0</sub> {<i>f</i>(<i>a</i> + <i>h</i>) − <i>f</i>(<i>a</i>)}/<i>h</i>。分数の式は通分して <i>h</i> で約分してから <i>h</i> → 0 とする。',
             hint: `${fracHTML(nstr(a), `${nstr(t)} + ${Hh}`)} ${MINUS} ${fracHTML(nstr(a), nstr(t))} を通分しよう。`,
             steps: [`<i>f</i>(${nstr(t)} + ${Hh}) ${MINUS} <i>f</i>(${nstr(t)}) = ${fracHTML(lcH([[-a, Hh]]), `${pn(t)}(${nstr(t)} + ${Hh})`)}`,
-              `${Hh} でわると ${fracHTML(nstr(-a), `${pn(t)}(${nstr(t)} + ${Hh})`)}`, `${Hh} → 0 として ${fracHTML(nstr(-a), `${pn(t)}<sup>2</sup>`)} = ${fh(ans)}`],
+              `${Hh} で割ると ${fracHTML(nstr(-a), `${pn(t)}(${nstr(t)} + ${Hh})`)}`, `${Hh} → 0 として ${fracHTML(nstr(-a), `${pn(t)}<sup>2</sup>`)} = ${fh(ans)}`],
             verify: v => nr(v.toNumber(), dnum(f, t), 1e-6) });
       }
       if (ty === 'sqrt') {
         const c = nz(-4, 4), s = ri(1, 4), t = s * s, ans = F_(c, 2 * s), f = x => c * Math.sqrt(x);
         return qNum(`関数 <i>f</i>(${X}) = ${cf(c)}√${X} の ${X} = ${t} における微分係数を、定義にしたがって求めなさい。`, ans,
           { pre: fp(t) + ' =', idea: '√ の差は、分子の有理化（√A − √B = (A − B)/(√A + √B)）をしてから <i>h</i> で約分する。',
-            hint: `${fracHTML(`√(${t} + ${Hh}) ${MINUS} √${t}`, Hh)} の分子・分母に √(${t} + ${Hh}) + √${t} をかけよう。`,
+            hint: `${fracHTML(`√(${t} + ${Hh}) ${MINUS} √${t}`, Hh)} の分子・分母に √(${t} + ${Hh}) + √${t} を掛けよう。`,
             steps: [`${fracHTML(`√(${t} + ${Hh}) ${MINUS} √${t}`, Hh)} = ${fracHTML('1', `√(${t} + ${Hh}) + √${t}`)}`, `${Hh} → 0 として ${fracHTML('1', `2√${t}`)} = ${fh(F_(1, 2 * s))}`, `<i>f</i>′(${t}) = ${nstr(c)} × ${fh(F_(1, 2 * s))} = ${fh(ans)}`],
             verify: v => nr(v.toNumber(), dnum(f, t), 1e-6) });
       }
@@ -7857,7 +7881,7 @@ gen('T5-2-8',
         { pre: fp(nstr(t)) + ' =', idea: '(<i>a</i> + <i>h</i>)³ = <i>a</i>³ + 3<i>a</i>²<i>h</i> + 3<i>a</i><i>h</i>² + <i>h</i>³ と展開して、<i>h</i> で約分してから <i>h</i> → 0。',
           hint: `(${nstr(t)} + ${Hh})<sup>3</sup> ${MINUS} ${pn(t)}<sup>3</sup> = ${lcH([[3 * t * t, Hh], [3 * t, Hh + '<sup>2</sup>'], [1, Hh + '<sup>3</sup>']])}。`,
           steps: [`<i>f</i>(${nstr(t)} + ${Hh}) ${MINUS} <i>f</i>(${nstr(t)}) = ${lcH([[3 * a * t * t + b, Hh], [3 * a * t, Hh + '<sup>2</sup>'], [a, Hh + '<sup>3</sup>']])}`,
-            `${Hh} でわって ${lcH([[3 * a * t * t + b, ''], [3 * a * t, Hh], [a, Hh + '<sup>2</sup>']])}`, `${Hh} → 0 として ${fh(ans)}`],
+            `${Hh} で割って ${lcH([[3 * a * t * t + b, ''], [3 * a * t, Hh], [a, Hh + '<sup>2</sup>']])}`, `${Hh} → 0 として ${fh(ans)}`],
           verify: v => nr(v.toNumber(), dnum(f, t), 1e-6) });
     },
     () => {   // 微分可能かどうか（4択）
@@ -7883,7 +7907,7 @@ gen('T5-2-8',
       const arg = k => k === 0 ? nstr(t) : `${nstr(t)} ${k > 0 ? '+' : MINUS} ${Math.abs(k) === 1 ? '' : Math.abs(k)}${Hh}`;
       const num = `<i>f</i>(${arg(p)}) ${MINUS} <i>f</i>(${arg(q)})`;
       return qNum(`関数 <i>f</i>(${X}) = ${fH} について、次の極限値を求めなさい。`, ans,
-        { expr: `lim<sub>${Hh}→0</sub> ${fracHTML(num, Hh)}`, idea: '分子に <i>f</i>(<i>a</i>) をひいて足し、微分係数の定義 lim {<i>f</i>(<i>a</i> + <i>kh</i>) − <i>f</i>(<i>a</i>)}/<i>h</i> = <i>k</i> <i>f</i>′(<i>a</i>) の形を2つつくる。',
+        { expr: `lim<sub>${Hh}→0</sub> ${fracHTML(num, Hh)}`, idea: '分子に <i>f</i>(<i>a</i>) を引いて足し、微分係数の定義 lim {<i>f</i>(<i>a</i> + <i>kh</i>) − <i>f</i>(<i>a</i>)}/<i>h</i> = <i>k</i> <i>f</i>′(<i>a</i>) の形を2つ作る。',
           hint: `分子を {<i>f</i>(${arg(p)}) ${MINUS} <i>f</i>(${nstr(t)})} ${MINUS} {<i>f</i>(${arg(q)}) ${MINUS} <i>f</i>(${nstr(t)})} と分けよう。`,
           steps: [`= ${nstr(p)}${fp(nstr(t))} ${MINUS} ${pn(q)}${fp(nstr(t))} = ${p - q}${fp(nstr(t))}`, `<i>f</i>′(${X}) = ${dH} より ${fp(nstr(t))} = ${fh(fd)}`, `${p - q} × ${fd.isNeg() ? '(' + fh(fd) + ')' : fh(fd)} = ${fh(ans)}`],
           verify: v => { const h = 1e-5, L = ((f(t + p * h) - f(t + q * h)) / h + (f(t - p * h) - f(t - q * h)) / -h) / 2; return nr(v.toNumber(), L, 1e-6); } });
@@ -7928,7 +7952,7 @@ gen('T5-2-8',
       const fH = m > 0 && Math.random() < 0.5 ? (nn === 2 ? '√' : `<sup>${nn}</sup>√`) + (m === 1 ? X : `${X}<sup>${m}</sup>`) : `${X}<sup>${expH(e)}</sup>`;
       const e1 = e.sub(F_(1));
       return qNum(`関数 <i>f</i>(${X}) = ${fH}（${X} &gt; 0）について、${fp(t)} を求めなさい。`, ans,
-        { idea: '(<i>x</i><sup><i>r</i></sup>)′ = <i>r</i><i>x</i><sup><i>r</i>−1</sup> は、<i>r</i> が有理数でも成り立つ。累乗根は分数の指数になおす。',
+        { idea: '(<i>x</i><sup><i>r</i></sup>)′ = <i>r</i><i>x</i><sup><i>r</i>−1</sup> は、<i>r</i> が有理数でも成り立つ。累乗根は分数の指数に直す。',
           hint: `<i>f</i>(${X}) = ${X}<sup>${expH(e)}</sup>。${t} = ${k}<sup>${nn}</sup> を使うと計算しやすい。`,
           steps: [`<i>f</i>′(${X}) = ${fh(e)}${X}<sup>${expH(e1)}</sup>`, `${t}<sup>${expH(e1)}</sup> = ${k}<sup>${nstr(m - nn)}</sup>`, `${fp(t)} = ${fh(ans)}`],
           verify: v => nr(v.toNumber(), dnum(f, t), 1e-6) });
@@ -7949,7 +7973,7 @@ gen('T5-2-8',
       const n = ri(1, 3), ans = F_(-n * a, w ** (n + 1)), f = x => 1 / (a * x + b) ** n;
       return qNum(`関数 <i>f</i>(${X}) = ${fracHTML('1', n === 1 ? L : `(${L})<sup>${n}</sup>`)} について、${fp(nstr(t))} を求めなさい。`, ans,
         { idea: '1/(<i>ax</i> + <i>b</i>)<sup><i>n</i></sup> = (<i>ax</i> + <i>b</i>)<sup>−<i>n</i></sup> とみて、合成関数の微分を使う。',
-          hint: `<i>f</i>(${X}) = (${L})<sup>${MINUS}${n}</sup>。外側を微分して、中身の微分 ${nstr(a)} をかける。`,
+          hint: `<i>f</i>(${X}) = (${L})<sup>${MINUS}${n}</sup>。外側を微分して、中身の微分 ${nstr(a)} を掛ける。`,
           steps: [`<i>f</i>′(${X}) = ${nstr(-n)}(${L})<sup>${MINUS}${n + 1}</sup> × ${pn(a)} = ${fracHTML(nstr(-n * a), `(${L})<sup>${n + 1}</sup>`)}`, `${X} = ${nstr(t)} のとき ${L} = ${nstr(w)}`, `${fp(nstr(t))} = ${fh(ans)}`],
           verify: v => nr(v.toNumber(), dnum(f, t), 1e-6) });
     },
@@ -7969,7 +7993,7 @@ gen('T5-2-8',
       const g = y => { let lo = -10, hi = 10; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
       return qNum(`関数 <i>f</i>(${X}) = ${pH(cs)} の逆関数を <i>g</i>(${X}) とするとき、<i>g</i>′(${nstr(c)}) を求めなさい。`, ans,
         { idea: '逆関数の導関数：<i>y</i> = <i>g</i>(<i>x</i>) ⇔ <i>x</i> = <i>f</i>(<i>y</i>) なので <i>dy</i>/<i>dx</i> = 1/(<i>dx</i>/<i>dy</i>) = 1/<i>f</i>′(<i>y</i>)。',
-          hint: `<i>g</i>(${nstr(c)}) は <i>f</i>(${Y}) = ${nstr(c)} となる ${Y}。${Y} = ${nstr(t)} をためしてみよう。`,
+          hint: `<i>g</i>(${nstr(c)}) は <i>f</i>(${Y}) = ${nstr(c)} となる ${Y}。${Y} = ${nstr(t)} を試してみよう。`,
           steps: [`<i>f</i>(${nstr(t)}) = ${nstr(c)} より <i>g</i>(${nstr(c)}) = ${nstr(t)}`, `<i>f</i>′(${X}) = ${pH(dCs(cs))}，<i>f</i>′(${nstr(t)}) = ${n * t ** (n - 1) + a}`, `<i>g</i>′(${nstr(c)}) = ${fracHTML('1', fp(nstr(t)))} = ${fh(ans)}`],
           verify: v => nr(v.toNumber(), dnum(g, c), 1e-6) });
     });
@@ -7983,7 +8007,7 @@ gen('T5-2-8',
       const ag = kx(k), fH = lcH([[A, `sin ${ag}`], [B, `cos ${ag}`]]), f = x => A * Math.sin(k * x) + B * Math.cos(k * x);
       return qMulti(`関数 <i>f</i>(${X}) = ${fH} について、${fp(ang(d))} を <i>a</i> + <i>b</i>√3（<i>a</i>，<i>b</i> は有理数）の形で表すとき、<i>a</i>，<i>b</i> を求めなさい。`,
         [{ label: '<i>a</i>', answer: a }, { label: '<i>b</i>', answer: b }],
-        { idea: '(sin <i>x</i>)′ = cos <i>x</i>，(cos <i>x</i>)′ = −sin <i>x</i>。sin <i>kx</i> は合成関数なので、さらに中身の微分 <i>k</i> をかける。',
+        { idea: '(sin <i>x</i>)′ = cos <i>x</i>，(cos <i>x</i>)′ = −sin <i>x</i>。sin <i>kx</i> は合成関数なので、さらに中身の微分 <i>k</i> を掛ける。',
           hint: `<i>f</i>′(${X}) = ${lcH([[A * k, `cos ${ag}`], [-B * k, `sin ${ag}`]])}。`,
           steps: [`<i>f</i>′(${X}) = ${lcH([[A * k, `cos ${ag}`], [-B * k, `sin ${ag}`]])}`, `${X} = ${ang(d)} のとき ${ag} = ${ang(d * k)}：cos ${ang(d * k)} = ${r3H(cr, cq)}，sin ${ang(d * k)} = ${r3H(sr, sq)}`, `${fp(ang(d))} = ${r3H(a, b)}`],
           verify: ([P1, Q1]) => nr(P1.toNumber() + Q1.toNumber() * Math.sqrt(3), dnum(f, th), 1e-7) });
@@ -7994,7 +8018,7 @@ gen('T5-2-8',
         const c2 = { 0: F_(1), 30: F_(3, 4), 150: F_(3, 4), 45: F_(1, 2), 135: F_(1, 2), 60: F_(1, 4), 120: F_(1, 4) }[phi], ans = F_(A * k).div(c2), th = Math.PI * phi / 180 / k;
         const ag = kx(k), dH = piH(F_(phi, 180 * k)), f = x => A * Math.tan(k * x);
         return qNum(`関数 <i>f</i>(${X}) = ${cf(A)}tan ${ag} について、${fp(dH)} を求めなさい。`, ans,
-          { idea: '(tan <i>x</i>)′ = 1/cos²<i>x</i>。tan <i>kx</i> はさらに中身の微分 <i>k</i> をかける。',
+          { idea: '(tan <i>x</i>)′ = 1/cos²<i>x</i>。tan <i>kx</i> はさらに中身の微分 <i>k</i> を掛ける。',
             hint: `<i>f</i>′(${X}) = ${fracHTML(nstr(A * k), `cos<sup>2</sup> ${ag}`)}。`,
             steps: [`<i>f</i>′(${X}) = ${fracHTML(nstr(A * k), `cos<sup>2</sup> ${ag}`)}`, `${X} = ${dH} のとき ${ag} = ${piH(F_(phi, 180))}，cos<sup>2</sup> ${piH(F_(phi, 180))} = ${fh(c2)}`, `${fp(dH)} = ${nstr(A * k)} ÷ ${fh(c2)} = ${fh(ans)}`],
             verify: v => nr(v.toNumber(), dnum(f, th), 1e-6) });
@@ -8019,8 +8043,8 @@ gen('T5-2-8',
         [`sin(${k}${X} + 1)`, x => S(k * x + 1), [[`${k} cos(${k}${X} + 1)`, x => k * C(k * x + 1)], [`cos(${k}${X} + 1)`, x => C(k * x + 1)], [`${MINUS}${k} cos(${k}${X} + 1)`, x => -k * C(k * x + 1)], [`${k} sin(${k}${X} + 1)`, x => k * S(k * x + 1)]]]];
       const [fH, f, opts] = pick(forms), all = opts.map(([h, g]) => fnOpt(`${Y}′ = ${h}`, g));
       return chooseFn(`関数 ${Y} = ${fH} の導関数を選びなさい。`, all[0], all.slice(1), x => dnum(f, x), SAMP_T,
-        { idea: '(sin <i>x</i>)′ = cos <i>x</i>，(cos <i>x</i>)′ = −sin <i>x</i>，(tan <i>x</i>)′ = 1/cos²<i>x</i>。中身が <i>x</i> でないときは合成関数の微分（中身の微分をかける）、積・商はそれぞれの公式。',
-          hint: '外側の関数を微分してから、中身の微分をかけるのを忘れないように。',
+        { idea: '(sin <i>x</i>)′ = cos <i>x</i>，(cos <i>x</i>)′ = −sin <i>x</i>，(tan <i>x</i>)′ = 1/cos²<i>x</i>。中身が <i>x</i> でないときは合成関数の微分（中身の微分を掛ける）、積・商はそれぞれの公式。',
+          hint: '外側の関数を微分してから、中身の微分を掛けるのを忘れないように。',
           steps: [`${Y} = ${fH}`, `${all[0].html}`] });
     });
 
@@ -8150,7 +8174,7 @@ gen('T5-2-8',
       return qMulti(`関数 ${Y} = ${yH} が、つねに ${Y}″ + <i>a</i>${Y}′ + <i>b</i>${Y} = 0 を満たすように、定数 <i>a</i>，<i>b</i> の値を求めなさい。`,
         [{ label: '<i>a</i>', answer: F_(a) }, { label: '<i>b</i>', answer: F_(b) }],
         { idea: `${Y}′，${Y}″ を計算して代入し、どんな <i>x</i> でも 0 になるように、同じ形の項（${ty === 'ee' ? '<i>e</i> の各項' : ty === 'xe' ? '<i>x</i><i>e</i><sup>…</sup> と <i>e</i><sup>…</sup>' : 'sin と cos'}）の係数を 0 にする。`,
-          hint: ty === 'es' ? 'sin の項と cos の項の係数が、どちらも 0 になる条件をつくろう。' : `${Y}′，${Y}″ を求めて、${ex('…')} の項ごとに係数をまとめよう。`,
+          hint: ty === 'es' ? 'sin の項と cos の項の係数が、どちらも 0 になる条件を作ろう。' : `${Y}′，${Y}″ を求めて、${ex('…')} の項ごとに係数をまとめよう。`,
           steps: ty === 'ee' ? [`${ex('<i>px</i>')} は <i>p</i><sup>2</sup> + <i>ap</i> + <i>b</i> = 0 のとき方程式を満たす`, `<i>p</i> の2つの値が解になる2次方程式 → <i>a</i> = ${MINUS}(和)，<i>b</i> = (積)`, `<i>a</i> = ${nstr(a)}，<i>b</i> = ${nstr(b)}`]
             : [`${Y}′，${Y}″ を代入して、項ごとに係数を比べる`, `<i>a</i> = ${nstr(a)}，<i>b</i> = ${nstr(b)}`],
           verify: ([A1, B1]) => [0.31, -0.47, 0.83].every(x => { const y0 = cauchy(fc, x, 0), y1 = cauchy(fc, x, 1), y2 = cauchy(fc, x, 2); return Math.abs(y2 + A1.toNumber() * y1 + B1.toNumber() * y0) < 1e-8 * (1 + Math.abs(y2) + Math.abs(y1) + Math.abs(y0)); }) });
@@ -8321,16 +8345,16 @@ gen('T5-2-8',
           steps: [`${Y}′ = ${dH}，${X} = ${nstr(t)} のとき 接線の傾き ${fh(d)}`, normal ? `法線の傾き ${MINUS}1 ÷ ${pr(d)} = ${fh(M)}` : `傾き ${fh(M)}`, `${Y} ${MINUS} ${pr(y0)} = ${fh(M)}${t ? `(${lin(t)})` : X} → ${Y} = ${lcH([[M, X], [K, '']])}`],
           verify: ([M1, K1]) => { const s = dnum(f, t), m = M1.toNumber(); return (normal ? nr(m * s, -1, 1e-6) : nr(m, s, 1e-6)) && nr(f(t), m * t + K1.toNumber(), 1e-9); } });
     },
-    () => {   // 曲線の外の点からひいた接線
+    () => {   // 曲線の外の点から引いた接線
       if (Math.random() < 0.5) {
         const k = ri(1, 2), c = ri(1, 2), a = k * k, M = F_(c, 2 * k), Nn = F_(c * k, 2), x1 = 2 * a + 1.5;
         const F = axesFig({ x0: -a - 0.6, x1, y0: -0.6, y1: c * Math.sqrt(x1) + 0.4, aria: '曲線と接線の図' });
         F.fn(x => c * Math.sqrt(x), 0, x1).fn(x => M.toNumber() * x + Nn.toNumber(), -a - 0.6, x1, 'hl').pt('P', -a, 0, 270).pt('T', a, c * k, 120);
-        return qMulti(`点 P(${nstr(-a)}, 0) から曲線 ${Y} = ${cf(c)}√${X} に接線をひく。接線の方程式を ${Y} = <i>m</i>${X} + <i>n</i> の形で表すとき、<i>m</i>，<i>n</i> を求めなさい。`,
+        return qMulti(`点 P(${nstr(-a)}, 0) から曲線 ${Y} = ${cf(c)}√${X} に接線を引く。接線の方程式を ${Y} = <i>m</i>${X} + <i>n</i> の形で表すとき、<i>m</i>，<i>n</i> を求めなさい。`,
           [{ label: '<i>m</i>', answer: M }, { label: '<i>n</i>', answer: Nn }],
-          { fig: F.done(), idea: '接点を (<i>t</i>, <i>f</i>(<i>t</i>)) とおいて接線の方程式をつくり、それが点 P を通る条件から <i>t</i> を求める。',
+          { fig: F.done(), idea: '接点を (<i>t</i>, <i>f</i>(<i>t</i>)) とおいて接線の方程式を作り、それが点 P を通る条件から <i>t</i> を求める。',
             hint: `接点 T(<i>t</i>, ${cf(c)}√<i>t</i>) での接線は ${Y} = ${fracHTML(nstr(c), '2√<i>t</i>')}(${X} ${MINUS} <i>t</i>) + ${cf(c)}√<i>t</i>。`,
-            steps: [`点 P を通るので 0 = ${fracHTML(nstr(c), '2√<i>t</i>')}(${nstr(-a)} ${MINUS} <i>t</i>) + ${cf(c)}√<i>t</i>`, `両辺に 2√<i>t</i> をかけて整理すると <i>t</i> = ${a}`, `接線 ${Y} = ${lcH([[M, X], [Nn, '']])}`],
+            steps: [`点 P を通るので 0 = ${fracHTML(nstr(c), '2√<i>t</i>')}(${nstr(-a)} ${MINUS} <i>t</i>) + ${cf(c)}√<i>t</i>`, `両辺に 2√<i>t</i> を掛けて整理すると <i>t</i> = ${a}`, `接線 ${Y} = ${lcH([[M, X], [Nn, '']])}`],
             verify: ([M1, N1]) => { const m = M1.toNumber(), n = N1.toNumber(); return m > 0 && Math.abs(n - m * a) < 1e-9 && Math.abs(c * c - 4 * m * n) < 1e-9; } });
       }
       let t1, t2; do { t1 = nz(-3, 3); t2 = nz(-3, 3); } while (t1 >= t2 || ![1, 2, -1, -2].includes(t1 + t2));
@@ -8340,9 +8364,9 @@ gen('T5-2-8',
       F.fn(x => 1 / x, x0, -0.02).fn(x => 1 / x, 0.02, x1);
       for (const t of [t1, t2]) F.fn(x => -x / (t * t) + 2 / t, x0, x1, 'hl');
       F.pt('P', p, q, q > 0 ? 90 : 270);
-      return qMulti(`点 P(${nstr(p)}, ${nstr(q)}) から曲線 ${Y} = ${fracHTML('1', X)} にひいた2本の接線の傾きを求めなさい。`,
+      return qMulti(`点 P(${nstr(p)}, ${nstr(q)}) から曲線 ${Y} = ${fracHTML('1', X)} に引いた2本の接線の傾きを求めなさい。`,
         [{ label: '傾き（小さいほう）', answer: lo2 }, { label: '傾き（大きいほう）', answer: hi2 }],
-        { fig: F.done(), idea: '接点を (<i>t</i>, 1/<i>t</i>) とおいて接線の方程式をつくり、点 P を通る条件から <i>t</i> を求める。',
+        { fig: F.done(), idea: '接点を (<i>t</i>, 1/<i>t</i>) とおいて接線の方程式を作り、点 P を通る条件から <i>t</i> を求める。',
           hint: `接点 (<i>t</i>, ${fracHTML('1', '<i>t</i>')}) での接線は ${Y} = ${MINUS}${fracHTML('1', '<i>t</i><sup>2</sup>')}${X} + ${fracHTML('2', '<i>t</i>')}。`,
           steps: [`P を通るので ${nstr(q)} = ${MINUS}${fracHTML(nstr(p), '<i>t</i><sup>2</sup>')} + ${fracHTML('2', '<i>t</i>')} → ${lcH([[q, '<i>t</i><sup>2</sup>'], [-2, '<i>t</i>'], [p, '']])} = 0`, `<i>t</i> = ${nstr(t1)}，${nstr(t2)}`, `傾き ${MINUS}1/<i>t</i><sup>2</sup> は ${fh(lo2)}，${fh(hi2)}`],
           verify: ([A, B]) => A.cmp(B) < 0 && [A, B].every(M1 => { const m = M1.toNumber(); return m < 0 && Math.abs((q - m * p) ** 2 + 4 * m) < 1e-9; }) });
@@ -8413,7 +8437,7 @@ gen('T5-2-8',
           o(`${d} &lt; ${fracHTML(`${B} ${MINUS} ${A}`, `2√${B}`)}`, ([a, b]) => D([a, b]) < (b - a) / (2 * Math.sqrt(b))), o(`${d} &gt; ${fracHTML(`${B} ${MINUS} ${A}`, `2√${A}`)}`, ([a, b]) => D([a, b]) > (b - a) / (2 * Math.sqrt(a))), o(`${d} &gt; ${B} ${MINUS} ${A}`, ([a, b]) => D([a, b]) > b - a)];
       }
       return chooseIv(`0 &lt; ${A} &lt; ${B} のとき、<i>f</i>(${X}) = ${fH} に区間 ${A} ≦ ${X} ≦ ${B} で平均値の定理を使うと示される不等式を選びなさい。`, right, shuffle(wr), () => true, pts,
-        { idea: '{<i>f</i>(<i>b</i>) − <i>f</i>(<i>a</i>)}/(<i>b</i> − <i>a</i>) = <i>f</i>′(<i>c</i>)（<i>a</i> &lt; <i>c</i> &lt; <i>b</i>）として、<i>f</i>′ が増加か減少かを使って <i>f</i>′(<i>c</i>) をはさむ。',
+        { idea: '{<i>f</i>(<i>b</i>) − <i>f</i>(<i>a</i>)}/(<i>b</i> − <i>a</i>) = <i>f</i>′(<i>c</i>)（<i>a</i> &lt; <i>c</i> &lt; <i>b</i>）として、<i>f</i>′ が増加か減少かを使って <i>f</i>′(<i>c</i>) を挟む。',
           hint: `<i>f</i>′(${X}) は ${ty === 'exp' ? '増加' : '減少'}関数。<i>f</i>′(<i>b</i>) と <i>f</i>′(<i>a</i>) の間に <i>f</i>′(<i>c</i>) がある。`,
           steps: [`${d} = (${B} ${MINUS} ${A})${fp('<i>c</i>')}，${A} &lt; <i>c</i> &lt; ${B}`, `${fp(X)} は${ty === 'exp' ? '増加' : '減少'}するので ${ty === 'exp' ? `${fp(A)} &lt; ${fp('<i>c</i>')} &lt; ${fp(B)}` : `${fp(B)} &lt; ${fp('<i>c</i>')} &lt; ${fp(A)}`}`, right.html] });
     });
@@ -8478,12 +8502,12 @@ gen('T5-2-8',
       const p = ri(-2, 2), sq = ri(1, 3), b = ri(-3, 3), c = sq * sq - p * p - b * p, askMax = Math.random() < 0.5;
       const x0 = askMax ? p - sq : p + sq, val = askMax ? 2 * p + b - 2 * sq : 2 * p + b + 2 * sq, f = x => (x * x + b * x + c) / (x - p);
       return qNum(`関数 <i>f</i>(${X}) = ${fracHTML(pH([1, b, c]), lin(p))} の${askMax ? '極大値' : '極小値'}を求めなさい。`, F_(val),
-        { idea: '分子を分母でわって <i>f</i>(<i>x</i>) = (1次式) + (定数)/(<i>x</i> − <i>p</i>) の形にすると微分しやすい。この関数では、極大値のほうが極小値より小さい。',
+        { idea: '分子を分母で割って <i>f</i>(<i>x</i>) = (1次式) + (定数)/(<i>x</i> − <i>p</i>) の形にすると微分しやすい。この関数では、極大値のほうが極小値より小さい。',
           hint: `<i>f</i>(${X}) = ${lcH([[1, X], [b + p, '']])} + ${fracHTML(sq * sq, lin(p))} と変形しよう。`,
           steps: [`<i>f</i>′(${X}) = 1 ${MINUS} ${fracHTML(sq * sq, `(${lin(p)})<sup>2</sup>`)} = ${fracHTML(`(${lin(p - sq)})(${lin(p + sq)})`, `(${lin(p)})<sup>2</sup>`)}`, `${X} = ${nstr(p - sq)} で極大、${X} = ${nstr(p + sq)} で極小（${X} = ${nstr(p)} では定義されない）`, `${askMax ? '極大値' : '極小値'} <i>f</i>(${nstr(x0)}) = ${nstr(val)}`],
           verify: v => { const r = gmin(x => (askMax ? -1 : 1) * f(x), x0 - sq / 2, x0 + sq / 2), ext = (askMax ? -1 : 1) * r[1]; return Math.abs(r[0] - x0) < sq / 2 - 0.01 && nr(v.toNumber(), ext, 1e-9); } });
     },
-    () => {   // 三角関数をふくむ関数の最大値・最小値（aπ + b√3 の形）
+    () => {   // 三角関数を含む関数の最大値・最小値（aπ + b√3 の形）
       const fn = pick(['cos', 'sin']), sc = pick([1, -1]), end = pick([180, 360]);
       const f = x => x + 2 * sc * (fn === 'cos' ? Math.cos(x) : Math.sin(x));
       const crit = fn === 'cos' ? (sc > 0 ? [30, 150] : [210, 330]) : (sc > 0 ? [120, 240] : [60, 300]);
@@ -8496,7 +8520,7 @@ gen('T5-2-8',
       const fH = `${X} ${sc > 0 ? '+' : MINUS} 2 ${fn} ${X}`, dH = fn === 'cos' ? `1 ${sc > 0 ? MINUS : '+'} 2 sin ${X}` : `1 ${sc > 0 ? '+' : MINUS} 2 cos ${X}`;
       return qMulti(`関数 <i>f</i>(${X}) = ${fH}（0 ≦ ${X} ≦ ${ang(end)}）の${askMax ? '最大値' : '最小値'}を <i>a</i>π + <i>b</i>√3（<i>a</i>，<i>b</i> は有理数）の形で表すとき、<i>a</i>，<i>b</i> を求めなさい。`,
         [{ label: '<i>a</i>', answer: best.a }, { label: '<i>b</i>', answer: best.b }],
-        { idea: '区間の中の極値と、区間の両端の値をくらべる。', hint: `<i>f</i>′(${X}) = ${dH}。<i>f</i>′(${X}) = 0 となる ${X} を求めよう。`,
+        { idea: '区間の中の極値と、区間の両端の値を比べる。', hint: `<i>f</i>′(${X}) = ${dH}。<i>f</i>′(${X}) = 0 となる ${X} を求めよう。`,
           steps: [`<i>f</i>′(${X}) = ${dH} = 0 → ${X} = ${crit.filter(d => d < end).map(ang).join('，')}`, cand.map(o => `<i>f</i>(${ang(o.d)}) = ${lcH([[o.a, 'π'], [o.b, '√3'], [o.r, '']])}`).join('，'), `${askMax ? '最大値' : '最小値'} ${lcH([[best.a, 'π'], [best.b, '√3']])}（${X} = ${ang(best.d)}）`],
           verify: ([A1, B1]) => { const e = Math.PI * end / 180, w = (askMax ? -1 : 1) * gminAll(x => (askMax ? -1 : 1) * f(x), 0, e); return nr(A1.toNumber() * Math.PI + B1.toNumber() * Math.sqrt(3), w, 1e-9); } });
     },
@@ -8540,7 +8564,7 @@ gen('T5-2-8',
       if (Math.abs(yv - y0.toNumber()) > 1e-9) return null;
       return qMulti(`曲線 ${Y} = ${fH} の変曲点のうち、${X} 座標が${larger ? '大きい' : '小さい'}ほうの座標を求めなさい。`,
         [{ label: `${X} 座標`, answer: F_(x0) }, { label: `${Y} 座標`, answer: y0 }],
-        { idea: '変曲点は、グラフの凹凸（上に凸・下に凸）が入れかわる点。<i>y</i>″ = 0 となり、その前後で <i>y</i>″ の符号が変わる点をさがす。', hint,
+        { idea: '変曲点は、グラフの凹凸（上に凸・下に凸）が入れ替わる点。<i>y</i>″ = 0 となり、その前後で <i>y</i>″ の符号が変わる点を探す。', hint,
           steps: st.concat([`${X} = ${nstr(x0)} のとき ${Y} = ${fh(y0)}`, `変曲点 (${nstr(x0)}, ${fh(y0)})`]),
           verify: ([X1, Y1]) => {
             const d2 = x => cauchy(fc, x, 2, 0.4, 64), roots = [];
@@ -8581,8 +8605,8 @@ gen('T5-2-8',
       F.fn(f, p - 5, p - 0.01, undefined, 200).fn(f, p + 0.01, p + 5, undefined, 200).fn(x => a * x + q, p - 5, p + 5, 'dash').curve(() => p, s => s, ym - 6, ym + 6, 'dash', 20);
       return qMulti(`曲線 ${Y} = ${fracHTML(pH(num), lin(p))} の漸近線は、2直線 ${X} = <i>p</i>，${Y} = <i>m</i>${X} + <i>n</i> である。<i>p</i>，<i>m</i>，<i>n</i> の値を求めなさい。`,
         [{ label: '<i>p</i>', answer: F_(p) }, { label: '<i>m</i>', answer: F_(a) }, { label: '<i>n</i>', answer: F_(q) }],
-        { fig: F.done(), idea: '分子を分母でわって (1次式) + (定数)/(<i>x</i> − <i>p</i>) の形にする。<i>x</i> → ±∞ で分数の部分 → 0 なので、1次式の直線が漸近線。分母 = 0 の <i>x</i> では <i>y</i> → ±∞。',
-          hint: `${pH(num)} を ${lin(p)} でわろう（商と余り）。`,
+        { fig: F.done(), idea: '分子を分母で割って (1次式) + (定数)/(<i>x</i> − <i>p</i>) の形にする。<i>x</i> → ±∞ で分数の部分 → 0 なので、1次式の直線が漸近線。分母 = 0 の <i>x</i> では <i>y</i> → ±∞。',
+          hint: `${pH(num)} を ${lin(p)} で割ろう（商と余り）。`,
           steps: [`${Y} = ${lcH([[a, X], [q, '']])} ${k < 0 ? MINUS : '+'} ${fracHTML(Math.abs(k), lin(p))}`, `${X} → ${nstr(p)} で ${Y} → ±∞ なので ${X} = ${nstr(p)} が漸近線`, `${X} → ±∞ で ${fracHTML(nstr(k), lin(p))} → 0 なので ${Y} = ${lcH([[a, X], [q, '']])} が漸近線`],
           verify: ([P1, M1, N1]) => { const pp = P1.toNumber(), m = M1.toNumber(), n = N1.toNumber(), Xb = 1e6; return Math.abs(f(pp + 1e-7)) > 1e5 && Math.abs(f(Xb) - m * Xb - n) < 1e-3 && Math.abs(f(-Xb) + m * Xb - n) < 1e-3; } });
     });
@@ -8609,18 +8633,18 @@ gen('T5-2-8',
         { idea: '定数を右辺に分離して、<i>y</i> = <i>f</i>(<i>x</i>) のグラフと直線 <i>y</i> = <i>a</i> の共有点の個数を数える。グラフは増減と、端（±∞ や定義されない点の近く）でのようすから描く。', hint,
           steps: st.concat([`直線 ${Y} = ${fh(a)} との共有点は ${n} 個`]), verifyOpt: o => o.key === 'N' + cnt(g, pieces) + '個' });
     },
-    () => {   // e^{kx} ≧ ax，log x ≦ ax^k がつねに成り立つ a（e をふくむ）
+    () => {   // e^{kx} ≧ ax，log x ≦ ax^k がつねに成り立つ a（e を含む）
       if (Math.random() < 0.55) {
         const k = pick([F_(1), F_(2), F_(3), F_(1, 2), F_(1, 3)]), kv = k.toNumber(), kH = k.isInt() ? kx(k.n) : `${X}/${k.d}`;
         return qNum(`${X} &gt; 0 のすべての ${X} で、不等式 ${ex(kH)} ≧ <i>a</i>${X} が成り立つような定数 <i>a</i> の最大値を求めなさい。`, k,
-          { post: ' ' + EE, idea: '<i>x</i> &gt; 0 なので両辺を <i>x</i> でわって <i>a</i> ≦ <i>e</i><sup><i>kx</i></sup>/<i>x</i>。右辺の最小値が <i>a</i> の最大値。',
+          { post: ' ' + EE, idea: '<i>x</i> &gt; 0 なので両辺を <i>x</i> で割って <i>a</i> ≦ <i>e</i><sup><i>kx</i></sup>/<i>x</i>。右辺の最小値が <i>a</i> の最大値。',
             hint: `<i>g</i>(${X}) = ${fracHTML(ex(kH), X)} の最小値を求めよう。<i>g</i>′(${X}) = ${fracHTML(`(${k.isInt() ? kx(k.n) : X + '/' + k.d} ${MINUS} 1)${ex(kH)}`, X + '<sup>2</sup>')}。`,
             steps: [`<i>a</i> ≦ ${fracHTML(ex(kH), X)} = <i>g</i>(${X})`, `<i>g</i>(${X}) は ${X} = ${fh(F_(1).div(k))} で最小値 ${k.eq(F_(1)) ? EE : `${fracHTML(EE, fh(F_(1).div(k)))} = ${fh(k)}${EE}`}`, `<i>a</i> の最大値 ${k.eq(F_(1)) ? '' : fh(k)}${EE}`],
             verify: v => nr(v.toNumber() * Math.E, gmin(x => Math.exp(kv * x) / x, 0.01, 20)[1], 1e-9) });
       }
       const k = ri(1, 3);
       return qNum(`${X} &gt; 0 のすべての ${X} で、不等式 ${LOG} ${X} ≦ <i>a</i>${X}${k > 1 ? `<sup>${k}</sup>` : ''} が成り立つような定数 <i>a</i> の最小値を求めなさい。`, F_(1, k),
-        { post: ' × ' + fracHTML('1', EE), idea: '両辺を <i>x</i><sup><i>k</i></sup>（&gt; 0）でわって <i>a</i> ≧ (log <i>x</i>)/<i>x</i><sup><i>k</i></sup>。右辺の最大値が <i>a</i> の最小値。',
+        { post: ' × ' + fracHTML('1', EE), idea: '両辺を <i>x</i><sup><i>k</i></sup>（&gt; 0）で割って <i>a</i> ≧ (log <i>x</i>)/<i>x</i><sup><i>k</i></sup>。右辺の最大値が <i>a</i> の最小値。',
           hint: `<i>g</i>(${X}) = ${fracHTML(`${LOG} ${X}`, X + (k > 1 ? `<sup>${k}</sup>` : ''))} の最大値を求めよう。`,
           steps: [`<i>g</i>′(${X}) = ${fracHTML(`1 ${MINUS} ${k > 1 ? k : ''}${LOG} ${X}`, X + `<sup>${k + 1}</sup>`)}`, `${X} = ${k > 1 ? `${EE}<sup>1/${k}</sup>` : EE} で最大値 ${fracHTML('1', (k > 1 ? k : '') + EE)}`, `<i>a</i> の最小値 ${fracHTML('1', (k > 1 ? k : '') + EE)}`],
           verify: v => nr(v.toNumber() / Math.E, -gmin(x => -Math.log(x) / x ** k, 0.5, 20)[1], 1e-9) });
@@ -8813,7 +8837,7 @@ gen('T5-2-8',
       const o = (cc, e) => op(cxe(cc, e), pw(cc, e));
       const right = o(c, r1), wr = [o(K, r1), o(K.mul(r), r.sub(F_(1))), o(c.neg(), r1), o(K.mul(r1), r1)];
       return chooseFn(`不定積分 ∫ ${cxe(K, r)} <i>dx</i> を選びなさい（<i>C</i> は積分定数，${X} &gt; 0）。`, right, wr, pw(K, r), SAMP_P,
-        { idea: 'まず xʳ の形に直してから、∫xʳ dx = xʳ⁺¹/(r + 1) + C（r ≠ −1）を使う。答えを微分して、もとの関数にもどるか確かめるとよい。',
+        { idea: 'まず xʳ の形に直してから、∫xʳ dx = xʳ⁺¹/(r + 1) + C（r ≠ −1）を使う。答えを微分して、もとの関数に戻るか確かめるとよい。',
           hint: `${cxe(K, r)} = ${cf(K, xe(r))} と、${X} の何乗かの形に直そう。`,
           steps: [`${cxe(K, r)} = ${cf(K, xe(r))}`, `∫ ${cf(K, xe(r))} <i>dx</i> = ${fh(K)} × ${fh(F_(1).div(r1))}${xe(r1)} + <i>C</i>`, `= ${cxe(c, r1)} + <i>C</i>`] });
     },
@@ -8947,7 +8971,7 @@ gen('T5-2-8',
       const wr = [mk(-r[0], r[1]), mk(r[0], -r[1]), mk(-r[0], -r[1]), isSin ? op(sumT([cf(F_(1, a), `${X} ${S}`), cf(F_(1, a * a), Co)]), x => x * sn(x) / a + cs(x) / (a * a)) : op(sumT([cf(F_(-1, a), `${X} ${Co}`), cf(F_(1, a * a), S)]), x => -x * cs(x) / a + sn(x) / (a * a))];
       const gH = isSin ? cf(F_(-1, a), Co) : cf(F_(1, a), S);
       return chooseFn(`不定積分 ∫ ${X} ${isSin ? S : Co} <i>dx</i> を選びなさい（<i>C</i> は積分定数）。`, mk(r[0], r[1]), wr, x => x * (isSin ? sn(x) : cs(x)), SAMP_T,
-        { idea: '部分積分。f = x（微分すると 1）、g′ = 三角関数とすると、残りの積分がかんたんになる。',
+        { idea: '部分積分。f = x（微分すると 1）、g′ = 三角関数とすると、残りの積分が簡単になる。',
           hint: `<i>f</i> = ${X}，<i>g</i>′ = ${isSin ? S : Co} とすると <i>g</i> = ${gH}。`,
           steps: [`∫ ${X} ${isSin ? S : Co} <i>dx</i> = ${X} × ${isSin ? `(${gH})` : gH} ${MINUS} ∫ ${isSin ? `(${gH})` : gH} <i>dx</i>`, `= ${isSin ? sumT([cf(F_(-1, a), `${X} ${Co}`), cf(F_(1, a * a), S)]) : sumT([cf(F_(1, a), `${X} ${S}`), cf(F_(1, a * a), Co)])} + <i>C</i>`] });
     },
@@ -8971,7 +8995,7 @@ gen('T5-2-8',
       return chooseFn(`不定積分 ∫ ${fracHTML(num, den)} <i>dx</i> を選びなさい（<i>C</i> は積分定数）。`, mk(A, B), [mk(B, A), mk(A, -B), mk(-A, B), mk(-A, -B), mk(1, 1)],
         x => (A + B) * x - (A * be + B * al) === 0 ? 0 : ((A + B) * x - (A * be + B * al)) / ((x - al) * (x - be)), SAMP_T,
         { idea: '分母が因数分解できる分数関数は、部分分数 A/(x − α) + B/(x − β) に分けてから積分する。',
-          hint: `${fracHTML(num, den)} = ${fracHTML('<i>A</i>', pl([1, -al]))} + ${fracHTML('<i>B</i>', pl([1, -be]))} とおいて、分子をくらべて <i>A</i>，<i>B</i> を求めよう。`,
+          hint: `${fracHTML(num, den)} = ${fracHTML('<i>A</i>', pl([1, -al]))} + ${fracHTML('<i>B</i>', pl([1, -be]))} とおいて、分子を比べて <i>A</i>，<i>B</i> を求めよう。`,
           steps: [`${fracHTML(num, den)} = ${sumT([fracT(A, pl([1, -al])), fracT(B, pl([1, -be]))])}`, `与式 = ${sumT([cf(A, La), cf(B, Lb)])} + <i>C</i>`] });
     },
     () => {   // sin²ax，cos²ax（半角の公式）
@@ -9017,7 +9041,7 @@ gen('T5-2-8',
         Fh = sumT([X, cf(2 * q, `log ${X}`), fracT(-q * q, X)]);
       }
       return ABmulti(`次の定積分の値を <i>a</i> + <i>b</i> log 2（<i>a</i>，<i>b</i> は有理数）の形で表すとき、<i>a</i>，<i>b</i> を求めなさい。`, a, b,
-        { expr: intS(Lo, U, integ), idea: '分数式は分子を分母でわって、項ごとに積分する。∫ (1/x) dx = log|x|。log U − log L = log(U/L)。',
+        { expr: intS(Lo, U, integ), idea: '分数式は分子を分母で割って、項ごとに積分する。∫ (1/x) dx = log|x|。log U − log L = log(U/L)。',
           hint: `被積分関数を ${X} の何乗かの和に分けよう。log ${U} ${MINUS} log ${Lo} = log ${U / Lo}${j === 2 ? ' = 2 log 2' : ''}。`,
           steps: [`= [${Fh}]${limH(Lo, U)}`, U / Lo === 2 ? `log ${U} ${MINUS} log ${Lo} = log 2` : `log ${U} ${MINUS} log ${Lo} = log ${U / Lo} = 2 log 2`, `= ${sumT([cs0(a), cf(b, 'log 2')])}`],
           verify: ([A, B]) => nr(A.toNumber() + B.toNumber() * L2, simp(f, Lo, U, 2000), 1e-7) });
@@ -9031,7 +9055,7 @@ gen('T5-2-8',
       const hv = hi === EE ? Math.E : hi === '1' ? 1 : 0.5;
       return ABmulti(`次の定積分の値を <i>a</i>${EE} + <i>b</i>（<i>a</i>，<i>b</i> は有理数）の形で表すとき、<i>a</i>，<i>b</i> を求めなさい。`, a, b,
         { expr: intS(lo, hi, integ), idea: '∫ eˣ dx = eˣ + C，∫ e^{kx} dx = (1/k)e^{kx} + C，∫ (1/x) dx = log|x| + C。e⁰ = 1，log e = 1，log 1 = 0。',
-          hint: `不定積分は ${Fh}。上端 ${hi} と下端 ${lo} を入れてひこう。`,
+          hint: `不定積分は ${Fh}。上端 ${hi} と下端 ${lo} を入れて引こう。`,
           steps: [`= [${Fh}]${limH(lo, hi)}`, `= ${sumT([cf(a, EE), cs0(b)])}`],
           verify: ([A, B]) => nr(A.toNumber() * Math.E + B.toNumber(), simp(f, lo === '1' ? 1 : 0, hv, 2000), 1e-7) });
     },
@@ -9054,7 +9078,7 @@ gen('T5-2-8',
       const sq = `√(${a * a} ${MINUS} ${X}<sup>2</sup>)`;
       const lo = t === 1 ? -a : 0, hi = t === 2 ? F_(a, 2) : F_(a), hiH = t !== 2 ? String(a) : a % 2 ? `${a}/2` : String(a / 2), loH = nstr(lo);
       const val = t === 2 ? null : F_(a * a * (t === 1 ? 2 : 1), 4);
-      const fig = plotFig({ x0: -a - 0.4, x1: a + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: lo, b: hi.toNumber() }], area: circInt(a, lo, hi.toNumber()), aria: '円の一部の面積の図' });
+      const fig = plotFig({ ky: 1, x0: -a - 0.4, x1: a + 0.4, curves: [{ f, x0: -a, x1: a }], fills: [{ lo: () => 0, hi: f, a: lo, b: hi.toNumber() }], area: circInt(a, lo, hi.toNumber()), aria: '円の一部の面積の図' });
       const st0 = `${X} = ${a === 1 ? '' : a} sin θ とおくと <i>dx</i> = ${a === 1 ? '' : a}cos θ <i>d</i>θ，${sq} = ${a === 1 ? '' : a}cos θ`;
       if (t !== 2) return qNum('次の定積分を求めなさい。', val,
         { post: 'π', expr: intS(loH, hiH, sq), fig,
@@ -9147,7 +9171,7 @@ gen('T5-2-8',
       return qNum('次の定積分を求めなさい。', ans,
         { post: 'π', expr: intS('0', 'π/2', `${fnm}<sup>${n}</sup> ${X}`),
           idea: `<i>I</i><sub>n</sub> = ∫₀^{π/2} sinⁿx dx は、部分積分から <i>I</i><sub>n</sub> = (n − 1)/n × <i>I</i><sub>n−2</sub> が成り立つ。<i>I</i><sub>0</sub> = π/2，<i>I</i><sub>1</sub> = 1。${cos ? 'cosⁿx でも同じ値（x = π/2 − t とおくと sin になる）。' : ''}`,
-          hint: `${IN(n)} = ${fracHTML(n - 1, n)} ${IN(n - 2)} をくり返して、${IN(0)} = ${fracHTML('π', 2)} までおりよう。`,
+          hint: `${IN(n)} = ${fracHTML(n - 1, n)} ${IN(n - 2)} を繰り返して、${IN(0)} = ${fracHTML('π', 2)} までおりよう。`,
           steps: [`${IN(n)} = ${wallisChain(n)}`, `= ${symC(ans, 'π')}`],
           verify: v => nr(v.toNumber() * Math.PI, simp(x => (cos ? Math.cos(x) : Math.sin(x)) ** n, 0, Math.PI / 2, 2000), 1e-7) });
     },
@@ -9155,8 +9179,8 @@ gen('T5-2-8',
       const n = pick([3, 5, 5, 7]), cos = Math.random() < 0.4, fnm = cos ? 'cos' : 'sin', ans = wallis(n);
       return qNum('次の定積分を求めなさい。', ans,
         { expr: intS('0', 'π/2', `${fnm}<sup>${n}</sup> ${X}`),
-          idea: '漸化式 Iₙ = (n − 1)/n × Iₙ₋₂ をくり返す。n が奇数なら最後は I₁ = ∫₀^{π/2} sin x dx = 1。',
-          hint: `${IN(n)} = ${fracHTML(n - 1, n)} ${IN(n - 2)} をくり返して、${IN(1)} = 1 までおりよう。`,
+          idea: '漸化式 Iₙ = (n − 1)/n × Iₙ₋₂ を繰り返す。n が奇数なら最後は I₁ = ∫₀^{π/2} sin x dx = 1。',
+          hint: `${IN(n)} = ${fracHTML(n - 1, n)} ${IN(n - 2)} を繰り返して、${IN(1)} = 1 までおりよう。`,
           steps: [`${IN(n)} = ${wallisChain(n)}`, `= ${fh(ans)}`],
           verify: v => nr(v.toNumber(), simp(x => (cos ? Math.cos(x) : Math.sin(x)) ** n, 0, Math.PI / 2, 2000), 1e-7) });
     },
@@ -9201,7 +9225,7 @@ gen('T5-2-8',
         const g = x => k * Math.sqrt(x) - m;
         return qMulti(`${X} &gt; 0 で定義された関数 <i>f</i>(${X}) と定数 <i>a</i> が、等式 ${intS('<i>a</i>', X, '<i>f</i>(<i>t</i>)', 't')} = ${k}√${X} ${MINUS} ${m} を満たす。<i>a</i> の値と <i>f</i>(${c * c}) の値を求めなさい。`,
           [{ label: '<i>a</i>', answer: aV }, { label: `<i>f</i>(${c * c})`, answer: fv }],
-          { idea: '両辺を x で微分すると f(x) がわかる。x = a を代入すると左辺は 0 になるので、a がわかる。',
+          { idea: '両辺を x で微分すると f(x) が分かる。x = a を代入すると左辺は 0 になるので、a が分かる。',
             hint: `両辺を ${X} で微分すると <i>f</i>(${X}) = ${fracHTML(k / 2, `√${X}`)}。${X} = <i>a</i> を代入すると 0 = ${k}√<i>a</i> ${MINUS} ${m}。`,
             steps: [`微分して <i>f</i>(${X}) = ${fracHTML(k / 2, `√${X}`)}，<i>f</i>(${c * c}) = ${fracHTML(k / 2, `√${c * c}`)} = ${fh(fv)}`, `${X} = <i>a</i> を代入：${k}√<i>a</i> = ${m} → √<i>a</i> = ${s} → <i>a</i> = ${s * s}`],
             verify: ([A, V]) => A.toNumber() > 0 && Math.abs(g(A.toNumber())) < 1e-9 && nr(V.toNumber(), dnum(g, c * c), 1e-6) });
@@ -9213,7 +9237,7 @@ gen('T5-2-8',
       const gH = `${cf(2 * k, `${sinF ? 'sin' : 'cos'} ${X}`)} ${k > 0 ? MINUS : '+'} ${rH === '1' ? Math.abs(k) : (Math.abs(k) === 1 ? '' : Math.abs(k)) + rH}`;
       return qMulti(`関数 <i>f</i>(${X}) と定数 <i>a</i>（0 ≦ <i>a</i> ≦ ${fracHTML('π', 2)}）が、等式 ${intS('<i>a</i>', X, '<i>f</i>(<i>t</i>)', 't')} = ${gH} を満たす。<i>a</i> の値と <i>f</i>(${piT(at)}) の値を求めなさい。`,
         [{ label: '<i>a</i>', answer: aV, post: 'π' }, { label: `<i>f</i>(${piT(at)})`, answer: fv }],
-        { idea: '両辺を x で微分すると f(x) がわかる。x = a を代入すると左辺は 0 になるので、三角方程式から a がわかる。',
+        { idea: '両辺を x で微分すると f(x) が分かる。x = a を代入すると左辺は 0 になるので、三角方程式から a が分かる。',
           hint: `微分すると <i>f</i>(${X}) = ${cf(sinF ? 2 * k : -2 * k, `${sinF ? 'cos' : 'sin'} ${X}`)}。${X} = <i>a</i> を代入すると ${sinF ? 'sin' : 'cos'} <i>a</i> = ${fracHTML(rH, 2)}。`,
           steps: [`<i>f</i>(${X}) = ${cf(sinF ? 2 * k : -2 * k, `${sinF ? 'cos' : 'sin'} ${X}`)}，<i>f</i>(${piT(at)}) = ${fh(fv)}`, `${sinF ? 'sin' : 'cos'} <i>a</i> = ${fracHTML(rH, 2)}，0 ≦ <i>a</i> ≦ ${fracHTML('π', 2)} → <i>a</i> = ${piT(aV)}`],
           verify: ([A, V]) => { const av = A.toNumber() * Math.PI; return av >= -1e-12 && av <= Math.PI / 2 + 1e-12 && Math.abs(g(av)) < 1e-9 && nr(V.toNumber(), dnum(g, at.toNumber() * Math.PI), 1e-6); } });
@@ -9261,7 +9285,7 @@ gen('T5-2-8',
       return qNum('次の極限値を求めなさい。', ans,
         { pre: 'log', expr: `${LIMN}${expr}`,
           idea: `区分求積法：lim (1/n) Σ f(k/n) = ∫₀¹ f(x) dx。${t === 0 ? '' : 'k が 1 〜 mn まで動くと、k/n は 0 〜 m の区間を分けた点になるので ∫₀ᵐ。'}`,
-          hint: `分母・分子を ${NN}${t === 2 ? '<sup>2</sup>' : ''} でわって、${fracHTML('1', NN)} × (${fracHTML(KK, NN)} の式) の形にしよう。`,
+          hint: `分母・分子を ${NN}${t === 2 ? '<sup>2</sup>' : ''} で割って、${fracHTML('1', NN)} × (${fracHTML(KK, NN)} の式) の形にしよう。`,
           steps: [`= ${LIMN}${step1}`, `= ${intS('0', String(top), fH)}`, `= [${Fh}]${limH('0', String(top))} = log ${ans.n}`],
           verify: v => v.toNumber() > 0 && nr(Math.log(v.toNumber()), limSum(term, top), 1e-6) });
     },
@@ -9273,7 +9297,7 @@ gen('T5-2-8',
       return qNum('次の極限値を求めなさい。', ans,
         { post: 'π', expr: `${LIMN}${expr}`,
           idea: '区分求積法で定積分に直す。1/(1 + x²) は x = tan θ、1/√(4 − x²) は x = 2 sin θ とおいて積分する。',
-          hint: t === 0 ? `分母・分子を ${NN}<sup>2</sup> でわると ${fracHTML('1', NN)} × ${fracHTML(m, `1 + (${fracHTML(KK, NN)})<sup>2</sup>`)}。` : `√ の中を ${NN}<sup>2</sup> でくくると ${fracHTML('1', NN)} × ${fracHTML(m, `√(4 ${MINUS} (${fracHTML(KK, NN)})<sup>2</sup>)`)}。`,
+          hint: t === 0 ? `分母・分子を ${NN}<sup>2</sup> で割ると ${fracHTML('1', NN)} × ${fracHTML(m, `1 + (${fracHTML(KK, NN)})<sup>2</sup>`)}。` : `√ の中を ${NN}<sup>2</sup> でくくると ${fracHTML('1', NN)} × ${fracHTML(m, `√(4 ${MINUS} (${fracHTML(KK, NN)})<sup>2</sup>)`)}。`,
           steps: [`= ${intS('0', '1', fH)}`, t === 0 ? `${X} = tan θ とおくと = ${intS('0', 'π/4', String(m), 'θ')}` : `${X} = 2 sin θ とおくと = ${intS('0', 'π/6', String(m), 'θ')}`, `= ${symC(ans, 'π')}`],
           verify: v => nr(v.toNumber() * Math.PI, limSum(term), 1e-6) });
     });
@@ -9296,7 +9320,7 @@ gen('T5-2-8',
         { verifyOpt: ok,
           idea: 'a ≦ x ≦ b でつねに f(x) ≦ g(x)（等号はいつもではない）なら ∫ₐᵇ f(x) dx < ∫ₐᵇ g(x) dx。0 ≦ x ≦ 1 では次数が高いほど xⁿ は小さい。',
           hint: `0 ≦ ${X} ≦ 1 では ${order}。${G.nm} は <i>t</i> が大きいほど${G.inc ? '大きく' : '小さく'}なるよ。`,
-          steps: [`0 ≦ ${X} ≦ 1 で ${order}`, `${G.nm} は${G.inc ? '増加' : '減少'}関数なので、被積分関数の大小がわかる`, `${right.html}`] });
+          steps: [`0 ≦ ${X} ≦ 1 で ${order}`, `${G.nm} は${G.inc ? '増加' : '減少'}関数なので、被積分関数の大小が分かる`, `${right.html}`] });
     },
     () => {   // 定積分の値の範囲
       const t = ri(0, 3), n = ri(2, 4), I0 = '<i>I</i>';
@@ -9310,13 +9334,13 @@ gen('T5-2-8',
       const I = simp(f, 0, 1, 2000), okv = o => o.lo < I && I < o.hi, right = opts.find(okv);
       return qChoice(`${I0} = ${intS('0', '1', body)} とする。${I0} の値の範囲として正しいものを選びなさい。`, right, shuffle(opts.filter(o => o !== right)),
         { verifyOpt: okv,
-          idea: '積分できない関数でも、0 ≦ x ≦ 1 で g(x) ≦ f(x) ≦ h(x) となる積分しやすい関数ではさむと、定積分の値の範囲がわかる。',
+          idea: '積分できない関数でも、0 ≦ x ≦ 1 で g(x) ≦ f(x) ≦ h(x) となる積分しやすい関数で挟むと、定積分の値の範囲が分かる。',
           hint: `${why}（等号はつねには成り立たない）。両側を 0 から 1 まで積分しよう。`,
           steps: [why, `両側を積分すると ${right.html}`] });
     });
 
   genP('T5-7-X2',
-    () => {   // 和を定積分ではさむ（不等式の4択）
+    () => {   // 和を定積分で挟む（不等式の4択）
       const fam = ri(0, 2), S = '<i>S</i><sub><i>n</i></sub>', N = 160, sums = [0];
       const term = fam === 0 ? (k => 1 / k) : fam === 1 ? (k => 1 / Math.sqrt(k)) : (k => 1 / (k * k));
       for (let k = 1; k <= N; k++) sums.push(sums[k - 1] + term(k));
@@ -9337,10 +9361,10 @@ gen('T5-2-8',
         wrongs = [io(`&gt; 2 ${MINUS} ${fracHTML('1', NN)}`, n => sums[n] > 2 - 1 / n), io(`&lt; ${fracHTML('3', 2)} ${MINUS} ${fracHTML('1', `${NN} + 1`)}`, n => sums[n] < 1.5 - 1 / (n + 1)), io(`&lt; ${fracHTML('3', 2)}`, n => sums[n] < 1.5), io(`&lt; 1 + ${fracHTML('1', NN)}`, n => sums[n] < 1 + 1 / n)];
       }
       const ti = ri(0, 1), right = trues[ti], fx = fam === 0 ? (x => 1 / x) : fam === 1 ? (x => 1 / Math.sqrt(x)) : (x => 1 / (x * x));
-      fig = plotFig({ x0: fam === 2 ? 0.75 : 0.6, x1: 6.4, curves: [{ f: fx }], fills: Array.from({ length: 5 }, (_, j) => ti === 0 ? { lo: () => 0, hi: () => fx(j + 2), a: j + 1, b: j + 2 } : { lo: () => 0, hi: () => fx(j + 1), a: j + 1, b: j + 2 }), aria: '曲線と長方形で和と定積分をくらべる図' });
+      fig = plotFig({ x0: fam === 2 ? 0.75 : 0.6, x1: 6.4, curves: [{ f: fx }], fills: Array.from({ length: 5 }, (_, j) => ti === 0 ? { lo: () => 0, hi: () => fx(j + 2), a: j + 1, b: j + 2 } : { lo: () => 0, hi: () => fx(j + 1), a: j + 1, b: j + 2 }), aria: '曲線と長方形で和と定積分を比べる図' });
       const fN = fam === 0 ? fracHTML('1', X) : fam === 1 ? fracHTML('1', `√${X}`) : fracHTML('1', `${X}<sup>2</sup>`);
       return chooseIv(`${S} = ${SIGK()}${fH} とする。次の不等式のうち、2 以上のすべての自然数 ${NN} で成り立つものを選びなさい。`, right, wrongs, () => true, pts,
-        { fig, idea: '曲線 y = f(x) が減少するとき、幅 1 の長方形の面積 f(k) と ∫ f(x) dx をくらべる：∫ₖ^{k+1} f(x) dx < f(k) < ∫ₖ₋₁ᵏ f(x) dx。これを k について足す。',
+        { fig, idea: '曲線 y = f(x) が減少するとき、幅 1 の長方形の面積 f(k) と ∫ f(x) dx を比べる：∫ₖ^{k+1} f(x) dx < f(k) < ∫ₖ₋₁ᵏ f(x) dx。これを k について足す。',
           hint: ti === 0 ? `図のように、${X} = <i>k</i> − 1 〜 <i>k</i> の長方形（高さ ${fH}）は曲線 <i>y</i> = ${fN} の下にある。<i>k</i> = 2 〜 ${NN} で足して、1 項目を別にしよう。` : `図のように、${X} = <i>k</i> 〜 <i>k</i> + 1 の長方形（高さ ${fH}）は曲線 <i>y</i> = ${fN} の上にはみ出す。<i>k</i> = 1 〜 ${NN} で足そう。`,
           steps: ti === 0 ? [`${fH} &lt; ${intS('<i>k</i>−1', KK, fN)}（<i>k</i> ≧ 2）`, `${S} &lt; 1 + ${intS('1', NN, fN)}`, `よって ${right.html}`] : [`${fH} &gt; ${intS(KK, '<i>k</i>+1', fN)}`, `${S} &gt; ${intS('1', `${NN}+1`, fN)}`, `よって ${right.html}`] });
     },
@@ -9350,8 +9374,8 @@ gen('T5-2-8',
       if (Math.floor(lo) !== Math.floor(hi - 1e-9)) return null;
       const tr2 = v => (Math.floor(v * 100) / 100).toFixed(2), ans = F_(Math.floor(lo)), S = `${SIGK(String(N))}${fracHTML('1', `√${KK}`)}`;
       return qNum(`定積分を利用して、${S} の整数部分を求めなさい。`, ans,
-        { idea: 'y = 1/√x は減少するので、∫ₖ^{k+1} dx/√x < 1/√k < ∫ₖ₋₁ᵏ dx/√x。足し合わせて和を2つの定積分ではさむ。',
-          hint: `2√(${N} + 1) ${MINUS} 2 &lt; ${S} &lt; 2√${N} ${MINUS} 1 がいえる。両はしの値を見積もろう。`,
+        { idea: 'y = 1/√x は減少するので、∫ₖ^{k+1} dx/√x < 1/√k < ∫ₖ₋₁ᵏ dx/√x。足し合わせて和を2つの定積分で挟む。',
+          hint: `2√(${N} + 1) ${MINUS} 2 &lt; ${S} &lt; 2√${N} ${MINUS} 1 がいえる。両端の値を見積もろう。`,
           steps: [`${S} &gt; ${intS('1', String(N + 1), fracHTML('1', `√${X}`))} = 2√${N + 1} ${MINUS} 2`, `${S} &lt; 1 + ${intS('1', String(N), fracHTML('1', `√${X}`))} = 2√${N} ${MINUS} 1`, `${tr2(lo)}… &lt; ${S} &lt; ${Number.isInteger(hi) ? hi : tr2(hi) + '…'} より 整数部分は ${ans.n}`],
           verify: v => { let s = 0; for (let k = 1; k <= N; k++) s += 1 / Math.sqrt(k); return v.isInt() && v.n === Math.floor(s); } });
     });
@@ -9459,7 +9483,7 @@ gen('T5-8-1',
     return qNum(`曲線 ${Y} = ${sq} と直線 ${Y} = ${lineH} で囲まれた部分の面積を求めなさい。`, S,
       { fig, idea: '連立して交点を求める。その間では曲線 y = √x のほうが上。√x = x^(1/2) の不定積分は (2/3)x^(3/2)。', hint: `${sq} = ${lineH} を解くと ${X} = 0，${c * c}。${intS('0', String(c * c), `(${sq} ${MINUS} ${lineH})`)}。`,
         steps: [`交点：${X} = 0，${c * c}`, `<i>S</i> = ${brS(`${fh(F_(2 * k, 3))}${X}√${X} ${MINUS} ${fh(F_(k, 2 * c))}${X}<sup>2</sup>`, '0', String(c * c))}`, `= ${fh(F_(2 * k * c ** 3, 3))} ${MINUS} ${fh(F_(k * c ** 3, 2))} = ${fh(S)}`],
-        verify: v => nr(v.toNumber(), simp(u => 2 * u * (f(u * u) - g(u * u)), 0, c)) });   // x = u² とおきかえて数値積分
+        verify: v => nr(v.toNumber(), simp(u => 2 * u * (f(u * u) - g(u * u)), 0, c)) });   // x = u² と置き換えて数値積分
   },
   () => {   // だ円の面積 πab（全体／上半分）
     let a, b; do { a = ri(1, 5); b = ri(1, 5); } while (a === b);
@@ -9480,51 +9504,51 @@ gen('T5-8-2',
       iso: ['この円の弦を斜辺とする直角二等辺三角形', `${fracHTML('1', '4')}(2${Y})<sup>2</sup> = ${r * r} ${MINUS} ${X}<sup>2</sup>`, F_(1), '', 1], semi: ['この円の弦を直径とする半円', `${fracHTML('π', '2')}${Y}<sup>2</sup> = ${fracHTML('π', '2')}(${r * r} ${MINUS} ${X}<sup>2</sup>)`, F_(1, 2), 'π', Math.PI] }[t];
     const V = base.mul(D[2]), S = x => (r * r - x * x) * D[2].toNumber() * D[4];
     return qNum(`座標平面上の円 ${X}<sup>2</sup> + ${Y}<sup>2</sup> = ${r * r} の内部を底面とする立体がある。この立体を ${X} 軸に垂直な平面で切ると、切り口はいつも${D[0]}になる。この立体の体積を求めなさい。`, V,
-      { post: D[3], idea: '断面積 S(x) がわかれば、体積は V = ∫ S(x) dx。x のところの弦の長さは 2√(r² − x²)。', hint: `${X} のところで切ると、弦の長さは 2${Y} = 2√(${r * r} ${MINUS} ${X}<sup>2</sup>)。切り口の面積 <i>S</i>(${X}) を ${X} で表して、${MINUS}${r} から ${r} まで積分しよう。`,
+      { post: D[3], idea: '断面積 S(x) が分かれば、体積は V = ∫ S(x) dx。x のところの弦の長さは 2√(r² − x²)。', hint: `${X} のところで切ると、弦の長さは 2${Y} = 2√(${r * r} ${MINUS} ${X}<sup>2</sup>)。切り口の面積 <i>S</i>(${X}) を ${X} で表して、${MINUS}${r} から ${r} まで積分しよう。`,
         steps: [`<i>S</i>(${X}) = ${D[1]}`, `${intS(MINUS + r, String(r), `(${r * r} ${MINUS} ${X}<sup>2</sup>)`)} = ${fh(base)}`, `<i>V</i> = ${D[2].eq(F_(1)) ? '' : fh(D[2]) + ' × '}${D[3] ? D[3] + ' × ' : ''}${fh(base)} = ${fh(V)}${D[3]}`],
         verify: v => nr(v.toNumber() * D[4], simp(S, -r, r)) });
   },
-  () => {   // x 軸のまわり：y = k√x ／ y = √(cx) と y = x の間
+  () => {   // x 軸の周り：y = k√x ／ y = √(cx) と y = x の間
     if (Math.random() < 0.5) {
       const k = ri(1, 2), a = ri(1, 4), f = x => k * Math.sqrt(x), V = F_(k * k * a * a, 2);
-      const fig = plotFig({ x0: 0, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], aria: 'x 軸のまわりに回転させる部分の図' });
-      return qNum(`曲線 ${Y} = ${cf(k)}√${X} と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
-        { post: 'π', fig, idea: 'x 軸のまわりの回転体の体積は V = π∫ₐᵇ y² dx。', hint: `${Y}<sup>2</sup> = ${cf(k * k)}${X}。π${intS('0', String(a), `${cf(k * k)}${X}`)} を計算しよう。`,
+      const fig = plotFig({ x0: 0, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], aria: 'x 軸の周りに回転させる部分の図' });
+      return qNum(`曲線 ${Y} = ${cf(k)}√${X} と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
+        { post: 'π', fig, idea: 'x 軸の周りの回転体の体積は V = π∫ₐᵇ y² dx。', hint: `${Y}<sup>2</sup> = ${cf(k * k)}${X}。π${intS('0', String(a), `${cf(k * k)}${X}`)} を計算しよう。`,
           steps: [`<i>V</i> = π${intS('0', String(a), `${cf(k * k)}${X}`)}`, `= π${brS(`${fh(F_(k * k, 2))}${X}<sup>2</sup>`, '0', String(a))} = ${piH(V)}`],
           verify: v => nr(v.toNumber() * Math.PI, Math.PI * simp(x => f(x) ** 2, 0, a)) });
     }
     const c = ri(1, 4), f = x => Math.sqrt(c * x), g = x => x, V = F_(c ** 3, 6);
-    const fig = plotFig({ x0: 0, x1: c + 0.4, curves: [{ f }, { f: g }], fills: [{ lo: g, hi: f, a: 0, b: c }], area: c * c / 6, aria: 'x 軸のまわりに回転させる部分の図' });
+    const fig = plotFig({ x0: 0, x1: c + 0.4, curves: [{ f }, { f: g }], fills: [{ lo: g, hi: f, a: 0, b: c }], area: c * c / 6, aria: 'x 軸の周りに回転させる部分の図' });
     const sq = c === 1 ? `√${X}` : `√(${c}${X})`;
-    return qNum(`曲線 ${Y} = ${sq} と直線 ${Y} = ${X} で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+    return qNum(`曲線 ${Y} = ${sq} と直線 ${Y} = ${X} で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
       { post: 'π', fig, idea: '外側の曲線の回転体から、内側の直線の回転体（円錐）をくりぬいた形。V = π∫(外² − 内²) dx。', hint: `交点は ${X} = 0，${c}。π${intS('0', String(c), `{(${sq})<sup>2</sup> ${MINUS} ${X}<sup>2</sup>}`)}。`,
         steps: [`<i>V</i> = π${intS('0', String(c), `(${cf(c)}${X} ${MINUS} ${X}<sup>2</sup>)`)}`, `= π${brS(`${cfF(F_(c, 2))}${X}<sup>2</sup> ${MINUS} ${fracHTML('1', '3')}${X}<sup>3</sup>`, '0', String(c))}`, `= π(${fh(F_(c ** 3, 2))} ${MINUS} ${fh(F_(c ** 3, 3))}) = ${piH(V)}`],
         verify: v => nr(v.toNumber() * Math.PI, Math.PI * simp(x => f(x) ** 2 - g(x) ** 2, 0, c)) });
   },
-  () => {   // y = k sin x ／ y = k cos x を x 軸のまわりに（π² の係数）
+  () => {   // y = k sin x ／ y = k cos x を x 軸の周りに（π² の係数）
     const k = ri(1, 3), sn = Math.random() < 0.5, b = sn ? Math.PI : Math.PI / 2, f = x => k * (sn ? Math.sin(x) : Math.cos(x)), V = F_(k * k, sn ? 2 : 4);
-    const fig = plotFig({ x0: -0.3, x1: b + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b }], aria: 'x 軸のまわりに回転させる部分の図' });
+    const fig = plotFig({ x0: -0.3, x1: b + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b }], aria: 'x 軸の周りに回転させる部分の図' });
     const body = `${cf(k)}${sn ? 'sin' : 'cos'} ${X}`;
-    return qNum(sn ? `曲線 ${Y} = ${body}（0 ≦ ${X} ≦ π）と ${X} 軸で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`
-      : `曲線 ${Y} = ${body}（0 ≦ ${X} ≦ ${piF(1, 2)}）と ${X} 軸、${Y} 軸で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+    return qNum(sn ? `曲線 ${Y} = ${body}（0 ≦ ${X} ≦ π）と ${X} 軸で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`
+      : `曲線 ${Y} = ${body}（0 ≦ ${X} ≦ ${piF(1, 2)}）と ${X} 軸、${Y} 軸で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
     { post: PI2, fig, idea: `V = π∫ y² dx。${sn ? 'sin² x = (1 − cos 2x)/2' : 'cos² x = (1 + cos 2x)/2'}（半角の公式）で次数を下げてから積分する。`,
       hint: `${Y}<sup>2</sup> = ${cf(k * k)}${sn ? 'sin' : 'cos'}<sup>2</sup> ${X} = ${fh(F_(k * k, 2))}(1 ${sn ? MINUS : '+'} cos 2${X})。`,
       steps: [`<i>V</i> = π${intS('0', piF(1, sn ? 1 : 2), `${cf(k * k)}${sn ? 'sin' : 'cos'}<sup>2</sup> ${X}`)}`, `= ${fh(F_(k * k, 2))}π${brS(`${X} ${sn ? MINUS : '+'} ${fracHTML('1', '2')}sin 2${X}`, '0', piF(1, sn ? 1 : 2))}`, `= ${fh(F_(k * k, 2))}π × ${piF(1, sn ? 1 : 2)} = ${cfF(V)}${PI2}`],
       verify: v => nr(v.toNumber() * Math.PI ** 2, Math.PI * simp(x => f(x) ** 2, 0, b)) });
   },
-  () => {   // y = k eˣ（0 ≦ x ≦ 1）／ y = k log x（1 ≦ x ≦ e）を x 軸のまわりに →（a e^n + b）π
+  () => {   // y = k eˣ（0 ≦ x ≦ 1）／ y = k log x（1 ≦ x ≦ e）を x 軸の周りに →（a e^n + b）π
     const k = ri(1, 2);
     if (Math.random() < 0.5) {
       const f = x => k * Math.exp(x), E2 = Math.exp(2);
-      const fig = plotFig({ x0: -0.5, x1: 1.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: 1 }], aria: 'x 軸のまわりに回転させる部分の図' });
-      return qMulti(`曲線 ${Y} = ${cf(k)}${ex(1)} と ${X} 軸、${Y} 軸、直線 ${X} = 1 で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を ${askForm(`(${AA}${EE}<sup>2</sup> + ${BB})π`)}`, ab(F_(k * k, 2), F_(-k * k, 2)),
+      const fig = plotFig({ x0: -0.5, x1: 1.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: 1 }], aria: 'x 軸の周りに回転させる部分の図' });
+      return qMulti(`曲線 ${Y} = ${cf(k)}${ex(1)} と ${X} 軸、${Y} 軸、直線 ${X} = 1 で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を ${askForm(`(${AA}${EE}<sup>2</sup> + ${BB})π`)}`, ab(F_(k * k, 2), F_(-k * k, 2)),
         { fig, idea: 'V = π∫ y² dx。(eˣ)² = e²ˣ、∫e²ˣ dx = (1/2)e²ˣ。', hint: `${Y}<sup>2</sup> = ${cf(k * k)}${ex(2)}。π${intS('0', '1', `${cf(k * k)}${ex(2)}`)} を計算しよう。`,
           steps: [`<i>V</i> = π${intS('0', '1', `${cf(k * k)}${ex(2)}`)}`, `= π${brS(`${fh(F_(k * k, 2))}${ex(2)}`, '0', '1')}`, `= (${lcH([[F_(k * k, 2), `${EE}<sup>2</sup>`], [F_(-k * k, 2), '']])})π`],
           verify: ([a, b]) => nr((a.toNumber() * E2 + b.toNumber()) * Math.PI, Math.PI * simp(x => f(x) ** 2, 0, 1)) });
     }
     const f = x => k * Math.log(x);
-    const fig = plotFig({ x0: 0.3, x1: Math.E + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 1, b: Math.E }], aria: 'x 軸のまわりに回転させる部分の図' });
-    return qMulti(`曲線 ${Y} = ${cf(k)}log ${X} と ${X} 軸、直線 ${X} = ${EE} で囲まれた部分を、${X} 軸のまわりに1回転させてできる立体の体積を ${askForm(`(${AA}${EE} + ${BB})π`)}`, ab(F_(k * k), F_(-2 * k * k)),
+    const fig = plotFig({ x0: 0.3, x1: Math.E + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 1, b: Math.E }], aria: 'x 軸の周りに回転させる部分の図' });
+    return qMulti(`曲線 ${Y} = ${cf(k)}log ${X} と ${X} 軸、直線 ${X} = ${EE} で囲まれた部分を、${X} 軸の周りに1回転させてできる立体の体積を ${askForm(`(${AA}${EE} + ${BB})π`)}`, ab(F_(k * k), F_(-2 * k * k)),
       { fig, idea: 'V = π∫₁ᵉ y² dx。∫(log x)² dx は部分積分を2回：x(log x)² − 2x log x + 2x。', hint: `${Y}<sup>2</sup> = ${cf(k * k)}(log ${X})<sup>2</sup>。∫(log ${X})<sup>2</sup> <i>dx</i> = ${X}(log ${X})<sup>2</sup> ${MINUS} 2${X} log ${X} + 2${X} + ${CC}。`,
         steps: [`<i>V</i> = ${cf(k * k)}π${intS('1', EE, `(log ${X})<sup>2</sup>`)}`, `= ${cf(k * k)}π${brS(`${X}(log ${X})<sup>2</sup> ${MINUS} 2${X} log ${X} + 2${X}`, '1', EE)}`, `= ${cf(k * k)}π{(${EE} ${MINUS} 2${EE} + 2${EE}) ${MINUS} 2} = (${lcH([[k * k, EE], [-2 * k * k, '']])})π`],
         verify: ([a, b]) => nr((a.toNumber() * Math.E + b.toNumber()) * Math.PI, Math.PI * simp(x => f(x) ** 2, 1, Math.E, 2000)) });
@@ -9536,57 +9560,57 @@ gen('T5-8-X1',
     const t = pick([0, 0, 1, 2]);
     if (t === 0) {   // y = k x(c − x) と x 軸
       const k = ri(1, 3), c = ri(1, 3), cs = [-k, k * c, 0], f = polyF(cs), V = F_(k * c ** 4, 6);
-      const fig = plotFig({ x0: -0.4, x1: c + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: c }], area: F_(k * c ** 3, 6).toNumber(), aria: 'y 軸のまわりに回転させる部分の図' });
-      return qNum(`放物線 ${Y} = ${pH(cs)} と ${X} 軸で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
-        { post: 'π', fig, idea: 'y 軸のまわりの回転体は、半径 x・高さ f(x)・厚さ dx の円筒（バウムクーヘン）を集めると考えて V = 2π∫ₐᵇ x f(x) dx。', hint: `${X} 軸との交点は ${X} = 0，${c}。2π${intS('0', String(c), `${X}(${pH(cs)})`)} を計算しよう。`,
+      const fig = plotFig({ x0: -0.4, x1: c + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: c }], area: F_(k * c ** 3, 6).toNumber(), aria: 'y 軸の周りに回転させる部分の図' });
+      return qNum(`放物線 ${Y} = ${pH(cs)} と ${X} 軸で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
+        { post: 'π', fig, idea: 'y 軸の周りの回転体は、半径 x・高さ f(x)・厚さ dx の円筒（バウムクーヘン）を集めると考えて V = 2π∫ₐᵇ x f(x) dx。', hint: `${X} 軸との交点は ${X} = 0，${c}。2π${intS('0', String(c), `${X}(${pH(cs)})`)} を計算しよう。`,
           steps: [`<i>V</i> = 2π${intS('0', String(c), `(${pH([-k, k * c, 0, 0])})`)}`, `= 2π${brS(`${lcH([[F_(-k, 4), `${X}<sup>4</sup>`], [F_(k * c, 3), `${X}<sup>3</sup>`]])}`, '0', String(c))}`, `= 2π × ${fh(F_(k * c ** 4, 12))} = ${piH(V)}`],
           verify: v => nr(v.toNumber() * Math.PI, 2 * Math.PI * simp(x => x * f(x), 0, c)) });
     }
     if (t === 1) {   // y = x² と y 軸、直線 y = h（y で積分）
       const h = ri(1, 5), V = F_(h * h, 2), f = x => x * x, r = Math.sqrt(h);
-      const fig = plotFig({ x0: -0.4, x1: r + 0.5, curves: [{ f }], fills: [{ lo: f, hi: () => h, a: 0, b: r }], area: 2 * h * r / 3, aria: 'y 軸のまわりに回転させる部分の図' });
-      return qNum(`放物線 ${Y} = ${X}<sup>2</sup> と ${Y} 軸、直線 ${Y} = ${h} で囲まれた部分（${X} ≧ 0）を、${Y} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+      const fig = plotFig({ x0: -0.4, x1: r + 0.5, curves: [{ f }], fills: [{ lo: f, hi: () => h, a: 0, b: r }], area: 2 * h * r / 3, aria: 'y 軸の周りに回転させる部分の図' });
+      return qNum(`放物線 ${Y} = ${X}<sup>2</sup> と ${Y} 軸、直線 ${Y} = ${h} で囲まれた部分（${X} ≧ 0）を、${Y} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
         { post: 'π', fig, idea: 'y 軸に垂直に切ると切り口は半径 x の円。x² = y なので V = π∫ x² dy = π∫₀ʰ y dy。', hint: `高さ ${Y} の切り口は半径 ${X} の円で、面積は π${X}<sup>2</sup> = π${Y}。0 から ${h} まで ${Y} で積分しよう。`,
           steps: [`<i>V</i> = π${intS('0', String(h), Y, 'y')}`, `= π${brS(`${fracHTML('1', '2')}${Y}<sup>2</sup>`, '0', String(h))} = ${piH(V)}`],
           verify: v => nr(v.toNumber() * Math.PI, 2 * Math.PI * simp(x => x * (h - x * x), 0, r)) });   // 別の方法（バウムクーヘン型）で確かめる
     }
     const a = ri(1, 3), V = F_(a ** 4, 2), f = x => x * x;   // y = x²，x 軸，x = a
-    const fig = plotFig({ x0: -0.4, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], area: a ** 3 / 3, aria: 'y 軸のまわりに回転させる部分の図' });
-    return qNum(`放物線 ${Y} = ${X}<sup>2</sup> と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, V,
+    const fig = plotFig({ x0: -0.4, x1: a + 0.5, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: a }], area: a ** 3 / 3, aria: 'y 軸の周りに回転させる部分の図' });
+    return qNum(`放物線 ${Y} = ${X}<sup>2</sup> と ${X} 軸、直線 ${X} = ${a} で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を求めなさい。`, V,
       { post: 'π', fig, idea: 'V = 2π∫ₐᵇ x f(x) dx（バウムクーヘン型）。半径 x の円筒の側面積 2πx × 高さ f(x) を集める。', hint: `2π${intS('0', String(a), `${X} · ${X}<sup>2</sup>`)} を計算しよう。`,
         steps: [`<i>V</i> = 2π${intS('0', String(a), `${X}<sup>3</sup>`)}`, `= 2π${brS(`${fracHTML('1', '4')}${X}<sup>4</sup>`, '0', String(a))} = ${piH(V)}`],
         verify: v => nr(v.toNumber() * Math.PI, Math.PI * simp(y => a * a - y, 0, a * a)) });   // 別の方法（y で積分：外半径 a、内半径 √y）
   },
-  () => {   // 三角関数を y 軸のまわりに：y = k sin x（0〜π）→ 2kπ²、y = k cos x（0〜π/2）→ kπ² − 2kπ
+  () => {   // 三角関数を y 軸の周りに：y = k sin x（0〜π）→ 2kπ²、y = k cos x（0〜π/2）→ kπ² − 2kπ
     const k = ri(1, 3);
     if (Math.random() < 0.5) {
       const f = x => k * Math.sin(x);
-      const fig = plotFig({ x0: -0.3, x1: Math.PI + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: Math.PI }], area: 2 * k, aria: 'y 軸のまわりに回転させる部分の図' });
-      return qNum(`曲線 ${Y} = ${cf(k)}sin ${X}（0 ≦ ${X} ≦ π）と ${X} 軸で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を求めなさい。`, F_(2 * k),
+      const fig = plotFig({ x0: -0.3, x1: Math.PI + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: Math.PI }], area: 2 * k, aria: 'y 軸の周りに回転させる部分の図' });
+      return qNum(`曲線 ${Y} = ${cf(k)}sin ${X}（0 ≦ ${X} ≦ π）と ${X} 軸で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を求めなさい。`, F_(2 * k),
         { post: PI2, fig, idea: 'V = 2π∫ x f(x) dx。∫x sin x dx は部分積分で −x cos x + sin x。', hint: `2π${intS('0', 'π', `${X} · ${cf(k)}sin ${X}`)}。∫${X} sin ${X} <i>dx</i> = ${MINUS}${X} cos ${X} + sin ${X} + ${CC}。`,
           steps: [`<i>V</i> = ${2 * k}π${intS('0', 'π', `${X} sin ${X}`)}`, `= ${2 * k}π${brS(`${MINUS}${X} cos ${X} + sin ${X}`, '0', 'π')} = ${2 * k}π × π`, `= ${2 * k}${PI2}`],
           verify: v => nr(v.toNumber() * Math.PI ** 2, 2 * Math.PI * simp(x => x * f(x), 0, Math.PI)) });
     }
     const f = x => k * Math.cos(x);
-    const fig = plotFig({ x0: -0.3, x1: Math.PI / 2 + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: Math.PI / 2 }], area: k, aria: 'y 軸のまわりに回転させる部分の図' });
-    return qMulti(`曲線 ${Y} = ${cf(k)}cos ${X}（0 ≦ ${X} ≦ ${piF(1, 2)}）と ${X} 軸、${Y} 軸で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を ${askForm(`${AA}${PI2} + ${BB}π`)}`, ab(F_(k), F_(-2 * k)),
+    const fig = plotFig({ x0: -0.3, x1: Math.PI / 2 + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: Math.PI / 2 }], area: k, aria: 'y 軸の周りに回転させる部分の図' });
+    return qMulti(`曲線 ${Y} = ${cf(k)}cos ${X}（0 ≦ ${X} ≦ ${piF(1, 2)}）と ${X} 軸、${Y} 軸で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を ${askForm(`${AA}${PI2} + ${BB}π`)}`, ab(F_(k), F_(-2 * k)),
       { fig, idea: 'V = 2π∫ x f(x) dx。∫x cos x dx は部分積分で x sin x + cos x。', hint: `2π${intS('0', piF(1, 2), `${X} · ${cf(k)}cos ${X}`)}。∫${X} cos ${X} <i>dx</i> = ${X} sin ${X} + cos ${X} + ${CC}。`,
         steps: [`<i>V</i> = ${2 * k}π${intS('0', piF(1, 2), `${X} cos ${X}`)}`, `= ${2 * k}π${brS(`${X} sin ${X} + cos ${X}`, '0', piF(1, 2))} = ${2 * k}π(${piF(1, 2)} ${MINUS} 1)`, `= ${lcH([[k, PI2], [-2 * k, 'π']])}`],
         verify: ([a, b]) => nr(a.toNumber() * Math.PI ** 2 + b.toNumber() * Math.PI, 2 * Math.PI * simp(x => x * f(x), 0, Math.PI / 2)) });
   },
-  () => {   // y = k eˣ（0〜n）／ y = k log x（1〜e）を y 軸のまわりに →（a eⁿ + b）π
+  () => {   // y = k eˣ（0〜n）／ y = k log x（1〜e）を y 軸の周りに →（a eⁿ + b）π
     const k = ri(1, 2);
     if (Math.random() < 0.5) {
       const n = pick([2, 3]), E = Math.exp(n), f = x => k * Math.exp(x), en = `${EE}<sup>${n}</sup>`;
-      const fig = plotFig({ x0: -0.5, x1: n + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: n }], area: k * (E - 1), aria: 'y 軸のまわりに回転させる部分の図' });
-      return qMulti(`曲線 ${Y} = ${cf(k)}${ex(1)} と ${X} 軸、${Y} 軸、直線 ${X} = ${n} で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を ${askForm(`(${AA}${en} + ${BB})π`)}`, ab(F_(2 * k * (n - 1)), F_(2 * k)),
+      const fig = plotFig({ x0: -0.5, x1: n + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 0, b: n }], area: k * (E - 1), aria: 'y 軸の周りに回転させる部分の図' });
+      return qMulti(`曲線 ${Y} = ${cf(k)}${ex(1)} と ${X} 軸、${Y} 軸、直線 ${X} = ${n} で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を ${askForm(`(${AA}${en} + ${BB})π`)}`, ab(F_(2 * k * (n - 1)), F_(2 * k)),
         { fig, idea: 'V = 2π∫ x f(x) dx。∫x eˣ dx は部分積分で (x − 1)eˣ。', hint: `2π${intS('0', String(n), `${X} · ${cf(k)}${ex(1)}`)}。∫${X}${ex(1)} <i>dx</i> = (${X} ${MINUS} 1)${ex(1)} + ${CC}。`,
           steps: [`<i>V</i> = ${2 * k}π${intS('0', String(n), `${X}${ex(1)}`)}`, `= ${2 * k}π${brS(`(${X} ${MINUS} 1)${ex(1)}`, '0', String(n))} = ${2 * k}π{${cf(n - 1)}${en} ${MINUS} (${MINUS}1)}`, `= (${lcH([[2 * k * (n - 1), en], [2 * k, '']])})π`],
           verify: ([a, b]) => nr((a.toNumber() * E + b.toNumber()) * Math.PI, 2 * Math.PI * simp(x => x * f(x), 0, n)) });
     }
     const f = x => k * Math.log(x);
-    const fig = plotFig({ x0: 0.3, x1: Math.E + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 1, b: Math.E }], area: k, aria: 'y 軸のまわりに回転させる部分の図' });
-    return qMulti(`曲線 ${Y} = ${cf(k)}log ${X} と ${X} 軸、直線 ${X} = ${EE} で囲まれた部分を、${Y} 軸のまわりに1回転させてできる立体の体積を ${askForm(`(${AA}${EE}<sup>2</sup> + ${BB})π`)}`, ab(F_(k, 2), F_(k, 2)),
+    const fig = plotFig({ x0: 0.3, x1: Math.E + 0.4, curves: [{ f }], fills: [{ lo: () => 0, hi: f, a: 1, b: Math.E }], area: k, aria: 'y 軸の周りに回転させる部分の図' });
+    return qMulti(`曲線 ${Y} = ${cf(k)}log ${X} と ${X} 軸、直線 ${X} = ${EE} で囲まれた部分を、${Y} 軸の周りに1回転させてできる立体の体積を ${askForm(`(${AA}${EE}<sup>2</sup> + ${BB})π`)}`, ab(F_(k, 2), F_(k, 2)),
       { fig, idea: 'V = 2π∫₁ᵉ x f(x) dx。∫x log x dx は部分積分で (x²/2)log x − x²/4。', hint: `2π${intS('1', EE, `${X} · ${cf(k)}log ${X}`)}。∫${X} log ${X} <i>dx</i> = ${fracHTML(`${X}<sup>2</sup>`, '2')}log ${X} ${MINUS} ${fracHTML(`${X}<sup>2</sup>`, '4')} + ${CC}。`,
         steps: [`<i>V</i> = ${2 * k}π${brS(`${fracHTML(`${X}<sup>2</sup>`, '2')}log ${X} ${MINUS} ${fracHTML(`${X}<sup>2</sup>`, '4')}`, '1', EE)}`, `= ${2 * k}π{(${fracHTML(`${EE}<sup>2</sup>`, '2')} ${MINUS} ${fracHTML(`${EE}<sup>2</sup>`, '4')}) ${MINUS} (0 ${MINUS} ${fracHTML('1', '4')})}`, `= (${lcH([[F_(k, 2), `${EE}<sup>2</sup>`], [F_(k, 2), '']])})π`],
         verify: ([a, b]) => nr((a.toNumber() * Math.exp(2) + b.toNumber()) * Math.PI, 2 * Math.PI * simp(x => x * f(x), 1, Math.E)) });
@@ -9658,7 +9682,7 @@ gen('T5-8-3',
       const F = axesFig({ x0: -r - 0.3, x1: r + 0.3, y0: -r - 0.3, y1: r + 0.3, aria: '円の一部の図' });
       F.curve(fx, fy, 0, 2 * Math.PI, 'dash').curve(fx, fy, 0, T, 'hl');
       return qNum(`曲線 ${X} = ${r === 1 ? '' : r}cos <i>t</i>，${Y} = ${r === 1 ? '' : r}sin <i>t</i>（0 ≦ <i>t</i> ≦ ${piF(p, q)}）の長さを、媒介変数表示の曲線の長さの公式で求めなさい。`, L,
-        { post: 'π', fig: F.done(), idea: 'L = ∫ √{(dx/dt)² + (dy/dt)²} dt。円では速さがいつも半径 r で、弧の長さ = rθ と一致する。', hint: `<i>dx</i>/<i>dt</i> = ${MINUS}${r === 1 ? '' : r}sin <i>t</i>，<i>dy</i>/<i>dt</i> = ${r === 1 ? '' : r}cos <i>t</i>。2乗してたすと ${r * r}。`,
+        { post: 'π', fig: F.done(), idea: 'L = ∫ √{(dx/dt)² + (dy/dt)²} dt。円では速さがいつも半径 r で、弧の長さ = rθ と一致する。', hint: `<i>dx</i>/<i>dt</i> = ${MINUS}${r === 1 ? '' : r}sin <i>t</i>，<i>dy</i>/<i>dt</i> = ${r === 1 ? '' : r}cos <i>t</i>。2乗して足すと ${r * r}。`,
           steps: [`√{(<i>dx</i>/<i>dt</i>)<sup>2</sup> + (<i>dy</i>/<i>dt</i>)<sup>2</sup>} = √{${r * r}(sin<sup>2</sup><i>t</i> + cos<sup>2</sup><i>t</i>)} = ${r}`, `<i>L</i> = ${intS('0', piF(p, q), String(r), 't')} = ${piH(L)}`],
           verify: v => nr(v.toNumber() * Math.PI, arcLen(fx, fy, 0, T)) });
     }
@@ -9686,7 +9710,7 @@ gen('T5-8-4',
     }
     const cs = Math.random() < 0.4 ? [nz(-4, 4), ri(-6, 6)] : [3 * nz(-2, 2), 2 * ri(-3, 3), ri(-5, 5)], T = ri(1, 4), ans = F_(x0).add(defInt(cs, 0, T)), A = antiCs(cs);
     return qNum(`数直線上を動く点 P の、時刻 ${Ti} における速度が <i>v</i>(${Ti}) = ${tH(cs)} で、${Ti} = 0 のとき P の座標は ${nstr(x0)} である。${Ti} = ${T} のときの P の座標を求めなさい。`, ans,
-      { idea: '時刻 t の位置は x(t) = x(0) + ∫₀ᵗ v(t) dt（向きもこめた位置の変化をたす）。', hint: `${intS('0', String(T), `(${tH(cs)})`, 't')} が、0 から ${T} までの位置の変化。`,
+      { idea: '時刻 t の位置は x(t) = x(0) + ∫₀ᵗ v(t) dt（向きもこめた位置の変化を足す）。', hint: `${intS('0', String(T), `(${tH(cs)})`, 't')} が、0 から ${T} までの位置の変化。`,
         steps: [`${intS('0', String(T), `(${tH(cs)})`, 't')} = ${brS(tH(A).replace(/ [+−] 0$/, ''), '0', String(T))} = ${fh(defInt(cs, 0, T))}`, `座標 = ${nstr(x0)} + ${par(defInt(cs, 0, T))} = ${fh(ans)}`],
       verify: v => nr(v.toNumber(), x0 + simp(polyF(cs), 0, T)) });
   },
@@ -9717,7 +9741,7 @@ gen('T5-8-4',
     const vf = t => a * (sn ? Math.sin(t) : Math.cos(t)), body = `${cf(a)}${sn ? 'sin' : 'cos'} ${Ti}`;
     return qMulti(`数直線上を動く点 P の、時刻 ${Ti} における速度が <i>v</i>(${Ti}) = ${body} である。${Ti} = 0 から ${Ti} = ${piF(n, 2)} までの、P の位置の変化量と、P が動いた道のりを求めなさい。`,
       [{ label: '位置の変化量', answer: disp }, { label: '道のり', answer: dist }],
-      { idea: '位置の変化量は ∫ v dt、道のりは ∫ |v| dt。|sin t|・|cos t| のグラフは π/2 ごとに同じ形の山がくり返し、1つの山の面積は 1。', hint: `${intS('0', piF(1, 2), `${sn ? 'sin' : 'cos'} ${Ti}`, 't')} = 1。0 から ${piF(n, 2)} までに、そのような部分が ${n} 個あるよ。`,
+      { idea: '位置の変化量は ∫ v dt、道のりは ∫ |v| dt。|sin t|・|cos t| のグラフは π/2 ごとに同じ形の山が繰り返し、1つの山の面積は 1。', hint: `${intS('0', piF(1, 2), `${sn ? 'sin' : 'cos'} ${Ti}`, 't')} = 1。0 から ${piF(n, 2)} までに、そのような部分が ${n} 個あるよ。`,
         steps: [`位置の変化量 = ${brS(`${sn ? MINUS : ''}${cf(a)}${sn ? 'cos' : 'sin'} ${Ti}`, '0', piF(n, 2))} = ${fh(disp)}`, `道のり = ${intS('0', piF(n, 2), `|${body}|`, 't')} = ${a} × ${n} = ${fh(dist)}`],
         verify: ([d, L]) => { let s = 0; for (let i = 0; i < n; i++) s += Math.abs(simp(vf, i * Math.PI / 2, (i + 1) * Math.PI / 2)); return nr(d.toNumber(), simp(vf, 0, T)) && nr(L.toNumber(), s); } });
   },
@@ -9727,14 +9751,14 @@ gen('T5-8-4',
       const fx = t => k * t * t, fy = t => k * (t - t ** 3 / 3);
       const yH = lcH([[k, Ti], [F_(-k, 3), `${Ti}<sup>3</sup>`]]);
       return qNum(`座標平面上を動く点 P の、時刻 ${Ti} における座標が (${X}, ${Y}) = (${cf(k)}${Ti}<sup>2</sup>, ${yH}) である。${Ti} = 0 から ${Ti} = ${T} までに P が動いた道のりを求めなさい。`, L,
-        { idea: '平面上の運動の速さは |v| = √{(dx/dt)² + (dy/dt)²}、道のりは ∫ |v| dt。', hint: `<i>dx</i>/<i>dt</i> = ${2 * k}${Ti}，<i>dy</i>/<i>dt</i> = ${cf(k)}(1 ${MINUS} ${Ti}<sup>2</sup>)。2乗してたすと ${cf(k * k)}(1 + ${Ti}<sup>2</sup>)<sup>2</sup> になるよ。`,
+        { idea: '平面上の運動の速さは |v| = √{(dx/dt)² + (dy/dt)²}、道のりは ∫ |v| dt。', hint: `<i>dx</i>/<i>dt</i> = ${2 * k}${Ti}，<i>dy</i>/<i>dt</i> = ${cf(k)}(1 ${MINUS} ${Ti}<sup>2</sup>)。2乗して足すと ${cf(k * k)}(1 + ${Ti}<sup>2</sup>)<sup>2</sup> になるよ。`,
           steps: [`速さ = √{${4 * k * k}${Ti}<sup>2</sup> + ${cf(k * k)}(1 ${MINUS} ${Ti}<sup>2</sup>)<sup>2</sup>} = ${k === 1 ? '' : k + '('}1 + ${Ti}<sup>2</sup>${k === 1 ? '' : ')'}`, `道のり = ${intS('0', String(T), `${cf(k)}(1 + ${Ti}<sup>2</sup>)`, 't')} = ${brS(`${k === 1 ? '' : k + '('}${Ti} + ${fracHTML(`${Ti}<sup>3</sup>`, '3')}${k === 1 ? '' : ')'}`, '0', String(T))} = ${fh(L)}`],
           verify: v => nr(v.toNumber(), arcLen(fx, fy, 0, T)) });
     }
     const r = ri(1, 5), m = ri(2, 6), T = ri(1, 2 * m), L = F_(r * T, m);   // 円周上の等速運動
     const fx = t => r * Math.cos(Math.PI * t / m), fy = t => r * Math.sin(Math.PI * t / m), ang = `${fracHTML('π', String(m))}${Ti}`;
     return qNum(`座標平面上を動く点 P の、時刻 ${Ti} における座標が (${X}, ${Y}) = (${r === 1 ? '' : r}cos ${ang}, ${r === 1 ? '' : r}sin ${ang}) である。${Ti} = 0 から ${Ti} = ${T} までに P が動いた道のりを求めなさい。`, L,
-      { post: 'π', idea: '速さ |v| = √{(dx/dt)² + (dy/dt)²} がいつも一定（等速円運動）。道のり = 速さ × 時間。', hint: `<i>dx</i>/<i>dt</i> = ${MINUS}${piH(F_(r, m))} sin ${ang}，<i>dy</i>/<i>dt</i> = ${piH(F_(r, m))} cos ${ang}。2乗してたそう。`,
+      { post: 'π', idea: '速さ |v| = √{(dx/dt)² + (dy/dt)²} がいつも一定（等速円運動）。道のり = 速さ × 時間。', hint: `<i>dx</i>/<i>dt</i> = ${MINUS}${piH(F_(r, m))} sin ${ang}，<i>dy</i>/<i>dt</i> = ${piH(F_(r, m))} cos ${ang}。2乗して足そう。`,
         steps: [`速さ = √{(<i>dx</i>/<i>dt</i>)<sup>2</sup> + (<i>dy</i>/<i>dt</i>)<sup>2</sup>} = ${piH(F_(r, m))}（一定）`, `道のり = ${piH(F_(r, m))} × ${T} = ${piH(L)}`],
         verify: v => nr(v.toNumber() * Math.PI, arcLen(fx, fy, 0, T)) });
   });
@@ -9773,11 +9797,11 @@ gen('T5-8-5',
     }
     const ok = w => famOk(w.f, rhs);
     return qChoice(`微分方程式 ${ode} の一般解を選びなさい（${CC} は任意の定数）。`, right, shuffle(wr.filter(w => !ok(w))),
-      { verifyOpt: ok, idea: '一般解は、任意の定数 C をふくむ「すべての解」の形。選んだ式を微分して、もとの方程式に代入して確かめるとよい。変数分離形は dy/y = (x の式) dx のように分けて両辺を積分する。',
+      { verifyOpt: ok, idea: '一般解は、任意の定数 C を含む「すべての解」の形。選んだ式を微分して、もとの方程式に代入して確かめるとよい。変数分離形は dy/y = (x の式) dx のように分けて両辺を積分する。',
         hint: hintH,
         steps: [`答え：${right.html}`, `確かめ：微分して ${ode.replace(/（.*）/, '')} に代入すると成り立つ`] });
   },
-  () => {   // 微分方程式を満たす関数を選ぶ（2階もふくむ）
+  () => {   // 微分方程式を満たす関数を選ぶ（2階も含む）
     const t = pick([0, 1, 2]), XT = [0.31, 0.77, 1.13, -0.52]; let ode, res, right, wr, hintB;
     const opt = (html, f) => ({ html: `${Y} = ${html}`, key: 'G' + html, f });
     if (t === 0) {   // y″ = −w²y
@@ -9825,7 +9849,7 @@ gen('T5-8-5',
     const mk = ([html, rhs]) => ({ html, key: 'D' + html, rhs }), ok = o => famOk(f, o.rhs);
     return qChoice(`${CC} を任意の定数とする関数 ${Y} = ${famH}${t === 1 ? `（${X} &gt; 0）` : ''} から、${CC} を消去してできる微分方程式を選びなさい。`, mk(right), shuffle(pool.map(mk).filter(o => !ok(o))),
       { verifyOpt: ok, idea: '両辺を x で微分し、もとの式と組み合わせて C を消す。その微分方程式の一般解がもとの関数になる。',
-        hint: `${YP} を求めて、${CC} をふくむ部分を ${Y}${t === 2 ? ' に関係なく ' + X : ''} で表そう。`,
+        hint: `${YP} を求めて、${CC} を含む部分を ${Y}${t === 2 ? ' に関係なく ' + X : ''} で表そう。`,
         steps: [`${YP} を計算して ${CC} を消すと ${right[0]}`] });
   });
 
@@ -9879,7 +9903,7 @@ gen('T5-8-6',
       if (!Tn.isInt() || !T1.isInt()) return null;
       const k = -Math.log(r.toNumber()) / t1, sim = tt => rk4((s, T) => -k * (T - Aroom), 0, T0, tt);
       const stem = `室温 ${Aroom}℃ の部屋に ${T0}℃ の湯を置いた。湯の温度 <i>T</i>（℃）は、時刻 ${Ti}（分）について ${fracHTML('<i>dT</i>', '<i>dt</i>')} = ${MINUS}<i>k</i>(<i>T</i> ${MINUS} ${Aroom})（<i>k</i> は正の定数）に従って下がり、${t1} 分後に ${fh(T1)}℃ になった。`;
-      const common = { idea: 'z = T − 室温 とおくと z′ = −kz なので、T − 室温 = (T₀ − 室温)e^(−kt)。同じ時間がたつごとに、室温との差が同じ割合でへる。',
+      const common = { idea: 'z = T − 室温 とおくと z′ = −kz なので、T − 室温 = (T₀ − 室温)e^(−kt)。同じ時間がたつごとに、室温との差が同じ割合で減る。',
         hint: `室温との差は ${D}℃ → ${fh(F_(D).mul(r))}℃ で、${t1} 分ごとに ${fh(r)} 倍になるよ。` };
       if (askTime) return qNum(`${stem}湯の温度が ${fh(Tn)}℃ になるのは、置いてから何分後か求めなさい。`, F_(n * t1),
         Object.assign({ post: ' 分後', steps: [`<i>T</i> ${MINUS} ${Aroom} = ${D}${EE}<sup>${MINUS}<i>kt</i></sup>，${EE}<sup>${MINUS}${t1}<i>k</i></sup> = ${fh(r)}`, `${fh(Tn)} ${MINUS} ${Aroom} = ${D} × (${fh(r)})<sup>${n}</sup> なので ${Ti} = ${t1} × ${n} = ${n * t1}`] }, common,
@@ -9900,7 +9924,7 @@ gen('T5-8-6',
           { verify: v => nr(v.toNumber(), sim(n * t1)) }));
     }
     const M0 = pick([80, 96, 160, 200, 240]), h = pick([5, 8, 10, 30]), n = ri(2, 4), Mn = F_(M0, 2 ** n), k = Math.log(2) / h, sim = tt => rk4((s, M) => -k * M, 0, M0, tt);   // 半減期
-    const stem = `放射性物質の量 <i>M</i>（g）は、時刻 ${Ti}（年）について ${fracHTML('<i>dM</i>', '<i>dt</i>')} = ${MINUS}<i>kM</i>（<i>k</i> は正の定数）に従ってへり、半減期（量が半分になるまでの時間）は ${h} 年である。はじめの量は ${M0} g である。`;
+    const stem = `放射性物質の量 <i>M</i>（g）は、時刻 ${Ti}（年）について ${fracHTML('<i>dM</i>', '<i>dt</i>')} = ${MINUS}<i>kM</i>（<i>k</i> は正の定数）に従って減り、半減期（量が半分になるまでの時間）は ${h} 年である。はじめの量は ${M0} g である。`;
     const common = { idea: 'dM/dt = −kM の解は M = M₀e^(−kt)。半減期ごとに量は 1/2 倍になる。', hint: `${h} 年ごとに ${fracHTML('1', '2')} 倍になるよ（${EE}<sup>${MINUS}${h}<i>k</i></sup> = ${fracHTML('1', '2')}）。` };
     if (askTime) return qNum(`${stem}量が ${fh(Mn)} g になるのは何年後か求めなさい。`, F_(n * h),
       Object.assign({ post: ' 年後', steps: [`<i>M</i> = ${M0}${EE}<sup>${MINUS}<i>kt</i></sup>`, `${fh(Mn)} = ${M0} × (${fracHTML('1', '2')})<sup>${n}</sup> なので ${Ti} = ${h} × ${n} = ${n * h}`] }, common,
@@ -9928,7 +9952,7 @@ function genSection(id, idx) {
     E.idea = E.idea || IDEAS[id] || ''; E.steps = E.steps || []; E.rules = E.rules || [];
     if (!p.hint && HINTS[id]) p.hint = { text: HINTS[id], html: '', data: null };
     if (p.fig === undefined) { p.fig = ''; p.figData = null; }
-    return p;
+    return tidyAll(p);
   }
   return null;
 }
@@ -9949,7 +9973,7 @@ function judgeAnswer(p, input) {
 
 // ---- 外に出すもの ----
 const MathEngine = {
-  version: '2.4.0',
+  version: '2.5.0',
   Fr, P, gcd, parseAnswer, valHTML, fracHTML, fh,
   genProblem, UNITS, UNIT_GENS,
   SEC, OUT, genSection, checkSet, judgeAnswer,

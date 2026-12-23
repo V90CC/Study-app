@@ -1,4 +1,4 @@
-/* math_app.js  v2.6.0  (2026-12-22)
+/* math_app.js  v2.7.0  (2026-12-23)
  * 数学トレーナー（抜け漏れチェック）の画面と記録。
  *  ・問題は math_engine.js（MathEngine）、単元一覧は math_units.js（MATH_UNITS）。
  *  ・保存キーはすべて「tsubasa-math:v1:」で始まる（Study Hub の同期 sync.js v1.4.0 が送る・バックアップに入る）
@@ -26,19 +26,20 @@
  *          分野は math_units.js の field（math/tools/add_field.py が章ごとに決めたもの。実行時には推測しない）。
  *          分野のタブの中は1〜5巻をまたいで学年順（中1 → 数Ⅲ）。タブに OK の数／対象の節の数を出す（抜け漏れの確かめ用）。
  *          「つづきから」は、分野別のときはいま開いている分野のまだの節から。記録の形式は変えない。
+ *  ・v2.7：本物のブラウザで全部の節と画面を開いて確かめた直し（常用漢字、テストモードの点が多いときのはみ出し、スマホの表）。記録の形式は変えない。
  *  ・どの保存も「保存の直前に読み直して、変えるところだけ変える」ので、ほかのタブや同期で入った記録を消さない。
  */
 (function () {
   'use strict';
   const ME = window.MathEngine, MU = window.MATH_UNITS, PF = window.MathProof || null;
-  const APP_VERSION = '2.6.0';
+  const APP_VERSION = '2.7.0';
   const MA = 'tsubasa-math:v1:';
   const LEGACY_KEY = 'taikei_math_v1';
   const DAY_START_HOUR = 3;
   const BOOKS_NOW = ['1A', '1G', '2A', '2G', '3F', '3L', '4', '5'];
-  const INTERVALS = [1, 4, 14];     // 復習の間隔（日）：まちがえた次の日 → 4日後 → 14日後 → 合格したら終わり
+  const INTERVALS = [1, 4, 14];     // 復習の間隔（日）：間違えた次の日 → 4日後 → 14日後 → 合格したら終わり
   const CHECK_N = 3, MORE_N = 5;
-  const RETRY_MAX = 2;              // テストモード：まちがえたとき、数字を変えた同じ型を出す回数
+  const RETRY_MAX = 2;              // テストモード：間違えたとき、数字を変えた同じ型を出す回数
   const $app = document.getElementById('app');
 
   // ---------------------------------------------------------------- 保存
@@ -133,8 +134,8 @@
   function toast(msg) { const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 2200); }
   const pick = a => a[Math.floor(Math.random() * a.length)];
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  const YAY = ['せいかい！', 'ナイス！', 'かいしんの いちげき！', 'その調子！', 'いいね！ 経験値アップ', 'スライムをたおした！'];
-  const OOPS = ['おしい！', 'ドンマイ！ ここで覚えればOK', 'つぎで取り返そう'];
+  const YAY = ['正解！', 'ナイス！', 'かいしんの いちげき！', 'その調子！', 'いいね！ 経験値アップ', 'スライムをたおした！'];
+  const OOPS = ['惜しい！', 'ドンマイ！ ここで覚えればOK', '次で取り返そう'];
   const CHIP = { ok: ['OK', 'ok'], review: ['復習', 'rv'], todo: ['まだ', 'td'], out: ['対象外', 'out'] };
   const chip = s => `<span class="chip ${CHIP[s][1]}">${CHIP[s][0]}</span>`;
 
@@ -157,13 +158,13 @@
       const head = order === 'shido' ? `${BOOK_SHORT[u.book]}　第${chNo(u)}章 ${u.chapter_title}` : order === 'field' ? `${tabGrade(u) === '範囲外' ? '発展' : tabGrade(u)}｜${BOOK_SHORT[u.book]}　第${chNo(u)}章 ${u.chapter_title}` : `第${chNo(u)}章 ${u.chapter_title}`;
       if (head !== lastHead) { rows += `<div class="chhead">${esc(head)}</div>`; lastHead = head; }
       const s = statusOf(u.id, sec), r = obj(sec[u.id]);
-      const sub = s === 'out' ? esc(ME.OUT[u.id]) : r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, todayKey()) ? '・<b class="due">きょう復習</b>' : r.due ? `・つぎは ${r.due.slice(5).replace('-', '/')}` : ''}` : '';
+      const sub = s === 'out' ? esc(ME.OUT[u.id]) : r ? `${esc(r.r || '')}${r.last ? '・' + new Date(r.last).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) : ''}${isDue(r, todayKey()) ? '・<b class="due">きょう復習</b>' : r.due ? `・次は ${r.due.slice(5).replace('-', '/')}` : ''}` : '';
       rows += `<button class="srow ${s}" data-sec="${u.id}">${chip(s)}<span class="grow"><span class="stitle">${esc(label(u))}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span><span class="go">${s === 'out' ? '' : '›'}</span></button>`;
       if (PF && PF.has(u.id)) rows += `<button class="prow" data-proof="${u.id}">✍️ 証明を書く（AI採点）<span class="sub">　${esc(proofSummary(u.id, r))}</span></button>`;
     }
     const pct = target ? Math.round(counts.ok / target * 100) : 0;
     $app.innerHTML = `
-    <div class="topbar"><a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
+    <div class="topbar"><a class="home-link" href="index.html" title="学習アプリのホーム（一覧）に戻る">🏠 ホーム</a>
       <div class="grow"><h1>📐 数学トレーナー</h1><div class="sub">1〜5巻の抜け漏れチェック　1節3問・すぐ終わる</div></div>
       <button class="btn ghost" id="toData" title="記録の書き出し・読み込み">💾</button></div>
     <div class="card">
@@ -171,19 +172,19 @@
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="actions">
         ${due.length ? `<button class="btn pri wide" id="goReview">🔁 きょうの復習（${due.length}節）</button>` : ''}
-        ${nxt ? `<button class="btn ${due.length ? 'blue' : 'pri'} wide" id="goNext">▶ つづきから：${esc(label(nxt))}</button>` : `<div class="sub">まだの節はありません。すごい！</div>`}
+        ${nxt ? `<button class="btn ${due.length ? 'blue' : 'pri'} wide" id="goNext">▶ 続きから：${esc(label(nxt))}</button>` : `<div class="sub">まだの節はありません。すごい！</div>`}
         <button class="btn ghost wide" id="goTest">📝 テストモード（試験範囲をまとめて）${readTestRange().ids.length ? `<span class="sub">　前回の範囲 ${readTestRange().ids.length}節</span>` : ''}</button>
       </div>
     </div>
     <div class="row seg" role="group" aria-label="学習の順番">
-      <button class="sel ${order === 'taikei' ? 'on' : ''}" data-order="taikei">体系数学の順</button>
-      <button class="sel ${order === 'shido' ? 'on' : ''}" data-order="shido">学習指導要領の順（学年順）</button>
-      <button class="sel ${order === 'field' ? 'on' : ''}" data-order="field">分野別</button>
+      <button class="sel ${order === 'taikei' ? 'on' : ''}" data-order="taikei"><span>体系数学の順</span></button>
+      <button class="sel ${order === 'shido' ? 'on' : ''}" data-order="shido"><span>学習指導要領の順</span><span>（学年順）</span></button>
+      <button class="sel ${order === 'field' ? 'on' : ''}" data-order="field"><span>分野別</span></button>
     </div>
     <div class="row tabs">${tabs.map(t => `<button class="tab ${t === tab ? 'on' : ''}" data-tab="${esc(t)}">${esc(order === 'shido' || order === 'field' ? t : BOOK_SHORT[t])}${order === 'field' ? `<small class="fct"> OK ${fcount(t).join('/')}</small>` : ''}</button>`).join('')}</div>
-    ${order === 'field' ? `<p class="sub">1〜5巻をまたいで、同じ分野の節を学年の順（中1 → 数Ⅲ）にならべています。抜けている節を見つけるのに使えます。</p>` : ''}
+    ${order === 'field' ? `<p class="sub">1〜5巻をまたいで、同じ分野の節を学年の順（中1 → 数Ⅲ）に並べています。抜けている節を見つけるのに使えます。</p>` : ''}
     <div class="list">${rows || '<div class="sub">この中に節はありません</div>'}</div>
-    <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明・数学的帰納法）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回つくる自作の問題です。　v${APP_VERSION}</p>`;
+    <p class="sub foot">証明の節（命題と証明・等式の証明・不等式の証明・数学的帰納法）は ✍️ で証明を書いて AI 採点もできます。作図・証明だけの節は「対象外」にしています。図形の問題には図がつきます。<br>問題はすべてこのアプリが毎回作る自作の問題です。　v${APP_VERSION}</p>`;
     $app.querySelectorAll('[data-order]').forEach(b => b.onclick = () => { updateSettings(s => Object.assign(s, { order: b.dataset.order })); viewHome(); });
     $app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { updateSettings(s => { const tb = obj(s.tab) || {}; tb[order] = b.dataset.tab; s.tab = tb; return s; }); viewHome(); });
     $app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; if (ME.isOut(id)) { toast('この節は対象外：' + ME.OUT[id]); return; } startCheck([id], 'check'); });
@@ -210,7 +211,7 @@
   function beginSection() {
     const id = S.ids[S.si];
     S.id = id; S.problems = makeProblems(id, S.mode === 'more' ? MORE_N : CHECK_N, S.mode); S.idx = 0; S.log = []; S.hinted = [];
-    if (!S.problems.length) { toast('問題をつくれませんでした'); viewHome(); return; }
+    if (!S.problems.length) { toast('問題を作れませんでした'); viewHome(); return; }
     showQ();
   }
   function showQ() {
@@ -239,7 +240,7 @@
         ${body}
         <div id="fb"></div>
       </div>`;
-    document.getElementById('quit').onclick = () => { if (S.idx === 0 && !S.answered || confirm(S.mode === 'test' ? 'とちゅうでやめますか？（ここまでの答えは学習時間に入っています。テストの判定はつきません）' : 'とちゅうでやめますか？（ここまでの答えは学習時間に入っています。この節の判定はつきません）')) viewHome(); };
+    document.getElementById('quit').onclick = () => { if (S.idx === 0 && !S.answered || confirm(S.mode === 'test' ? '途中でやめますか？（ここまでの答えは学習時間に入っています。テストの判定はつきません）' : '途中でやめますか？（ここまでの答えは学習時間に入っています。この節の判定はつきません）')) viewHome(); };
     if (hasHint) document.getElementById('hintBtn').onclick = showHint;
     if (p.kind === 'choice') $app.querySelectorAll('.choice').forEach(b => b.onclick = () => answer(Number(b.dataset.i)));
     else bindKeypad(p);
@@ -331,9 +332,9 @@
       ${ok ? '' : `<div class="st">答え：<b>${p.answerHTML}</b></div>`}
       ${ex ? (ok ? `<button class="btn ghost" id="exBtn">📖 解説を見る</button><div id="expl" class="expl hidden">${ex}</div>` : `<div id="expl" class="expl">${ex}</div>`) : ''}
       ${canRetry ? `<button class="btn blue wide" id="retryBtn">🔁 数字を変えてもう一度（あと ${RETRY_MAX - (p._try || 0)} 回）</button>` : ''}
-      <button class="btn ${canRetry ? 'ghost' : 'pri'} wide" id="nextBtn">${S.idx + 1 >= S.problems.length ? '結果を見る' : 'つぎへ'} ▶</button></div>`;
+      <button class="btn ${canRetry ? 'ghost' : 'pri'} wide" id="nextBtn">${S.idx + 1 >= S.problems.length ? '結果を見る' : '次へ'} ▶</button></div>`;
     document.getElementById('nextBtn').onclick = next;
-    const eb = document.getElementById('exBtn'); if (eb) eb.onclick = () => { const e = document.getElementById('expl'); e.classList.toggle('hidden'); eb.textContent = e.classList.contains('hidden') ? '📖 解説を見る' : '📖 解説をとじる'; };
+    const eb = document.getElementById('exBtn'); if (eb) eb.onclick = () => { const e = document.getElementById('expl'); e.classList.toggle('hidden'); eb.textContent = e.classList.contains('hidden') ? '📖 解説を見る' : '📖 解説を閉じる'; };
     const rb = document.getElementById('retryBtn'); if (rb) rb.onclick = retry;
     const kp = $app.querySelector('.keypad'); if (kp) kp.classList.add('done');
     document.getElementById('nextBtn').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -352,7 +353,7 @@
     let q = null;
     const sig = x => [x.stem, x.exprHTML || '', x.fig || '', (x.choices || []).join('|')].join('#');   // 数が図や式の中だけにある問題もある
     for (let k = 0; k < 12 && !q; k++) { const c = ME.genSection(p.sec, p.gi); if (c && sig(c) !== sig(p)) q = c; }
-    if (!q) { toast('ちがう数字の問題をつくれませんでした'); return false; }
+    if (!q) { toast('違う数字の問題を作れませんでした'); return false; }
     q._try = (p._try || 0) + 1;
     S.problems.splice(S.idx + 1, 0, q);
     next();
@@ -366,11 +367,11 @@
       r.n = (Number(r.n) || 0) + total; r.c = (Number(r.c) || 0) + okN; r.last = Date.now(); r.r = `${okN}/${total}`;
       const wasReview = r.s === 'review' || r.iv > 0 || !!r.due;
       if (mode === 'more') { if (!r.s) r.s = okN === total ? 'ok' : 'review'; if (r.s === 'review' && !r.due) r.due = addDays(t, 1); return r; }
-      if (okN === total) {                     // 全問正解 → OK。まちがえたことのある節は、間をあけてもう一度だけ確かめる
+      if (okN === total) {                     // 全問正解 → OK。間違えたことのある節は、間をあけてもう一度だけ確かめる
         r.s = 'ok';
         if (wasReview) { r.iv = Math.min((Number(r.iv) || 0) + 1, INTERVALS.length); r.due = r.iv < INTERVALS.length ? addDays(t, INTERVALS[r.iv]) : ''; }
         else { r.iv = 0; r.due = ''; }
-      } else {                                 // まちがいあり → 要復習。あした（1日後）にもう一度
+      } else {                                 // 間違いあり → 要復習。明日（1日後）にもう一度
         r.s = 'review'; r.iv = 0; r.due = addDays(t, INTERVALS[0]);
       }
       return r;
@@ -389,7 +390,7 @@
     const st = readSettings(), sec = readSec();
     const all = S.results.reduce((a, r) => a + r.okN, 0), tot = S.results.reduce((a, r) => a + r.total, 0);
     const perfect = all === tot;
-    const msg = perfect ? pick(['パーフェクト！ レベルアップ！', '全問正解！ たのもしい！', 'クリア！ この調子']) : all * 2 >= tot ? 'あと少し！ まちがえたところは、あしたもう一度だけ出ます' : 'だいじょうぶ。苦手が見つかったのが収穫！ あしたもう一度やろう';
+    const msg = perfect ? pick(['パーフェクト！ レベルアップ！', '全問正解！ たのもしい！', 'クリア！ この調子']) : all * 2 >= tot ? 'あと少し！ 間違えたところは、明日もう一度だけ出ます' : '大丈夫。苦手が見つかったのが収穫！ 明日もう一度やろう';
     const rows = S.results.map(r => `<div class="res"><span>${chip(r.s)} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('');
     const lastId = S.results[S.results.length - 1].id;
     const nxt = nextTodo(sec, st.order, lastId);
@@ -401,14 +402,14 @@
       </div>
       <div class="card">${rows}
         ${S.hints ? `<div class="sub" style="margin-top:6px">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
-        ${S.results.some(r => r.due) ? `<div class="sub" style="margin-top:6px">つぎの確認：${[...new Set(S.results.filter(r => r.due).map(r => r.due.slice(5).replace('-', '/')))].join('・')}</div>` : ''}</div>
+        ${S.results.some(r => r.due) ? `<div class="sub" style="margin-top:6px">次の確認：${[...new Set(S.results.filter(r => r.due).map(r => r.due).sort())].map(d => d.slice(5).replace('-', '/')).join('・')}</div>` : ''}</div>
       ${prereqCard(S.results.filter(r => r.okN < r.total).map(r => r.id), sec)}
       ${PF && PF.has(lastId) && mode !== 'review' ? `<div class="card"><button class="btn blue wide" id="rProof">✍️ この節の証明を書いて AI 採点（${PF.ITEMS[lastId].length}題）</button></div>` : ''}
       <div class="actions">
-        ${S.t10 ? `<a class="btn pri wide" id="rT10" href="index.html#t10" style="display:block;text-align:center;text-decoration:none">⏱ きょうの10分にもどる</a>` : ''}
-        ${mode !== 'review' && nxt ? `<button class="btn ${S.t10 ? 'blue' : 'pri'} wide" id="rNext">▶ つぎの節：${esc(label(nxt))}</button>` : ''}
+        ${S.t10 ? `<a class="btn pri wide" id="rT10" href="index.html#t10" style="display:block;text-align:center;text-decoration:none">⏱ きょうの10分に戻る</a>` : ''}
+        ${mode !== 'review' && nxt ? `<button class="btn ${S.t10 ? 'blue' : 'pri'} wide" id="rNext">▶ 次の節：${esc(label(nxt))}</button>` : ''}
         ${mode !== 'review' ? `<button class="btn blue wide" id="rMore">✏️ この節をもっと練習（${MORE_N}問）</button>` : ''}
-        <button class="btn ghost wide" id="rHome">一覧にもどる</button>
+        <button class="btn ghost wide" id="rHome">一覧に戻る</button>
       </div>`;
     const a = document.getElementById('rNext'); if (a) a.onclick = () => startCheck([nxt.id], 'check');
     const b = document.getElementById('rMore'); if (b) b.onclick = () => startCheck([lastId], 'more');
@@ -431,7 +432,7 @@
     const list = prereqList(ids);
     if (!list.length) return '';
     const rows = list.map(x => { const u = BYID[x.id], s = statusOf(x.id, sec); return `<button class="srow ${s}" data-pre="${x.id}">${chip(s)}<span class="grow"><span class="stitle">${esc(label(u))}</span><span class="sub">${esc(BOOK_SHORT[u.book])}　「${esc(BYID[x.from].title)}」の土台</span></span><span class="go">›</span></button>`; }).join('');
-    return `<div class="card"><h2>🧭 前にもどって確かめる</h2><div class="sub">まちがえた節の土台になる節です。あやふやなら、先にこっちを3問だけ。</div>${rows}
+    return `<div class="card"><h2>🧭 前に戻って確かめる</h2><div class="sub">間違えた節の土台になる節です。あやふやなら、先にこっちを3問だけ。</div>${rows}
       ${list.length > 1 ? `<button class="btn ghost wide" id="preAll" data-ids="${list.map(x => x.id).join(',')}" style="margin-top:6px">まとめて確かめる（${list.length}節）</button>` : ''}</div>`;
   }
   function bindPrereq() {
@@ -459,8 +460,8 @@
       return `<button class="srow ${pr ? (pr.best >= pr.max ? 'ok' : 'review') : 'todo'}" data-pitem="${it.id}"><span class="grow"><span class="stitle">✍️ ${esc(it.title)}</span><span class="sub">${pr ? `前回 ${pr.score}/${pr.max}点（${pr.via === 'ai' ? 'AI採点' : '自分で採点'}・${new Date(pr.at).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })}）・最高 ${pr.best}点` : 'まだ'}</span></span><span class="go">›</span></button>`;
     }).join('');
     $app.innerHTML = `
-      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><h1>✍️ 証明を書く</h1><div class="sub">${esc(BOOK_SHORT[u.book])}　${esc(label(u))}</div></div></div>
-      <div class="card"><div class="sub">ここに打っても、ノートに書いて写してもOK。書いたら「AI採点の文をコピー」して Claude に貼って送ると、採点基準どおりに採点してくれます。返事を貼りもどすと点数を記録します。AI を使わずに、模範解答を見て自分で採点することもできます。<br>この点数は記録だけで、OK／要復習の判定は確認テストで決まります。</div></div>
+      <div class="topbar"><button class="btn ghost" id="back">← 戻る</button><div class="grow"><h1>✍️ 証明を書く</h1><div class="sub">${esc(BOOK_SHORT[u.book])}　${esc(label(u))}</div></div></div>
+      <div class="card"><div class="sub">ここに打っても、ノートに書いて写してもOK。書いたら「AI採点の文をコピー」して Claude に貼って送ると、採点基準どおりに採点してくれます。返事を貼り戻すと点数を記録します。AI を使わずに、模範解答を見て自分で採点することもできます。<br>この点数は記録だけで、OK／要復習の判定は確認テストで決まります。</div></div>
       <div class="list">${rows}</div>`;
     document.getElementById('back').onclick = viewHome;
     $app.querySelectorAll('[data-pitem]').forEach(b => b.onclick = () => viewProof(id, b.dataset.pitem));
@@ -472,18 +473,18 @@
     const openedAt = Date.now(), max = PF.maxScore(it), pts = PF.parsePoints(it.points);
     const draft = (readDraft().items[itemId] || {}).t || '';
     $app.innerHTML = `
-      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><div class="sub">✍️ 証明（${max}点満点）</div><h1>${esc(it.title)}</h1></div></div>
+      <div class="topbar"><button class="btn ghost" id="back">← 戻る</button><div class="grow"><div class="sub">✍️ 証明（${max}点満点）</div><h1>${esc(it.title)}</h1></div></div>
       <div class="card qcard"><div class="stem">${esc(it.q)}</div></div>
       <div class="card"><h2>1. 証明を書く</h2>
         <textarea id="pAns" class="ptext" rows="9" placeholder="例）この命題の対偶「…」を証明する。&#10;n = 2k + 1（k は整数）とおくと…">${esc(draft)}</textarea>
         <div class="row ins">${INS.map(c => `<button class="key small" data-ins="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-        <div class="sub">書いたものはこの端末に自動で残ります（ほかのアプリに切りかえても消えません）。</div></div>
+        <div class="sub">書いたものはこの端末に自動で残ります（ほかのアプリに切り換えても消えません）。</div></div>
       <div class="card"><h2>2. AI で採点</h2>
         <button class="btn pri wide" id="pCopy">📋 AI採点の文をコピー</button>
         <div class="sub" style="margin:6px 0">Claude のアプリに貼りつけて送ってね。問題・採点基準・あなたの答案が入っています。</div>
         <details id="pDet"><summary class="sub">コピーできないときは、ここの文を長押ししてコピー</summary><textarea id="pPrompt" class="ptext" rows="6" readonly></textarea></details>
-        <textarea id="pReply" class="ptext" rows="5" placeholder="AI の返事をここに貼りつける（「合計：○点／${max}点」の行があれば読みとれます）"></textarea>
-        <button class="btn blue wide" id="pRead">点数を読みとって記録</button></div>
+        <textarea id="pReply" class="ptext" rows="5" placeholder="AI の返事をここに貼りつける（「合計：○点／${max}点」の行があれば読み取れます）"></textarea>
+        <button class="btn blue wide" id="pRead">点数を読み取って記録</button></div>
       <div class="card"><h2>AI を使わないとき</h2>
         <button class="btn ghost wide" id="pSelf">📖 模範解答を見て自分で採点</button>
         <div id="pSelfBox" class="hidden">
@@ -529,11 +530,11 @@
     });
     addHistory(Math.min(1800, (Date.now() - openedAt) / 1000), 0, 0);
     const list = PF.ITEMS[id] || [], i = list.findIndex(x => x.id === it.id), nx = list[i + 1];
-    const msg = score >= max ? pick(['満点！ 証明マスター！', 'パーフェクト！ かいしんの いちげき！']) : score * 2 >= max ? 'いい線いってる！ 直すところを見て、もう一度書くともっと上がるよ' : 'だいじょうぶ。模範解答の流れをまねして、もう一度書いてみよう';
+    const msg = score >= max ? pick(['満点！ 証明マスター！', 'パーフェクト！ かいしんの いちげき！']) : score * 2 >= max ? 'いい線いってる！ 直すところを見て、もう一度書くともっと上がるよ' : '大丈夫。模範解答の流れをまねして、もう一度書いてみよう';
     const best = Math.max(before ? before.best : 0, score);
     document.getElementById('pRes').innerHTML = `<div class="card center"><div class="big">${score >= max ? '🎉' : '✍️'} ${score} / ${max}点</div><div class="msg">${msg}</div>
       <div class="sub">${via === 'ai' ? 'AI採点' : '自分で採点'}で記録しました（この問題の最高 ${best}点）</div>
-      <div class="actions">${nx ? `<button class="btn pri wide" id="pNext">▶ つぎの証明：${esc(nx.title)}</button>` : ''}<button class="btn ghost wide" id="pList">証明の一覧へ</button></div></div>`;
+      <div class="actions">${nx ? `<button class="btn pri wide" id="pNext">▶ 次の証明：${esc(nx.title)}</button>` : ''}<button class="btn ghost wide" id="pList">証明の一覧へ</button></div></div>`;
     const a = document.getElementById('pNext'); if (a) a.onclick = () => viewProof(id, nx.id);
     document.getElementById('pList').onclick = () => viewProofList(id);
     document.getElementById('pRes').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -563,11 +564,11 @@
     const n = sel.size, q = n * perSection(n);
     const perBook = b => UNITS.filter(u => u.book === b && sel.has(u.id)).length;
     $app.innerHTML = `
-      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><h1>📝 テストモード</h1><div class="sub">試験範囲の節をえらぶと、まぜて出題します。まちがえたら数字を変えて、もう2回まで。</div></div></div>
+      <div class="topbar"><button class="btn ghost" id="back">← 戻る</button><div class="grow"><h1>📝 テストモード</h1><div class="sub">試験範囲の節を選ぶと、混ぜて出題します。間違えたら数字を変えて、もう2回まで。</div></div></div>
       <div class="card">
-        <div class="row"><b class="grow">えらんだ範囲：${n}節${n ? `（${q}問）` : ''}</b><button class="btn ghost" id="clr" ${n ? '' : 'disabled'}>全部はずす</button></div>
+        <div class="row"><b class="grow">選んだ範囲：${n}節${n ? `（${q}問）` : ''}</b><button class="btn ghost" id="clr" ${n ? '' : 'disabled'}>全部外す</button></div>
         <button class="btn pri wide" id="goT" ${n ? '' : 'disabled'}>📝 テスト開始${n ? `（${q}問）` : ''}</button>
-        <div class="sub" style="margin-top:6px">判定は1回目の答えだけ。まちがえた節は「要復習」になり、ふだんの「きょうの復習」にも出ます。ヒント・解説は使ってOK。</div>
+        <div class="sub" style="margin-top:6px">判定は1回目の答えだけ。間違えた節は「要復習」になり、ふだんの「きょうの復習」にも出ます。ヒント・解説は使ってOK。</div>
       </div>
       <div class="row tabs">${BOOKS_NOW.map(b => `<button class="tab ${b === setupBook ? 'on' : ''}" data-tbook="${b}">${esc(BOOK_SHORT[b])}${perBook(b) ? ` (${perBook(b)})` : ''}</button>`).join('')}</div>
       <div class="tlist">${rows}</div>`;
@@ -585,11 +586,11 @@
   }
   function startTest(ids) {
     ids = (ids || []).filter(id => BYID[id] && !ME.isOut(id) && ME.hasSection(id));
-    if (!ids.length) { toast('範囲の節をえらんでね'); return false; }
+    if (!ids.length) { toast('範囲の節を選んでね'); return false; }
     const n = perSection(ids.length);
     const problems = [];
     for (const id of ids) for (const p of ME.checkSet(id, n)) problems.push(p);
-    if (!problems.length) { toast('問題をつくれませんでした'); return false; }
+    if (!problems.length) { toast('問題を作れませんでした'); return false; }
     S = { mode: 'test', ids, si: 0, results: [], per: {}, hints: 0, problems: shuffle(problems), idx: 0, log: [], hinted: [], tally: {}, retry: { ok: 0, total: 0 } };
     S.id = S.problems[0].sec;
     showQ();
@@ -610,7 +611,7 @@
     const pct = tot ? Math.round(all / tot * 100) : 0;
     const wrong = S.results.filter(r => r.okN < r.total);
     const sorted = S.results.slice().sort((a, b) => (a.okN / a.total) - (b.okN / b.total));
-    const msg = !wrong.length ? pick(['パーフェクト！ 試験はばっちり！', '全問正解！ レベルアップ！']) : pct >= 80 ? 'あと少し！ 要復習の節をもう一度やれば仕上がる' : 'だいじょうぶ。テスト前に苦手が見つかったのが収穫！';
+    const msg = !wrong.length ? pick(['パーフェクト！ 試験はばっちり！', '全問正解！ レベルアップ！']) : pct >= 80 ? 'あと少し！ 要復習の節をもう一度やれば仕上がる' : '大丈夫。テスト前に苦手が見つかったのが収穫！';
     const rows = sorted.map(r => `<div class="res"><span>${chip(r.s)} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('');
     $app.innerHTML = `
       <div class="card center">
@@ -620,14 +621,14 @@
         ${S.retry.total ? `<div class="sub">🔁 数字を変えた再挑戦：${S.retry.total}問中 ${S.retry.ok}問正解</div>` : ''}
         ${S.hints ? `<div class="sub">💡 ヒントを見た問題 ${S.hints}問（判定はそのまま）</div>` : ''}
       </div>
-      ${wrong.length ? `<div class="card"><h2>要復習になった節（${wrong.length}）</h2><div class="sub">あしたの「きょうの復習」にも出ます。</div>${wrong.map(r => `<div class="res"><span>${chip('review')} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('')}</div>` : ''}
+      ${wrong.length ? `<div class="card"><h2>要復習になった節（${wrong.length}）</h2><div class="sub">明日の「きょうの復習」にも出ます。</div>${wrong.map(r => `<div class="res"><span>${chip('review')} ${esc(label(BYID[r.id]))}</span><b class="mono">${r.okN}/${r.total}</b></div>`).join('')}</div>` : ''}
       ${prereqCard(wrong.map(r => r.id), readSec())}
       <div class="card"><h2>節ごとの結果</h2>${rows}</div>
       <div class="actions">
-        ${wrong.length ? `<button class="btn pri wide" id="tWrong">🔁 まちがえた節だけもう一度（${wrong.length}節）</button>` : ''}
+        ${wrong.length ? `<button class="btn pri wide" id="tWrong">🔁 間違えた節だけもう一度（${wrong.length}節）</button>` : ''}
         <button class="btn blue wide" id="tAgain">📝 同じ範囲でもう一度</button>
         <button class="btn ghost wide" id="tRange">範囲を変える</button>
-        <button class="btn ghost wide" id="tHome">一覧にもどる</button>
+        <button class="btn ghost wide" id="tHome">一覧に戻る</button>
       </div>`;
     const ids = S.ids.slice(), wids = wrong.map(r => r.id);
     const a = document.getElementById('tWrong'); if (a) a.onclick = () => startTest(wids);
@@ -645,15 +646,15 @@
     const h = obj(LS.get('history')) || {}; const days = Object.keys(h).length;
     const answered = Object.values(h).reduce((a, e) => a + (Number(e && e.a) || 0), 0);
     $app.innerHTML = `
-      <div class="topbar"><button class="btn ghost" id="back">← もどる</button><div class="grow"><h1>💾 記録</h1></div></div>
+      <div class="topbar"><button class="btn ghost" id="back">← 戻る</button><div class="grow"><h1>💾 記録</h1></div></div>
       <div class="card"><h2>この端末の記録</h2>
         <div class="sub">勉強した日 ${days}日・答えた数 ${answered}問。記録はこのブラウザに保存されます。同期をオンにしている端末どうしでは、ホームを開いたときに合わさります。</div></div>
       <div class="card"><h2>書き出し（控えをファイルに）</h2>
         <button class="btn pri wide" id="exp">⬇ 記録を書き出す</button></div>
       <div class="card"><h2>読み込み</h2>
-        <div class="sub">書き出したファイルから記録をもどします。いまの記録は先に控えを取り、節ごとに新しい方・日ごとに多い方を残します（消えません）。</div>
+        <div class="sub">書き出したファイルから記録を戻します。いまの記録は先に控えを取り、節ごとに新しい方・日ごとに多い方を残します（消えません）。</div>
         <input type="file" id="imp" accept=".json,application/json" style="margin-top:8px">
-        ${bk ? `<div class="sub" style="margin-top:6px">読み込み前の控え：${new Date(bk.at).toLocaleString('ja-JP')}　<button class="btn ghost" id="undo">控えにもどす</button></div>` : ''}</div>
+        ${bk ? `<div class="sub" style="margin-top:6px">読み込み前の控え：${new Date(bk.at).toLocaleString('ja-JP')}　<button class="btn ghost" id="undo">控えに戻す</button></div>` : ''}</div>
       <div class="card"><h2>試作（第1章）の記録の引き継ぎ</h2>
         <div class="sub">${meta.from === LEGACY_KEY ? `引き継ぎ済み（${new Date(meta.at).toLocaleString('ja-JP')}）。${(meta.moved || []).map(esc).join('、') || '節の判定はなし'}。<br>もとの記録（${LEGACY_KEY}）も消さずに残しています。` : '試作の記録はありませんでした。'}</div></div>`;
     document.getElementById('back').onclick = viewHome;
@@ -700,9 +701,9 @@
   }
   function restoreBackup() {
     const bk = obj(LS.get('backup')); if (!bk || !obj(bk.data)) return;
-    if (!confirm('読み込む前の記録にもどしますか？')) return;
+    if (!confirm('読み込む前の記録に戻しますか？')) return;
     for (const k of KEYS) { if (bk.data[k] === null || bk.data[k] === undefined) { try { localStorage.removeItem(MA + k); } catch (e) { /* */ } } else LS.set(k, bk.data[k]); }
-    toast('もどしました'); viewHome();
+    toast('戻しました'); viewHome();
   }
 
   // ---------------------------------------------------------------- キーボード（パソコン）

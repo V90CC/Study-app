@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>数学トレーナー（抜け漏れチェック）</title>
-<!-- 数学トレーナー v2.6.0（2026-12-22 学習の順番に「分野別」：math_app.js 2.6.0・math_units.js（分野 field つき）。ファイルは ?v= で読む）／v2.4.0（2026-12-15）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
+<!-- 数学トレーナー v2.7.0（2026-12-23 本物のブラウザで全部の節を確かめた直し：math_app.js 2.7.0・math_engine.js 2.5.0・math_proof.js 1.1.1。エンジンと証明も ?v= で読む）／v2.6.0（2026-12-22 学習の順番に「分野別」：math_app.js 2.6.0・math_units.js（分野 field つき）。ファイルは ?v= で読む）／v2.4.0（2026-12-15）。必要なファイル：math_units.js・math_engine.js・math_proof.js・math_app.js（同じフォルダ）。sync.js があれば同期する -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -40,7 +40,7 @@ h2{font-size:16px;margin:0 0 8px}
 .fr .de{padding:0 4px}
 sup{font-size:.6em;vertical-align:super}
 .ansbox{min-height:54px;font-size:26px;font-weight:800;text-align:center;padding:10px;border:2px dashed #f59e0b88;border-radius:14px;background:#0b1220;margin:8px 0;display:flex;align-items:center;justify-content:center;gap:6px}
-.ansbox.ph{color:#64748b;font-size:14px;font-weight:600}
+.ansbox.ph{color:#7c8aa0;font-size:14px;font-weight:600}
 .keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .key{padding:15px 0;font-size:20px;font-weight:800;border-radius:12px;border:0;background:#334155;color:var(--tx);font-family:inherit}
 .key:active{background:#475569}
@@ -62,7 +62,7 @@ sup{font-size:.6em;vertical-align:super}
 .sel{border:2px solid var(--line);background:var(--card2);color:var(--tx);border-radius:10px;padding:8px 12px;font-weight:800;font-family:inherit}
 .sel.on{border-color:var(--amber);background:#78350f55}
 input[type=range]{width:100%}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e11d48;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:20;max-width:90%}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#e11d48;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;z-index:20;width:max-content;max-width:90%}
 .hidden{display:none!important}
 .res{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .res:last-child{border:0}
@@ -77,11 +77,11 @@ svg text{font-family:inherit}
 .counts{gap:12px;margin-bottom:8px;font-weight:800}
 .chip{display:inline-block;min-width:44px;text-align:center;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px}
 .chip.ok{background:#065f46;color:#a7f3d0}.chip.rv{background:#92400e;color:#fde68a}.chip.td{background:#334155;color:#cbd5e1}.chip.out{background:transparent;color:#64748b;border:1px dashed #475569}
-.seg{margin:14px 0 6px}.seg .sel{flex:1;font-size:13px}
+.seg{margin:14px 0 6px;flex-wrap:nowrap}@media(max-width:350px){.seg{flex-wrap:wrap}}.seg .sel{flex:1 1 auto;font-size:13px}.seg .sel span{display:inline-block;white-space:nowrap}
 .tabs{gap:6px;margin:8px 0}
 .tab{border:0;border-radius:99px;padding:7px 12px;font-weight:800;font-size:13px;background:var(--card2);color:var(--sub);font-family:inherit;cursor:pointer}
 .tab.on{background:var(--blue);color:#06202b}
-.tab .fct{font-weight:600;font-size:11px;opacity:.8}
+.tab .fct{font-weight:600;font-size:11px}
 .chhead{margin:14px 2px 6px;font-size:13px;font-weight:800;color:var(--amber)}
 .srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;color:var(--tx);font-family:inherit;cursor:pointer}
 .srow:active{transform:scale(.99)}
@@ -90,14 +90,14 @@ svg text{font-family:inherit}
 .srow .go{color:var(--sub);font-size:20px}
 .due{color:#fbbf24}
 .foot{margin-top:18px}
-.dots{display:flex;gap:5px;margin-top:4px}.dots i{width:22px;height:6px;border-radius:9px;background:#334155}.dots i.now{background:var(--blue)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.dots i{width:22px;height:6px;border-radius:9px;background:#334155}.dots i.now{background:var(--blue)}.dots i.o{background:var(--ok)}.dots i.x{background:var(--ng)}
 .qcard .stem{font-size:16px;line-height:1.7}
 .expr{white-space:normal}
 .expr div{margin:2px 0}
 .ansline{display:flex;align-items:center;gap:8px;justify-content:center}
 .ansline .ansbox{flex:1;max-width:320px}
 .pre,.post,.mlabel,.eq{font-size:20px;font-weight:800}
-.ansbox .ph{color:#64748b;font-size:14px;font-weight:600}
+.ansbox .ph{color:#7c8aa0;font-size:14px;font-weight:600}
 .multi .mrow{display:flex;align-items:center;gap:8px;margin:6px 0}
 .multi .mlabel{min-width:3.5em;text-align:right;font-size:16px}
 .ansbox.small{flex:1;min-height:48px;font-size:22px;color:var(--tx);font-family:inherit;cursor:pointer}
@@ -105,15 +105,17 @@ svg text{font-family:inherit}
 .keypad{margin-top:10px}.keypad.done{opacity:.35}
 .fbh{font-size:18px;font-weight:900;margin-bottom:4px}
 .choice{font-size:16px;line-height:1.5}
-.center{text-align:center}.msg{font-weight:700;margin-top:4px}
+.center{text-align:center}.msg{font-weight:700;margin-top:4px;text-wrap:balance}
 /* v2.1 図・ヒント・解説・テストモード */
 .fig{background:#0b1220;border-radius:14px;padding:8px;margin:8px 0;text-align:center}
 .fig svg,.hfig svg{display:block;margin:0 auto;height:auto}
+/* 図の文字のまわりを背景の色でふちどり、うすい線が字を横切っても読めるようにする */
+.fig svg text,.hfig svg text{paint-order:stroke;stroke:#0b1220;stroke-width:3px;stroke-linejoin:round}.hfig svg text{stroke:#0c2a35}
 /* v2.3：ベクトルの矢印（文字の上）と、積分・Σ の上下の数 */
 .vec{display:inline-block;position:relative;padding-top:.42em;line-height:1}
 .vec::before{content:"";position:absolute;left:.05em;right:.12em;top:.12em;border-top:1.5px solid currentColor}
 .vec::after{content:"";position:absolute;right:.05em;top:-.06em;border-left:.32em solid currentColor;border-top:.18em solid transparent;border-bottom:.18em solid transparent}
-.lim{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:.7em;line-height:1.1;margin-right:.15em}
+.lim{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:max(.7em,10px);line-height:1.1;margin-right:.15em}
 .lim sup,.lim sub{vertical-align:baseline;font-size:1em}
 .hintrow{margin:6px 0}
 .hintrow .btn{font-size:13px;padding:8px 12px}
@@ -122,6 +124,8 @@ svg text{font-family:inherit}
 .htable{border-collapse:collapse;margin:6px auto;font-size:14px}
 .htable th,.htable td{border:1px solid #475569;padding:5px 9px;text-align:center;white-space:nowrap}
 .htable th{background:#1e293b;color:#fde68a;font-weight:800}
+.expl .htable,.stem .htable,.expr .htable{max-width:100%}
+@media(max-width:480px){.htable{font-size:12px}.htable .fr{font-size:1em}.htable th,.htable td{padding:4px 5px}}
 .expl{background:#0b1220;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.7}
 .expl .idea{color:#e2e8f0;margin-bottom:6px}
 .expl .sth{font-size:12px;font-weight:900;color:var(--blue);margin:8px 0 2px}
@@ -173,8 +177,8 @@ const TsubasaCommon = (() => {
 })();
 </script>
 <script src="math_units.js?v=2026.12.22"></script>
-<script src="math_engine.js"></script>
-<script src="math_proof.js"></script>
-<script src="math_app.js?v=2.6.0"></script>
+<script src="math_engine.js?v=2.5.0"></script>
+<script src="math_proof.js?v=1.1.1"></script>
+<script src="math_app.js?v=2.7.0"></script>
 </body>
 </html>

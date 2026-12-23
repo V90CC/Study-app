@@ -1,4 +1,5 @@
-/* math_proof.js  v1.1.0  (2026-12-15)
+/* math_proof.js  v1.1.1  (2026-12-23)
+ *  ・v1.1.1：画面の文字を常用漢字に（採点の読み取り方・問題は変えない）。
  *  ・v1.1：4巻「数学的帰納法」（T4-4-7）の3題を追加。
  * 数学トレーナーの「✍️ 証明を書く」用の問題と、AI 採点の文（プロンプト）づくり。
  *  ・上級編の記述採点と同じ考え方：採点基準を「要素｜配点」で持ち、答案といっしょに AI に渡す文を作る。
@@ -82,8 +83,8 @@
     return [
       'あなたは中学生・高校生の数学の答案を採点する先生です。下の【問題】に対する【答案】を、【採点基準】で採点してください。',
       '・採点基準の項目ごとに、できていれば配点どおり、一部だけできていれば部分点、できていなければ0点にしてください。',
-      '・同じことが別の正しい方法で示されていれば、その項目の点をあげてください。【参考の解答】と書き方がちがうだけでは減点しないでください。',
-      '・答案はキーボードで打った文です。x^2 や x2 は x²、sqrt2 は √2、>= は ≧ のように、読みとれる書き方なら減点しないでください。',
+      '・同じことが別の正しい方法で示されていれば、その項目の点をあげてください。【参考の解答】と書き方が違うだけでは減点しないでください。',
+      '・答案はキーボードで打った文です。x^2 や x2 は x²、sqrt2 は √2、>= は ≧ のように、読み取れる書き方なら減点しないでください。',
       '・答案に書かれていないことを補って点をあげないでください。',
       '',
       '【問題】', it.q, '',
@@ -94,7 +95,7 @@
       '【出力のしかた】',
       '項目ごとに「1. ○点／○点：ひとこと」の形で書いてください。',
       `その次の行に「合計：○点／${max}点」と書いてください。`,
-      '最後に、よかったところと、直すとよいところを、中学生にわかることばで1〜2文ずつ書いてください。',
+      '最後に、よかったところと、直すとよいところを、中学生に分かることばで1〜2文ずつ書いてください。',
     ].join('\n');
   }
 
@@ -108,12 +109,12 @@
     const max = maxScore(it);
     let score = Number(last[1]); const said = Number(last[2]);
     if (!(said > 0) || !isFinite(score)) return null;
-    if (said !== max) score = score / said * max;          // 満点のちがう返事は、この問題の満点にそろえる
+    if (said !== max) score = score / said * max;          // 満点の違う返事は、この問題の満点にそろえる
     score = Math.max(0, Math.min(max, Math.round(score * 2) / 2));
     return { score, max, via: 'ai' };
   }
 
-  const api = { version: '1.0.0', ITEMS, BYITEM, parsePoints, maxScore, buildPrompt, parseScore, has: sec => !!ITEMS[sec] };
+  const api = { version: '1.1.1', ITEMS, BYITEM, parsePoints, maxScore, buildPrompt, parseScore, has: sec => !!ITEMS[sec] };
   root.MathProof = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

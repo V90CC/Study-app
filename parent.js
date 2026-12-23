@@ -2,6 +2,9 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.4.0 (2026-12-22) 息子の記録を、開くたび・画面に戻った時（1分以上たっていたら）・開いたままなら2分ごとに自動で受け取る
+ *                      （前は「🔄 いまの記録を受け取る」を押すまで、最初に受け取った記録のままだった）。
+ *   v1.3.2 (2026-12-22) rika_pack.js 1.2.0（高校の計算）を ?v=1.2.0 で読む。
  *   v1.3.1 (2026-12-22) 理科の名前に大分類（物理・化学・生物・地学）をつけ、流れで覚えるの理科は大分類ごとの小計も出す。
  *   v1.2.0 (2026-12-20) 流れで覚える（nagare.js・nagare/index.js）の単元名も出す。
  *   v1.3.0 (2026-12-22) 「覚えるものの進み具合」：英単語（英語の土台：教材・単元ごとの語数・仕分け・100語の合格・卒業）、
@@ -23,7 +26,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.3.1';
+  const VERSION = '1.4.0';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -100,7 +103,7 @@
     ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
     ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
   // v1.3.1 古いファイルがブラウザに残らないように、版の変わったものは ?v= をつけて読む
-  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.1.0', 'nagare.js': '1.4.0', 'nagare/index.js': '2026.12.21b' };
+  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.2.0', 'nagare.js': '1.4.0', 'nagare/index.js': '2026.12.21b' };
   let loading = null;
   function loadNames() {
     if (loading) return loading;
@@ -455,22 +458,48 @@
     const c = conf();
     st.src = c.src;
     el.innerHTML = '<p class="hub-note">記録を読んでいます…</p>';
+    drawn = false;
     await loadNames();
-    if (st.src === 'son' && c.code && !st.son && !st.busy) fetchSon(false);
+    watch();
+    if (needSon()) fetchSon(false);   // v1.4.0 開くたびに新しい記録を受け取る（受け取るまでは前の記録を見せる）
     await draw();
+    drawn = true;
+  }
+  // v1.4.0 この画面を見ている間は新しい記録を取りに行く：開いた時・画面に戻った時（1分以上たっていたら）と、開いたままなら2分ごと
+  const SON_FRESH = 60e3, SON_POLL = 120e3;
+  let watching = false, drawn = false;
+  const seeing = () => !!(box && box.isConnected !== false && $('par-back') && box.contains($('par-back')) && document.visibilityState !== 'hidden');
+  function needSon(gap) { return st.src === 'son' && !!conf().code && !st.busy && Date.now() - (st.sonTry || 0) >= (st.son || gap ? (gap || SON_FRESH) : 0); }
+  function watch() {
+    if (watching) return; watching = true;
+    document.addEventListener('visibilitychange', () => { if (seeing() && needSon()) fetchSon(false); });
+    setInterval(() => { if (seeing() && needSon(SON_POLL)) fetchSon(false); }, 15e3);
   }
   async function fetchSon(show) {
     const c = conf();
     if (!c.code) { st.sonErr = '息子さんの合言葉コードを入れてください。'; return draw(); }
     if (!window.TsubasaSync || typeof window.TsubasaSync.peek !== 'function') { st.sonErr = '同期の部品（sync.js v1.9.0 以降）が見つかりません。sync.js を新しくしてください。'; return draw(); }
-    st.busy = true; st.sonErr = ''; if (show) draw();
-    try { st.son = await window.TsubasaSync.peek(c.code); st.son.at = Date.now(); }
+    st.busy = true; st.sonErr = ''; st.sonTry = Date.now(); if (show) draw();
+    const before = st.son;
+    try { const got = await window.TsubasaSync.peek(c.code); got.at = Date.now(); if (conf().code === c.code) st.son = got; }
     catch (e) { st.sonErr = (window.TsubasaSync.peekMessage ? window.TsubasaSync.peekMessage(e) : String(e && e.message || e)); }
     st.busy = false;
-    return draw();
+    if (drawn && !(box && box.querySelector('#par-back'))) return;   // もう別の画面に移っている
+    // 自動で受け取った時に中身が同じなら、時刻だけ直す（開いている折りたたみや見ている位置を動かさない）
+    const note = $('par-sonat');
+    if (!show && !st.sonErr && note && !box.querySelector('.hub-banner') && before && st.son && before.savedAt && before.savedAt === st.son.savedAt) {
+      note.textContent = sonAt();
+      const b = $('par-fetch'); if (b) { b.disabled = false; b.textContent = '🔄 いまの記録を受け取る'; }
+      return;
+    }
+    return draw(!show);
   }
-  async function draw() {
+  const sonAt = () => st.son ? `${new Date(st.son.at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} に受け取った記録です（息子さんの端末が最後に同期したところまで${st.son.savedAt ? `：${new Date(st.son.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}）。` : '';
+  /** keep＝自動で受け取った時：開いている折りたたみと見ている位置をそのままにする */
+  async function draw(keep) {
     if (!box) return;
+    const dkey = d => { const n = d.querySelector('summary .nm'); return n ? n.textContent : ''; };
+    const opened = keep ? new Set([...box.querySelectorAll('details[open]')].map(dkey)) : null, y = keep ? window.scrollY : 0;
     const c = conf();
     let val = null, who = '';
     if (st.src === 'son') { val = st.son ? st.son.val : null; who = '息子用の記録（同期の棚から読むだけ）'; }
@@ -492,7 +521,7 @@
             <button type="button" id="par-fetch" class="hub-btn small" ${st.busy ? 'disabled' : ''}>${st.busy ? '受け取り中…' : '🔄 いまの記録を受け取る'}</button>
             <button type="button" id="par-forget" class="hub-btn small">合言葉をこの端末から消す</button>
           </div>
-          <p class="hub-note" style="margin-top:6px">${st.son ? `${new Date(st.son.at).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })} に受け取った記録です（息子さんの端末が最後に同期したところまで${st.son.savedAt ? `：${new Date(st.son.savedAt).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}）。` : ''}読むだけです。息子さんの記録・この端末の記録は変わりません。</p>` : `
+          <p class="hub-note" style="margin-top:6px"><span id="par-sonat">${esc(sonAt())}</span>読むだけです。息子さんの記録・この端末の記録は変わりません。</p>` : `
           <p class="hub-note" style="margin-top:8px">息子さんの合言葉コード（SH1.son. で始まる長い文字）を1回だけ入れてください。この端末だけに保存します（同期しません）。この端末で ☁ 同期がオンになっている必要があります（同じ Apps Script を使うため）。</p>
           <input id="par-code" class="hub-date par-code" placeholder="SH1.son.xxxxxxxx…" autocomplete="off" autocapitalize="off" spellcheck="false">
           <div class="hub-row" style="margin-top:8px"><button type="button" id="par-save" class="hub-btn small">保存して受け取る</button></div>`) : `<p class="hub-note" style="margin-top:6px">この端末に入っている記録です。息子さんの端末で見るか、「息子の記録」を選ぶと息子さんの分が見られます。</p>`}
@@ -559,21 +588,23 @@
         ${body}
         <div id="par-toast" style="position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0f172a;border:1px solid #f59e0b;color:#fde68a;padding:10px 16px;border-radius:14px;font-size:13px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none;z-index:60"></div>
       </div>`;
+    if (opened && opened.size) box.querySelectorAll('details').forEach(d => { if (opened.has(dkey(d))) d.open = true; });
     bind();
+    if (keep && y && Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
   }
   function bind() {
     const b = $('par-back'); if (b) b.addEventListener('click', ev => { ev.preventDefault(); if (onBack) onBack(); });
     box.querySelectorAll('.par-kind').forEach(x => x.addEventListener('click', () => { st.kind = x.dataset.k; st.out = ''; draw(); }));
     box.querySelectorAll('.par-src').forEach(x => x.addEventListener('click', () => {
       st.src = x.dataset.s; st.out = ''; setConf({ src: st.src });
-      if (st.src === 'son' && conf().code && !st.son && !st.busy) { fetchSon(true); return; }
+      if (needSon()) { fetchSon(!st.son); if (!st.son) return; }
       draw();
     }));
     const sv = $('par-save');
     if (sv) sv.addEventListener('click', () => {
       const v = String(($('par-code') || {}).value || '').trim();
       if (!/^SH1\.son\.[0-9a-f]{40,128}$/i.test(v)) { st.sonErr = '息子さんの合言葉コード（SH1.son. で始まる長い文字）を全部コピーして貼ってください。'; draw(); return; }
-      setConf({ code: v, src: 'son' }); st.son = null; fetchSon(true);
+      setConf({ code: v, src: 'son' }); st.src = 'son'; st.son = null; fetchSon(true);
     });
     const fe = $('par-fetch'); if (fe) fe.addEventListener('click', () => fetchSon(true));
     const fo = $('par-forget'); if (fo) fo.addEventListener('click', () => { setConf({ code: '' }); st.son = null; st.sonErr = ''; draw(); toast('この端末から合言葉を消しました'); });

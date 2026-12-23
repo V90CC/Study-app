@@ -403,7 +403,7 @@
       <h2>使い方の流れ</h2>
       <ol>
         <li><strong>教材を取り込む</strong>：「＋ 取り込む」で、教科書の単元や単語帳の単語を取り込みます。JSON・CSVのファイルを持っていれば「📂 ファイルを入れる」でいくつでもまとめて、写真しかなければ「📷 写真から単語を作る」でAIに作ってもらえます。Excel などの表を貼り付けることもできます。</li>
-        <li><strong>はじめの何日か：🗂 仕分け</strong>：今までに習った単語を「もう知ってる」と「これから覚える」に分けます（1日20分まで。その日は覚えなくてよい）。</li>
+        <li><strong>はじめの何日か：🗂 仕分け</strong>：今までに習った単語を「もう知ってる」と「これから覚える」に分けます（1日20分まで。その日は覚えなくてよい）。習ったところまで終わったら、その先の単元は仕分けをしなくても「💯 今日の100語」で新しい語として出せます。</li>
         <li><strong>毎日：💯 今日の100語</strong>：流し見 → 新出（10語ずつ）→ 既出の2秒テスト、の順に回します。上の「今日のメニュー」に、その日にやることが出ます。学習時間は、単語と文法の画面を開いている時間を自動で数えます（90秒さわらないと止まります）。</li>
         <li><strong>必要なときに：🔁 自由練習</strong>：つづりを書く練習（日 → 英）や、定期テストの前に範囲の単語だけ復習したいときに使います。毎日やらなくても大丈夫です。</li>
         <li><strong>文法（1日約5分）</strong>：前にまちがえた問題の復習をしてから、1日1段階ずつ進めます（1日目は「解説 → 例文」、2日目は「問題 → 精読」）。終えた項目は、7日後と30日後に2問ずつ「定着の確認」が出ます。両方正解できたら🏅定着です（まちがえたら7日後にもう一度）。単元ごとの「📝 確認テスト」や、記録タブの「📅 週・月のふりかえりテスト」（その期間にまちがえた単語・問題をまとめて解く）は、テスト前に使えます。一度終えた項目は、開くと「問題」から始まります（解説と例文は折りたたんであります）。解説を読んでもわからないときは「🤖 AIに聞く」で、わからない点を選ぶと、解説や自分の答えを入れた質問文が作られます。いつも使っているAIに貼り付けて聞いてください。文法の解説・例文・問題はアプリに入っているので、何も取り込まなくてもすぐに始められます。英文の単語をタップすると意味が出ます。</li>
@@ -757,7 +757,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
 <script src="tts.js"></script>
-<script src="sync.js" data-app="eigo"></script>
+<script src="sync.js?v=1.11.0" data-app="eigo"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -787,7 +787,7 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.7.0'; // v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.8.0'; // v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
@@ -6567,6 +6567,33 @@ function renderSeidokuPage(root) {
 // 単語ポップアップ用の小さな辞書
 const GLOSS_TEXT = "a|冠 1つの、ある\nan|冠 1つの、ある（母音の前）\nthe|冠 その\nabout|前 〜について／副 約、およそ\nafter|前 〜のあとに\nago|副 〜前に\nall|形 すべての／代 全部\nalready|副 すでに、もう\nany|形 何か、いくつかの\nanything|代 何か\napple|名 りんご\naround|前 〜のまわりに、〜中を\nas|接 〜と同じくらい／前 〜として\nask|動 たずねる、頼む\nat|前 〜で、〜に\nbaby|名 赤ちゃん\nbag|名 かばん\nbaseball|名 野球\nbe|動 〜である、〜にいる・ある\nbeautiful|形 美しい\nbecause|接 〜なので\nbecome|動 〜になる\nbed|名 ベッド\nbefore|前 〜の前に／副 以前に\nbegin|動 始まる、始める\nbelieve|動 信じる\nbig|形 大きい\nbike|名 自転車\nbird|名 鳥\nbirthday|名 誕生日\nblue|形 青い\nbook|名 本\nboy|名 男の子\nbreak|動 こわす、割る\nbreakfast|名 朝食\nbring|動 持ってくる\nbrother|名 兄、弟\nbuild|動 建てる\nbus|名 バス\nbusy|形 いそがしい\nbuy|動 買う\nby|前 〜によって、〜のそばに\ncake|名 ケーキ\ncall|動 電話する、〜と呼ぶ\ncan|助 〜できる、〜してもよい\ncan't|助 can not の短い形（〜できない）\ncannot|助 〜できない\ncanada|名 カナダ\ncar|名 車\ncastle|名 城\ncat|名 ネコ\ncatch|動 つかまえる、（乗り物に）間に合う\nchase|動 追いかける\nchild|名 子ども（複数形 children）\nclass|名 クラス、授業\nclean|動 そうじする／形 きれいな\ncoffee|名 コーヒー\ncold|形 寒い、冷たい／名 かぜ\ncome|動 来る\ncomic|名 まんが\ncomputer|名 コンピューター\ncook|動 料理する\ncountry|名 国\nday|名 日\ndecide|動 決める\ndelicious|形 とてもおいしい\ndesk|名 机\ndifferent|形 違う、さまざまな\ndifficult|形 難しい\ndinner|名 夕食\ndo|動 する／助 疑問文・否定文を作る\ndoesn't|助 does not の短い形\ndon't|助 do not の短い形\ndidn't|助 did not の短い形\ndoctor|名 医者\ndog|名 犬\ndoor|名 ドア\ndraw|動 （線で絵を）かく\ndream|名 夢\ndrink|動 飲む\ndrum|名 ドラム、太鼓\nduring|前 〜の間に\neach|形 それぞれの／代 それぞれ\nearly|副 早く／形 早い\neat|動 食べる\nenglish|名 英語\nenjoy|動 楽しむ\never|副 今までに\nevery|形 毎〜、すべての\nexciting|形 わくわくさせる\nexercise|名 運動\nfamous|形 有名な\nfast|副 速く／形 速い\nfather|名 父\nfifteen|名 15\nfinish|動 終える\nfind|動 見つける、〜だとわかる\nfirst|形 最初の\nfishing|名 つり\nfive|名 5\nfly|動 飛ぶ\nfood|名 食べ物、料理\nfor|前 〜のために、〜の間\nfrench|名 フランス語\nfriday|名 金曜日\nfriend|名 友だち\nfrom|前 〜から、〜出身の\nfuji|名 富士（山）\nfun|名 楽しいこと／形 楽しい\nfuture|名 将来、未来\ngame|名 試合、ゲーム\nget|動 手に入れる、着く、〜になる\ngirl|名 女の子\ngive|動 あたえる、くれる\nglad|形 うれしい\ngo|動 行く\ngood|形 よい、上手な\ngrandmother|名 祖母\nguitar|名 ギター\nhappy|形 幸せな、うれしい\nhave|動 持っている、食べる／助 （完了形を作る）\nhe|代 彼は\nhelmet|名 ヘルメット\nhelp|動 手伝う、助ける\nher|代 彼女の、彼女を\nhere|副 ここに\nhigh|形 高い\nhim|代 彼を、彼に\nhis|代 彼の\nhobby|名 趣味\nhokkaido|名 北海道\nhome|名 家／副 家に\nhomework|名 宿題\nhope|動 望む、〜だといいと思う\nhospital|名 病院\nhow|副 どのように、どれくらい\nhungry|形 おなかがすいた\nhurry|動 急ぐ\ni|代 私は\ni'll|助 I will の短い形\ni'm|動 I am の短い形\nidea|名 考え、アイデア\nif|接 もし〜なら\nimportant|形 大切な\nin|前 〜の中に、〜で\ninteresting|形 おもしろい、興味深い\ninvite|動 招待する\nit|代 それは\njapan|名 日本\njapanese|名 日本語／形 日本の\njunior|形 年下の（junior high school 中学校）\nkeep|動 （ある状態に）しておく、保つ\njust|副 ちょうど\nkind|形 親切な／名 種類\nknow|動 知っている\nkoala|名 コアラ\nkyoto|名 京都\nlast|形 最後の、この前の\nlate|形 遅れた、遅い\nlater|副 あとで\nleave|動 出発する、置いていく\nlet's|動 〜しよう\nletter|名 手紙\nlibrary|名 図書館\nlight|形 軽い／名 光\nlike|動 好きだ／前 〜のような\nlisten|動 聞く\nlive|動 住む\nlong|形 長い\nlook|動 見る、〜に見える（look for 〜を探す）\nlot|名 たくさん（a lot of たくさんの）\nlove|動 愛する、大好きだ\nlunch|名 昼食\nmake|動 作る、〜にする\nman|名 男の人\nmany|形 たくさんの（数）\nmath|名 数学\nmay|助 〜してもよい、〜かもしれない\nme|代 私を、私に\nmeat|名 肉\nmeet|動 会う\nmine|代 私のもの\nmiss|動 乗り遅れる、恋しく思う\nmonth|名 月（1か月）\nmore|形 もっと多くの／副 もっと\nmorning|名 朝、午前\nmost|形 一番多くの／副 最も\nmother|名 母\nmovie|名 映画\nms|名 〜さん、〜先生（女性）\nmt|名 〜山（Mt.）\nmuch|副 とても、たくさん\nmuseum|名 博物館、美術館\nmusic|名 音楽\nmust|助 〜しなければならない\nmy|代 私の\nnagoya|名 名古屋\nname|名 名前／動 名づける\nnatto|名 納豆\nnear|前 〜の近くに\nnever|副 一度も〜ない\nnew|形 新しい\nnews|名 知らせ、ニュース\nnext|形 次の\nnice|形 すてきな、よい\nnight|名 夜\nno|形 少しも〜ない／副 いいえ\nnot|副 〜ない\nnow|副 今\nnotebook|名 ノート\nnoon|名 正午\nnurse|名 看護師\nof|前 〜の\noften|副 よく、しばしば\nok|形 だいじょうぶ\nokinawa|名 沖縄\nold|形 古い、年をとった、〜歳の\non|前 〜の上に、〜（曜日）に\nonce|副 1回、かつて\none|代 もの（前に出た名詞のかわり）／名 1\nopen|動 開ける／形 開いている\nosaka|名 大阪\nother|形 ほかの\nour|代 私たちの\nout|副 外へ\nover|副 向こうに（over there 向こうで）\npark|名 公園\nparty|名 パーティー\npen|名 ペン\npencil|名 鉛筆\npeople|名 人々\npiano|名 ピアノ\nplease|副 どうぞ、どうか\npicture|名 絵、写真\nplay|動 （スポーツを）する、演奏する、遊ぶ\npopular|形 人気のある\npractice|動 練習する／名 練習\nquestion|名 質問、問題\nrain|動 雨が降る／名 雨\nrainbow|名 虹\nread|動 読む\nremember|動 覚えている\nreport|名 レポート、報告\nrest|動 休む\nride|動 乗る\nright|形 正しい、右の\nriver|名 川\nroom|名 部屋\nrun|動 走る\nsame|形 同じ\nschool|名 学校\nsee|動 見る、会う\nsend|動 送る\nshe|代 彼女は\nshirt|名 シャツ\nshould|助 〜したほうがよい、〜すべきだ\nsick|形 病気の、具合が悪い\nshow|動 見せる\nsince|前 〜以来\nsing|動 歌う\nsister|名 姉、妹\nsix|名 6\nsleep|動 眠る\nsnow|名 雪\nso|副 とても、そんなに\nsoccer|名 サッカー\nsofa|名 ソファ\nsong|名 歌\nspeak|動 話す\nsport|名 スポーツ\nstage|名 ステージ、舞台\nstart|動 始まる、始める\nstation|名 駅\nstay|動 とどまる、泊まる\nstop|動 止まる、やめる\nstudent|名 生徒、学生\nstudy|動 勉強する\nsubject|名 教科\nsummer|名 夏\nsunday|名 日曜日\nsunny|形 晴れた\nswim|動 泳ぐ\ntable|名 テーブル\ntake|動 取る、（写真を）とる\ntalk|動 話す\ntall|形 背が高い\nteach|動 教える\nteacher|名 先生\ntell|動 伝える、言う\ntemple|名 寺\nten|名 10\ntennis|名 テニス\nthai|形 タイの\nthan|接 〜よりも\nthank|動 感謝する（thank you ありがとう）\nthat|代 あれ、それ／形 あの／接 〜ということ／代 （関係代名詞）\nthere|副 そこに（there is 〜がある）\nthese|代 これら／形 これらの\nthey|代 彼らは、それらは\nthink|動 思う、考える\nthis|代 これ／形 この\nthree|名 3\ntime|名 時間、〜回\ntimes|名 〜回、〜倍\ntired|形 疲れた\nto|前 〜へ、〜に\ntoday|副 今日\ntokyo|名 東京\ntomorrow|副 明日\ntown|名 町\ntrain|名 電車\ntravel|動 旅行する\ntry|動 やってみる\ntv|名 テレビ\ntwice|副 2回\ntwo|名 2\nuncle|名 おじ\nunder|前 〜の下に\nunderstand|動 理解する\nup|副 上へ（get up 起きる）\nus|代 私たちを、私たちに\nuse|動 使う\nvegetable|名 野菜\nvery|副 とても\nvideo|名 ビデオ（video game テレビゲーム）\nvisit|動 訪れる\nwait|動 待つ\nwalk|動 歩く\nwant|動 ほしい、〜したい（want to）\nwas|動 be の過去形（〜だった、〜にいた）\nwash|動 洗う\nwatch|動 見る／名 腕時計\nwe|代 私たちは\nwear|動 身につける、かぶる\nweather|名 天気\nweek|名 週\nweekend|名 週末\nwell|副 上手に\nwere|動 be の過去形（〜だった、〜にいた）\nwhat|代 何\nwhen|副 いつ／接 〜するとき\nwhere|副 どこに\nwhich|代 どちら／代 （関係代名詞）\nwho|代 だれ／代 （関係代名詞）\nwhose|代 だれの\nwhy|副 なぜ\nwill|助 〜するだろう、〜します\nwindow|名 窓\nwinter|名 冬\nwith|前 〜といっしょに、〜で\nwithout|前 〜なしで\nwoman|名 女の人（複数形 women）\nwon't|助 will not の短い形\nword|名 単語、言葉\nwork|動 働く\nworld|名 世界\nwrite|動 書く\nwriter|名 作家\nyear|名 年、〜歳\nyes|副 はい\nyesterday|副 昨日\nyet|副 （疑問文で）もう、（否定文で）まだ\nyou|代 あなたは、あなたを\nyour|代 あなたの\nyours|代 あなたのもの\nzoo|名 動物園\nalways|副 いつも\nand|接 〜と、そして\naugust|名 8月\nbath|名 ふろ（take a bath ふろに入る）\nbox|名 箱\ncareful|形 注意深い（Be careful. 気をつけて）\ncarry|動 運ぶ\nclassmate|名 クラスメート\nconcert|名 コンサート\nconvenience|名 便利（convenience store コンビニ）\ncould|助 can の過去形、〜できるのに（仮定法）、〜していただけますか\ncry|動 泣く\ndish|名 皿\ndown|副 下へ（sit down すわる）\neight|名 8\nfestival|名 祭り\nfridge|名 冷蔵庫\nfront|名 前（in front of 〜の前に）\ngermany|名 ドイツ\nhallway|名 ろうか\nhand|名 手\nhour|名 1時間\nhouse|名 家\nintroduce|動 紹介する\nisn't|動 is not の短い形\njuly|名 7月\nlanguage|名 言語、ことば\nlet|動 〜させてあげる（let me 私に〜させて）\nlittle|形 小さい、年下の（little sister 妹）\nmachine|名 機械\nmean|動 意味する\nmilk|名 牛乳\nmonday|名 月曜日\nmoney|名 お金\nmyself|代 私自身\nnine|名 9\nnumber|名 番号、数\noutside|副 外で\npainting|名 絵\nphone|名 電話\nplan|名 計画、予定\nquiet|形 静かな\nring|動 鳴る（過去形 rang）\nsay|動 言う\nseven|名 7\nshop|名 店\nsit|動 すわる\nstore|名 店\nswitzerland|名 スイス\ntheir|代 彼らの\ntheirs|代 彼らのもの\nthem|代 彼らを、それらを\nthen|副 そのとき、それから\ntogether|副 いっしょに\ntouch|動 さわる\ntree|名 木\ntruth|名 真実、本当のこと\nwall|名 かべ\nwish|動 願う、〜ならいいのに（I wish）\nwould|助 〜するだろうに（仮定法）、will の過去形\nabroad|副 外国に\nabsent|形 欠席の\nagain|副 もう一度、また\nangry|形 怒った\nanswer|名 答え／動 答える\napril|名 4月\nasleep|形 眠って（fall asleep 眠りこむ）\naunt|名 おば\nbelief|名 信念\nbore|動 退屈させる\nbored|形 退屈した\nboring|形 退屈な\nborn|形 生まれた（be born 生まれる）\nbridge|名 橋\ncareless|形 不注意な\ncity|名 都市\ncover|動 おおう（be covered with 〜でおおわれている）\ncross|動 渡る\ncut|動 切る（過去形・過去分詞も cut）\ndrive|動 運転する\neasy|形 簡単な\nenough|形 十分な／副 十分に\neveryone|代 みんな\nexam|名 試験\nexcite|動 わくわくさせる\nexcited|形 わくわくした\nexciting|形 わくわくさせる\nfact|名 事実\nfall|動 落ちる、（ある状態に）なる（過去形 fell）\nforget|動 忘れる\nforward|副 前へ（look forward to 〜を楽しみにする）\nfree|形 ひまな、自由な\nground|名 地面\nhair|名 髪\nhard|副 一生けんめいに／形 かたい、難しい\nhawaii|名 ハワイ\nhear|動 聞こえる、聞く\nheavy|形 重い\nhistory|名 歴史\nhonest|形 正直な\ninterest|動 興味をもたせる／名 興味\ninterested|形 興味をもった（be interested in 〜に興味がある）\nlock|動 かぎをかける\nlose|動 なくす、負ける\nmind|動 いやだと思う（Do you mind 〜?）\nmountain|名 山\nmove|動 引っ越す、動く\nneed|動 必要とする\nnothing|代 何も〜ない\noff|副 離れて（put off 先にのばす）\norder|名 順番、注文（in order to 〜するために）\npass|動 合格する、通る\npresent|名 プレゼント\nproblem|名 問題\nput|動 置く\nreach|動 届く、着く\nreason|名 理由\nrepair|動 修理する\nroad|名 道路\nrule|名 規則\nseem|動 〜のようだ\nshelf|名 たな\nsolve|動 解く、解決する\nsorry|形 すまなく思う\nsuch|形 そのような\nsure|形 確信して\nsurprise|動 驚かせる\nsurprised|形 驚いた\nsurprising|形 驚くべき\ntest|名 テスト\ntonight|副 今夜\ntoo|副 〜すぎる、〜もまた\ntrue|形 本当の\nuntil|前 〜までずっと\nway|名 方法、道\nwet|形 ぬれた\nwhether|接 〜かどうか\nwhom|代 （関係代名詞・目的格）\nwin|動 勝つ（過去形 won）\nactor|名 俳優\nalong|前 〜に沿って\nalso|副 〜もまた\nalthough|接 〜だけれども\nbeginner|名 初心者\nbench|名 ベンチ\nboth|形 両方の／代 両方\nbottle|名 びん\nbut|接 しかし\ncause|動 引き起こす／名 原因\ndie|動 死ぬ\nenable|動 〜できるようにする\nenergy|名 エネルギー\neven|副 〜でさえ、（比較級の前で）さらに\neverything|代 すべてのこと\neye|名 目\nfar|副 遠くに、（比較級の前で）ずっと\nfeel|動 感じる\nfew|形 ほとんどない（a few 少しの）\nfine|形 元気な、すばらしい\nfreeze|動 こおる（過去形 froze）\nghost|名 幽霊\nhalf|名 半分\nhappen|動 起こる\nheart|名 心、心臓、ハート\nhill|名 丘\nhot|形 暑い、熱い\nhowever|副 しかし、たとえどんなに〜しても\nisland|名 島\njoin|動 参加する\nlake|名 湖\nlarge|形 大きい、広い\nlearn|動 学ぶ\nless|形 より少ない\nloud|副 大きな声で／形 （声が）大きい\nmedicine|名 薬\nmight|助 〜かもしれない\nminute|名 分\nneither|副 〜もまた…ない\nnone|代 だれも〜ない、どれも〜ない\nnovel|名 小説\npopulation|名 人口\npossible|形 可能な（as 〜 as possible できるだけ〜）\nprefer|動 〜のほうを好む\nprevent|動 さまたげる\nprize|名 賞\nrabbit|名 ウサギ\nrecord|名 記録\nrich|形 お金持ちの\nsave|動 節約する、救う\nscarcely|副 ほとんど〜ない\nsky|名 空\nsoon|副 すぐに\nstand|動 立つ、立っている\nstory|名 話、物語\nstrange|形 奇妙な\nstreet|名 通り\nsunset|名 夕日\nsupport|動 支える、応援する\ntea|名 紅茶、お茶\nthough|接 〜だけれども\nunless|接 〜しない限り\nwater|名 水\nwelcome|形 歓迎される\nwhatever|代 〜するものは何でも、たとえ何が〜しても\nwhenever|接 〜するときはいつでも\nwherever|接 〜するところはどこでも\nwhichever|代 〜するものはどれでも\nwhile|接 〜する間に、〜する一方で\nwhoever|代 〜する人はだれでも\nwise|形 賢い\nyen|名 円\nyoung|形 若い\nhardly|副 ほとんど〜ない";
 
+/**
+ * v1.8.0：画面（root）を draw で作り直しても、折りたたみ（details[data-p]）の開閉・見ている位置・フォーカスを前のまま保つ。
+ * 範囲のチェックを1つ押すたびに一覧が閉じて、続けて選べなかったのを直すため。
+ */
+function redrawKeeping(root, draw) {
+  const opens = new Map([...root.querySelectorAll('details[data-p]')].map(d => [d.dataset.p, d.open]));
+  const act = document.activeElement;
+  const mark = (el) => !el || !root.contains(el) ? null
+    : el.dataset.key !== undefined ? ['data-key', el.dataset.key]
+      : el.dataset.book !== undefined ? ['data-book', el.dataset.book] : (el.id ? ['id', el.id] : null);
+  const m = mark(act);
+  const y = m ? act.getBoundingClientRect().top : 0;
+  draw();
+  root.querySelectorAll('details[data-p]').forEach(d => { if (opens.has(d.dataset.p)) d.open = opens.get(d.dataset.p); });
+  if (!m) return;
+  const el = [...root.querySelectorAll(`[${m[0]}]`)].find(x => x.getAttribute(m[0]) === m[1]);
+  if (!el) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { /* なし */ }
+  const dy = el.getBoundingClientRect().top - y;
+  if (dy) window.scrollBy(0, dy);
+}
+/** v1.8.0：範囲の一覧の下に出す「選び終わった」ボタン。一覧を閉じて上に戻る */
+function rangeDoneBtn(panel) {
+  return h('div', { class: 'control-group', style: 'margin-top:8px' },
+    h('button', { type: 'button', class: 'btn primary', 'data-rangedone': '1', onclick: () => { panel.open = false; window.scrollTo(0, 0); } }, '✓ 選び終わった（一覧を閉じる）'));
+}
+
 // =========================================================================
 // 21. 仕分けモード（v1.5.0）
 //  ここまでの単語の「抜け漏れ」を見つけるためのチェック。全部の語を1回ずつ見る。
@@ -6768,11 +6795,11 @@ function sortResetSel() {
 function renderSort() {
   const root = $('sortRoot');
   if (!root) return;
-  clear(root);
   const s = state.sortSess;
-  if (s && !s.done) renderSortCard(root, s);
-  else if (s && s.done) renderSortDone(root, s);
-  else renderSortSetup(root);
+  if (!s) { redrawKeeping(root, () => { clear(root); renderSortSetup(root); }); return; }
+  clear(root);
+  if (!s.done) renderSortCard(root, s);
+  else renderSortDone(root, s);
 }
 function sortBar(c) {
   const t = Math.max(1, c.total);
@@ -6840,6 +6867,7 @@ function renderSortDone(root, s) {
   }
   const btns = h('div', { class: 'control-group' });
   if (!allDone && sortRemainSec() > 0) btns.appendChild(h('button', { type: 'button', class: 'btn primary', onclick: () => { state.sortSess = null; sortStart(); } }, `▶ 続ける（今日の残り ${mmss(sortRemainSec())}）`));
+  if (allDone) { const ab = deckAheadBtn(); if (ab) btns.appendChild(ab); }
   btns.appendChild(h('button', { type: 'button', class: 'btn', id: 'sortCloseBtn', onclick: sortClose }, '閉じる'));
   if (s.undo.length) btns.appendChild(h('button', { type: 'button', class: 'btn small', onclick: sortUndo }, '↩ 最後の1語を戻す'));
   box.appendChild(btns);
@@ -6865,7 +6893,7 @@ function renderSortSetup(root) {
   top.appendChild(h('p', { class: 'small-muted', style: 'margin:8px 0' }, `今日：${d.n}語・${Math.floor(d.sec / 60)}分 ／ ${state.sort.cfg.min + (d.extra || 0)}分`));
   const g = h('div', { class: 'control-group' });
   if (!sel.size) g.appendChild(h('span', { class: 'small-muted' }, '下の「仕分ける範囲」で教材・単元を選んでください。'));
-  else if (c.n === 0) g.appendChild(h('span', { style: 'font-weight:700' }, '🏆 選んだ範囲は全部仕分けが終わっています。'));
+  else if (c.n === 0) { g.appendChild(h('span', { style: 'font-weight:700' }, '🏆 選んだ範囲は全部仕分けが終わっています。')); const ab = deckAheadBtn(); if (ab) g.appendChild(ab); }
   else if (sortRemainSec() <= 0) {
     g.appendChild(h('span', { style: 'font-weight:700' }, `🎉 今日の${state.sort.cfg.min + (d.extra || 0)}分は終わりました。また明日！`));
     g.appendChild(h('button', { type: 'button', class: 'btn small', id: 'sortExtra', onclick: () => { sortAddExtra(); renderSort(); } }, `もう${SORT_EXTRA_MIN}分だけやる`));
@@ -6881,9 +6909,9 @@ function renderSortSetup(root) {
     counts.set(k, (counts.get(k) || 0) + 1);
     if (!state.sort.words[w.id]) left.set(k, (left.get(k) || 0) + 1);
   }
-  const rp = h('details', { class: 'panel', open: !sel.size });
+  const rp = h('details', { class: 'panel', 'data-p': 'range', open: !sel.size });
   rp.appendChild(h('summary', { style: 'font-weight:700;cursor:pointer' }, `📚 仕分ける範囲（${sel.size}単元を選択中）`));
-  rp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0' }, '教材名の行にチェックを入れると、その教材の単元をまとめて選べます。（ ）は「まだの語／全部の語」です。'));
+  rp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0' }, '続けていくつでも選べます。教材名の行にチェックを入れると、その教材の単元をまとめて選べます。（ ）は「まだの語／全部の語」です。'));
   const box = h('div');
   const apply = () => {
     state.sort.sel = [...box.querySelectorAll('input[data-key]:checked')].map(i => i.dataset.key);
@@ -6892,7 +6920,7 @@ function renderSortSetup(root) {
   };
   for (const t of tree) {
     const on = t.units.filter(u => sel.has(unitKey(t.book, u))).length;
-    const dd = h('details', { style: 'border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;margin-bottom:6px', open: tree.length <= 3 || on > 0 });
+    const dd = h('details', { 'data-p': 'b:' + t.book, style: 'border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;margin-bottom:6px', open: tree.length <= 3 || on > 0 });
     const bc = h('input', { type: 'checkbox', 'data-book': t.book, checked: on === t.units.length && on > 0, onclick: (e) => e.stopPropagation(),
       onchange: (e) => { dd.querySelectorAll('input[data-key]').forEach(i => { i.checked = e.target.checked; }); apply(); } });
     bc.indeterminate = on > 0 && on < t.units.length;
@@ -6908,10 +6936,11 @@ function renderSortSetup(root) {
   }
   if (!tree.length) box.appendChild(h('p', { class: 'small-muted' }, 'まだ単語が入っていません。「＋ 取り込む」から教材パックを取り込んでください。'));
   rp.appendChild(box);
+  if (sel.size) rp.appendChild(rangeDoneBtn(rp));
   root.appendChild(rp);
 
   // 秒数と時間
-  const sp = h('details', { class: 'panel' });
+  const sp = h('details', { class: 'panel', 'data-p': 'cfg' });
   sp.appendChild(h('summary', { style: 'font-weight:700;cursor:pointer' }, `⚙ 秒数と時間（単語${cfg.sec}秒・熟語${cfg.phraseSec}秒・1日${cfg.min}分）`));
   const pick = (id, label, opts, key, unit) => h('label', null, label, ' ',
     h('select', { id, onchange: (e) => { state.sort.cfg[key] = Number(e.target.value); saveSort(); renderSort(); } },
@@ -6924,7 +6953,7 @@ function renderSortSetup(root) {
   // これから覚える語
   const ll = list.filter(w => state.sort.words[w.id] && state.sort.words[w.id].r === 'l');
   if (ll.length) {
-    const lp = h('details', { class: 'panel' });
+    const lp = h('details', { class: 'panel', 'data-p': 'll' });
     lp.appendChild(h('summary', { style: 'font-weight:700;cursor:pointer' }, `📝 これから覚える語を見る（${ll.length}語）`));
     const tb = h('tbody');
     for (const w of ll.slice(0, 500)) {
@@ -6987,7 +7016,8 @@ const DECK_GATE = [60, 80, 100];
 const DECK_SKIM_SEC = [1, 1.5, 2, 3];
 const DECK_SKIM_JA_MS = 800;                    // 流し見で日本語を見せる時間
 const DECK_EXTRA_MIN = 5;
-const DECK_DEFAULT_CFG = { total: 100, newN: 20, min: 40, sec: 2, phraseSec: 4, gateN: 100 };
+const DECK_ORDER = [['l', 'これから覚える語を先に（終わったら先の単元へ）'], ['mix', '半分ずつ（これから覚える語と、先の単元）'], ['new', '先の単元を先に（仕分けていない語）']];   // v1.8.0 新出の順番
+const DECK_DEFAULT_CFG = { total: 100, newN: 20, min: 40, sec: 2, phraseSec: 4, gateN: 100, order: 'l' };
 let deckTimer = null, deckUnsaved = 0, deckSkimTimer = null;
 let deckNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -6998,7 +7028,8 @@ function sanitizeDeck(raw, ids) {
   const cfg = {
     total: pick(DECK_TOTAL, c.total, DECK_DEFAULT_CFG.total), newN: pick(DECK_NEW, c.newN, DECK_DEFAULT_CFG.newN),
     min: pick(DECK_MIN, c.min, DECK_DEFAULT_CFG.min), sec: pick(DECK_SEC, c.sec, DECK_DEFAULT_CFG.sec),
-    phraseSec: pick(DECK_PHRASE_SEC, c.phraseSec, DECK_DEFAULT_CFG.phraseSec), gateN: pick(DECK_GATE, c.gateN, DECK_DEFAULT_CFG.gateN)
+    phraseSec: pick(DECK_PHRASE_SEC, c.phraseSec, DECK_DEFAULT_CFG.phraseSec), gateN: pick(DECK_GATE, c.gateN, DECK_DEFAULT_CFG.gateN),
+    order: pick(DECK_ORDER.map(o => o[0]), c.order, DECK_DEFAULT_CFG.order)
   };
   const idSet = ids ? new Set(ids) : null;
   const okId = (id) => typeof id === 'string' && (!idSet || idSet.has(id));
@@ -7137,7 +7168,61 @@ function deckPickOld(cand, n, t) {
   take(later, n - out.length);
   return out;
 }
-/** 新出の候補：範囲の中の未習得（仕分けで×・遅かった語）→ 未チェックの語、それぞれ教科書の順 */
+/**
+ * v1.8.0：仕分けの範囲より先の単元（仕分けをしなくても、100語の新出に出す）。教科書の順で [{book, unit, key}]。
+ *  範囲に入れた教材ごとに「選んだ最後の単元より後ろ」→ そのあとに、選んだ教材より後ろにある教材。
+ *  手前で選ばなかった単元は入れない。100語の範囲を自分で選んでいるとき・仕分けの範囲が無いときは空（選んだとおり／全部から出す）。
+ */
+function deckAheadUnits() {
+  if (state.deck.sel.length || !state.sort || !state.sort.sel.length) return [];
+  const sel = sortSelSet(), tree = bookTree(), out = [];
+  let lastBook = -1;
+  tree.forEach((t, bi) => {
+    let last = -1;
+    t.units.forEach((u, i) => { if (sel.has(unitKey(t.book, u))) last = i; });
+    if (last < 0) return;
+    lastBook = bi;
+    for (const u of t.units.slice(last + 1)) out.push({ book: t.book, unit: u, key: unitKey(t.book, u) });
+  });
+  if (lastBook < 0) return [];
+  for (const t of tree.slice(lastBook + 1)) for (const u of t.units) out.push({ book: t.book, unit: u, key: unitKey(t.book, u) });
+  return out;
+}
+/** 先の単元の語（範囲の中にもある語は数えない）を、上の順番で */
+function deckAheadWords() {
+  const units = deckAheadUnits();
+  if (!units.length) return [];
+  const at = new Map(units.map((u, i) => [u.key, i])), keys = deckRangeKeys();
+  const list = [];
+  state.words.forEach((w, i) => {
+    if (deckInSel(w, keys)) return;
+    const k = Math.min(...w.units.map(u => at.has(unitKey(u.book, u.unit)) ? at.get(unitKey(u.book, u.unit)) : Infinity));
+    if (k < Infinity) list.push({ w, k, i });
+  });
+  return list.sort((a, b) => (a.k - b.k) || (a.i - b.i)).map(x => Object.assign(x, { u: units[x.k] }));
+}
+/** 先の単元のようす：{ n: まだの語の数, next: 次に出る単元 }。無ければ null */
+function deckAheadInfo() {
+  const list = deckAheadWords().filter(x => deckStateOf(x.w.id) === 'n');
+  return list.length ? { n: list.length, next: list[0].u } : null;
+}
+/** 仕分けが終わったところに出すボタン（先の単元が無ければ null） */
+function deckAheadBtn() {
+  const a = deckAheadInfo();
+  return a ? h('button', { type: 'button', class: 'btn primary', 'data-ahead': '1', title: `次は「${a.next.book}」の「${a.next.unit}」`, onclick: deckGoAhead }, '💯 先の単元を仕分けなしで学ぶ') : null;
+}
+/** 仕分けなしで先の単元へ：新出を「半分ずつ」にして（「先の単元を先に」ならそのまま）、今日の100語を開く */
+function deckGoAhead() {
+  if (state.deck.cfg.order === 'l') state.deck.cfg.order = 'mix';
+  state.sortSess = null;
+  deckReroll();
+  setView('deck');
+  toast('今日の100語の新出に、仕分けていない先の単元も出します');
+}
+/**
+ * 新出の候補：範囲の中の未習得（仕分けで×・遅かった語）と、未チェックの語（範囲の中 → 先の単元）。それぞれ教科書の順。
+ * どちらを先に出すかは cfg.order（l＝未習得が先、mix＝1語ずつ交互、new＝未チェックが先）
+ */
 function deckNewCandidates(exclude) {
   const keys = deckRangeKeys();
   const l = [], n = [];
@@ -7146,7 +7231,18 @@ function deckNewCandidates(exclude) {
     const s = deckStateOf(w.id);
     if (s === 'l') l.push(w); else if (s === 'n') n.push(w);
   }
-  return deckTextbookOrder(l).concat(deckTextbookOrder(n)).map(w => w.id);
+  const L = deckTextbookOrder(l).map(w => w.id), N = deckTextbookOrder(n).map(w => w.id);
+  for (const { w } of deckAheadWords()) {
+    if (exclude.has(w.id)) continue;
+    const s = deckStateOf(w.id);
+    if (s === 'l') L.push(w.id); else if (s === 'n') N.push(w.id);
+  }
+  const order = state.deck.cfg.order;
+  if (order === 'new') return N.concat(L);
+  if (order !== 'mix') return L.concat(N);
+  const out = [];
+  for (let i = 0; i < Math.max(L.length, N.length); i++) { if (i < L.length) out.push(L[i]); if (i < N.length) out.push(N[i]); }
+  return out;
 }
 /**
  * 今日の100語。keep があれば、もう始めた新出セット・答えた既出は残して、残りだけ作り直す（引き直し）。
@@ -7516,8 +7612,9 @@ function renderDeck() {
   if (!root) return;
   deckEnsure();
   updateDeckBadge();
-  clear(root);
   const s = state.deckSess;
+  if (!s) { redrawKeeping(root, () => { clear(root); renderDeckMenu(root); }); return; }
+  clear(root);
   if (s && s.mode === 'skim') renderDeckSkim(root, s);
   else if (s && s.mode === 'new') renderDeckSet(root, s);
   else if (s && s.mode === 'old') renderDeckTest(root, s, '⚡ 既出のチェック');
@@ -7692,6 +7789,14 @@ function renderDeckMenu(root) {
   if (!state.words.length) { top.appendChild(h('p', null, 'まだ単語が入っていません。「＋ 取り込む」から教材パックを取り込んでください。')); root.appendChild(top); return; }
   top.appendChild(h('p', { style: 'margin:0 0 8px' }, '毎日の流れ：', h('strong', null, '👀 流し見（約' + Math.max(1, Math.round(pr.all * ((state.settings.flashSec || 2) + DECK_SKIM_JA_MS / 1000) / 60)) + '分）'), ' → ', h('strong', null, `🆕 新出 ${pr.newAll}語`), `（10語ずつ：音読→テスト→できなかった語だけもう一回）`, ' → ', h('strong', null, `⚡ 既出 ${pr.oldAll}語`), `（${cfg.sec}秒テスト）`));
   if (cur.fill) top.appendChild(h('div', { class: 'alert info', style: 'margin:6px 0' }, `ℹ 既出の語がまだ少ないので、そのぶん新出を ${cur.fill}語ふやしています（新出 ${pr.newAll}語＋既出 ${pr.oldAll}語）。仕分けや関門が進むと、新出${cfg.newN}語＋既出${cfg.total - cfg.newN}語に近づきます。`));
+  const un = cur.sets.flatMap(x => x.ids).filter(id => !(state.sort && state.sort.words[id]));
+  if (un.length && state.sort && state.sort.sel.length) {
+    const inR = deckRangeKeys(), at = new Map(deckAheadWords().map(x => [x.w.id, x.u]));
+    const names = [...new Set(un.filter(id => at.has(id)).map(id => `${at.get(id).book} ${at.get(id).unit}`))];
+    const ah = un.filter(id => at.has(id)).length, rest = un.filter(id => !at.has(id) && deckInSel(wordById(id) || { units: [] }, inR)).length;
+    top.appendChild(h('p', { class: 'small-muted', id: 'deckAheadNote', style: 'margin:4px 0' }, `今日の新出 ${pr.newAll}語のうち、`,
+      ah ? `仕分けをしていない先の単元の語 ${ah}語（${names.slice(0, 3).join('、')}${names.length > 3 ? ' ほか' : ''}）` : '', ah && rest ? '、' : '', rest ? `範囲の中のまだ仕分けていない語 ${rest}語` : '', '。'));
+  }
   if (cur.short) top.appendChild(h('p', { class: 'small-muted', style: 'margin:4px 0' }, `今日は ${pr.all}語です（範囲の中に出せる語が足りないため）。範囲を広げると増やせます。`));
   // 進み具合
   const pct = pr.all ? Math.round(pr.done / pr.all * 100) : 100;
@@ -7741,18 +7846,23 @@ function renderDeckMenu(root) {
   sp.appendChild(h('h2', null, '📊 単語の状態（すべての教材）'));
   sp.appendChild(deckMixBar(all));
   sp.appendChild(deckLegend(all));
-  sp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '未習得＝仕分けで×・遅かった語、未チェック＝まだ仕分けていない語。新出はこの2つから（未習得が先）選びます。既出は、定着の浅い語（今週・先週に上がった語）を多めに、古い語は間隔を少しずつのばして出します。既出でまちがえた語は、間隔が1日に戻ります。'));
+  sp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' }, '未習得＝仕分けで×・遅かった語、未チェック＝まだ仕分けていない語。新出はこの2つから選びます（どちらを先に出すかは、下の「📚 新出をとる範囲」で変えられます）。既出は、定着の浅い語（今週・先週に上がった語）を多めに、古い語は間隔を少しずつのばして出します。既出でまちがえた語は、間隔が1日に戻ります。'));
   root.appendChild(sp);
 
   // 範囲
   const keys = deckRangeKeys();
   const tree = bookTree();
   const sel = new Set(state.deck.sel);
-  const rp = h('details', { class: 'panel' });
-  const rangeText = state.deck.sel.length ? `${state.deck.sel.length}単元を選択中` : (state.sort.sel.length ? `仕分けの範囲と同じ（${state.sort.sel.length}単元）` : 'すべての教材');
+  const rp = h('details', { class: 'panel', 'data-p': 'range' });
+  const ahead = deckAheadInfo();
+  const rangeText = state.deck.sel.length ? `${state.deck.sel.length}単元を選択中` : (state.sort.sel.length ? `仕分けの範囲 ${state.sort.sel.length}単元${ahead ? 'と、その先の単元' : ''}` : 'すべての教材');
   rp.appendChild(h('summary', { style: 'font-weight:700;cursor:pointer' }, `📚 新出をとる範囲（${rangeText}）`));
   const rc = deckCounts(keys);
-  rp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0' }, `いまの範囲：未習得 ${rc.l}語・未チェック ${rc.n}語が新出の候補です。何も選ばないと「🗂 仕分け」で選んだ範囲（それも無ければ全部）から出します。範囲を変えると、まだ始めていない新出・既出を作り直します（答えた記録はそのまま）。`));
+  rp.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0' }, `いまの範囲：未習得 ${rc.l}語・未チェック ${rc.n}語が新出の候補です。何も選ばないと「🗂 仕分け」で選んだ範囲と、その先の単元（仕分けの範囲も無ければ全部）から出します。単元を選ぶと、仕分けていなくてもその単元の語が新出に出ます。範囲を変えると、まだ始めていない新出・既出を作り直します（答えた記録はそのまま）。`));
+  rp.appendChild(h('div', { class: 'form-row' }, h('label', null, '新出の順番 ',
+    h('select', { id: 'deckOrderSel', onchange: (e) => { state.deck.cfg.order = e.target.value; deckReroll(); renderDeck(); toast('今日の100語の、まだ始めていない分を作り直しました'); } },
+      DECK_ORDER.map(([v, t]) => h('option', { value: v, selected: v === cfg.order }, t))))));
+  if (ahead) rp.appendChild(h('p', { class: 'small-muted', id: 'deckAheadLine', style: 'margin:6px 0' }, `仕分けの範囲より先の単元：まだの語 ${ahead.n}語。次は「${ahead.next.book}」の「${ahead.next.unit}」からです。仕分けをしなくても新出に出て、仕分けの記録は「まだ」のままです。`));
   const box = h('div');
   const apply = () => {
     state.deck.sel = [...box.querySelectorAll('input[data-key]:checked')].map(i => i.dataset.key);
@@ -7762,7 +7872,7 @@ function renderDeckMenu(root) {
   };
   for (const t of tree) {
     const on = t.units.filter(u => sel.has(unitKey(t.book, u))).length;
-    const dd = h('details', { style: 'border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;margin-bottom:6px', open: on > 0 });
+    const dd = h('details', { 'data-p': 'b:' + t.book, style: 'border:1px solid #e2e8f0;border-radius:8px;padding:6px 10px;margin-bottom:6px', open: on > 0 });
     const bc = h('input', { type: 'checkbox', 'data-book': t.book, checked: on === t.units.length && on > 0, onclick: (e) => e.stopPropagation(),
       onchange: (e) => { dd.querySelectorAll('input[data-key]').forEach(i => { i.checked = e.target.checked; }); apply(); } });
     bc.indeterminate = on > 0 && on < t.units.length;
@@ -7773,11 +7883,12 @@ function renderDeckMenu(root) {
     box.appendChild(dd);
   }
   rp.appendChild(box);
-  if (state.deck.sel.length) rp.appendChild(h('button', { type: 'button', class: 'btn small', onclick: () => { box.querySelectorAll('input').forEach(i => { i.checked = false; }); apply(); } }, '選ぶのをやめる（仕分けの範囲に戻す）'));
+  if (state.deck.sel.length) rp.appendChild(rangeDoneBtn(rp));
+  if (state.deck.sel.length) rp.appendChild(h('button', { type: 'button', class: 'btn small', id: 'deckSelClear', onclick: () => { box.querySelectorAll('input').forEach(i => { i.checked = false; }); apply(); } }, '選ぶのをやめる（仕分けの範囲に戻す）'));
   root.appendChild(rp);
 
   // 設定
-  const sp2 = h('details', { class: 'panel' });
+  const sp2 = h('details', { class: 'panel', 'data-p': 'cfg' });
   sp2.appendChild(h('summary', { style: 'font-weight:700;cursor:pointer' }, `⚙ 量と秒数（1日${cfg.total}語・新出${cfg.newN}語・${cfg.sec}秒・1日${cfg.min}分・関門${cfg.gateN}語）`));
   const pick = (id, label, opts, key, unit, reroll) => h('label', null, label, ' ',
     h('select', { id, onchange: (e) => { state.deck.cfg[key] = Number(e.target.value); if (reroll) deckReroll(); else saveDeck(); renderDeck(); } },

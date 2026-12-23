@@ -1,5 +1,10 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.10.0  2026-12-22
+// Study Hub 同期（sync.js）v1.11.0  2026-12-22
+//  v1.11.0：学習を続けている間も記録を送る（前は「最後の保存から30秒」を毎回かけ直していたので、手が止まるまで一度も送られなかった）。
+//           最初の変更から遅くとも PUSH_MAX_WAIT（2分）で送る。ほかの同期と重なった・途中で変わった時も予約し直す。
+//           送れなかった時は 90秒→3分→5分 と間をあけてやり直し、つながったら（online）すぐ送る。
+//           送る前に閉じた分は印（sync:pending:<アプリ>）を残し、次にそのアプリを開いた時に送る（ホームを開いた時は今までどおり全部送る）。
+//           おうちの人の画面に「息子の端末が最後に送った時刻」が出なかったのも直した。合わせ方・送る中身・記録の保存キーは変えていない
 //  v1.10.0：おうちの人の画面で、息子用の棚の英単語の仕分け・100語・自由練習の記録も読む（peek だけ。合わせ方・保存キー・送る中身は変えていない）
 //  v1.9.0：おうちの人の画面（parent.js）用に、息子用の棚を「読むだけ」で受け取る peek と、この端末の穴埋めの記録を読む anaLocal。
 //          受け取った棚は送らない・端末の記録にもドライブの写しにも入れない。合わせ方・保存キーは変えていない
@@ -39,7 +44,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.10.0';
+  const VERSION = '1.11.0';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -60,7 +65,7 @@
   const META_KEY = CP + 'sync:meta:';
   const LOCK_KEY = CP + 'sync:lock';
   const BACKUP_LS = CP + 'sync:backup';
-  const PUSH_DELAY = 30e3, PUSH_MIN_GAP = 90e3, ALIVE_MS = 60e3, HOME_RESYNC = 60e3;
+  const PUSH_DELAY = 30e3, PUSH_MIN_GAP = 90e3, PUSH_MAX_WAIT = 120e3, PUSH_RETRY_MAX = 5 * 60e3, ALIVE_MS = 60e3, HOME_RESYNC = 60e3;
   const TOMB_MS = 180 * 864e5;        // 消した印を残す日数
   const APPS = ['eigo', 'chobun', 'anaume', 'math', ...Object.keys(KIT)];
   // 端末ごとに残す設定（同期しない）
@@ -854,7 +859,7 @@
     v[E + 'deck'] = { words: mapVals(dm, 'eigo.deck'), days: sumDays('eigo.deckdays') };
     v['an:stats'] = mapVals(dm, 'an.stats'); v['an:studylog'] = { days: sumDays('an.log') };
     v['an:questions'] = Object.entries(mapVals(ds, 'an.q')).map(([id, q]) => Object.assign({}, q, { id }));
-    return { savedAt: num(dm && dm.savedAt), val: v };
+    return { savedAt: num(dm && dm.savedAt) || Date.parse(dm && dm.savedAt) || 0, val: v };   // v1.11.0 ドライブの savedAt は文字（ISO）なので読みかえる（前は 0 になり、息子の端末が最後に送った時刻が出なかった）
   }
   const peekMessage = e => MSG[e && e.code] || ('受け取れませんでした：' + (e && e.message || e));
   /** この端末の穴埋めの記録（読むだけ）。IndexedDB が読めなければ古い localStorage を見る */
@@ -1103,7 +1108,8 @@
   // ---------------------------------------------------------------------
   // 1回の同期：受け取る → 写真を送る → 合わせる → 送る（ぶつかったらやり直す）→ 端末に書きもどす → 写真を受け取る
   // ---------------------------------------------------------------------
-  let busy = null;
+  let busy = null, lastInbox = 0;
+  const INBOX_GAP = 10 * 60e3;
   function withLock(fn) {
     if (busy) return busy;
     busy = Promise.resolve().then(fn);
@@ -1230,6 +1236,7 @@
           const wrote = await applyWrites(result.x, result.writes);
           await saveMeta(c.prof, result.meta);
           if (APP && changeSeq === seq0) dirty = false;
+          if (home) for (const a of APPS) { const p = Number(lsGet(PENDING + a)); if (p && p < t0 && !aliveApps()[a]) lsDel(PENDING + a); }
           // 消した教材の写真をドライブから片づける（ゴミ箱へ。30日は戻せる）
           if (result.imgDel.length) { try { await call(c, { op: 'imgDel', items: result.imgDel.flatMap(id => [id + '_i', id + '_t']) }); } catch (e) { /* 次はない。写真が残るだけ */ } }
           // 写真を受け取る（ホーム・「全部自動で受け取る」端末・穴埋めが開いていない）
@@ -1241,8 +1248,9 @@
           }
           // 取り込み用フォルダを見る（古い Google 側では何もしない）
           let inboxErr = '';
-          if (Date.now() - t0 < LIM.total - 20e3) {
-            step('取り込み用フォルダ');
+          if (APP && Date.now() - lastInbox < INBOX_GAP) inboxErr = (obj(lsJSON(STATE_KEY)) || {}).inboxErr || '';   // v1.11.0 学習中は10分に1回だけ見る（回数を増やさない）
+          else if (Date.now() - t0 < LIM.total - 20e3) {
+            step('取り込み用フォルダ'); lastInbox = Date.now();
             try { await inboxRefresh(c, Date.now() + Math.min(30e3, LIM.total - (Date.now() - t0) - 15e3)); } catch (e) { inboxErr = e.code || 'server'; }
           }
           const st = saveState({ running: false, at: Date.now(), ok: true, error: '', step: '', inboxErr, got: wrote.length ? result.stat.got : 0, pushed, devices: result.docs.me.devices, dev: c.dev,
@@ -1333,20 +1341,39 @@
   // アプリの画面（土台・長文・穴埋め）：変わったら少し待って送る。書きもどしはしない
   // ---------------------------------------------------------------------
   let dirty = false, timer = null, lastPush = 0, changeSeq = 0;
+  let dirtyAt = 0, pushing = false, fails = 0;   // dirtyAt＝まだ送っていない変更のうち、いちばん古いものの時刻
+  const PENDING = CP + 'sync:pending:';
   const WATCH = Object.assign({ eigo: E, chobun: C, math: MA }, Object.fromEntries(Object.keys(KIT).map(id => [id, KP(id)])))[APP];
   const IGNORE = /:(undo|autobackup|__test|storage|photobatch)$/;
-  function schedule(ms) { clearTimeout(timer); timer = setTimeout(pushNow, ms); }
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(pushNow, Math.max(0, ms)); }
+  /** 次に送ってよい時刻（前に送ってから90秒。失敗が続いたら 90秒→3分→5分） */
+  function nextOk() { return lastPush + Math.min(PUSH_MIN_GAP * Math.pow(2, Math.max(0, fails - 1)), PUSH_RETRY_MAX); }
   function touch(key) {      // 穴埋めは IndexedDB に保存するので、穴埋めの保存から直接呼んでもらう
     if (!APP || (typeof key === 'string' && IGNORE.test(':' + key))) return;
-    dirty = true; changeSeq++; schedule(PUSH_DELAY);
+    const now = Date.now();
+    changeSeq++;
+    if (!dirty || !dirtyAt) { dirtyAt = now; if (conf().on) lsSet(PENDING + APP, String(now)); }
+    dirty = true;
+    // 手が止まって30秒 か、最初の変更から2分 の早い方（続けて答えていても必ず送る）
+    schedule(Math.max(Math.min(now + PUSH_DELAY, dirtyAt + PUSH_MAX_WAIT), nextOk()) - now);
   }
   async function pushNow() {
-    if (!dirty || !conf().on) return;
-    const wait = PUSH_MIN_GAP - (Date.now() - lastPush);
+    if (!dirty || !conf().on || pushing) return;   // 送っている最中なら、終わったところで予約し直す（下）
+    const wait = nextOk() - Date.now();
     if (wait > 0 && document.visibilityState !== 'hidden') { schedule(wait); return; }
-    lastPush = Date.now();
-    const r = await syncOnce({ home: false });
-    if (r && !r.ok && !r.skipped) { dirty = true; schedule(5 * 60e3); }
+    clearTimeout(timer);
+    pushing = true; lastPush = Date.now();
+    const seq = changeSeq;
+    let r = null;
+    try { r = await syncOnce({ home: false }); } catch (e) { r = { ok: false }; }
+    pushing = false;
+    if (r && r.ok) fails = 0; else if (!(r && r.skipped)) fails++;
+    if (r && r.ok && !dirty) { dirtyAt = 0; lsDel(PENDING + APP); return; }
+    if (!conf().on) return;
+    dirty = true;
+    if (r && r.ok) { if (changeSeq !== seq) dirtyAt = lastPush; schedule(nextOk() - Date.now()); }   // 送っている間に変わった分
+    else if (r && r.busy) { fails = 0; lastPush = Date.now() - PUSH_MIN_GAP + PUSH_DELAY; schedule(PUSH_DELAY); }   // ほかの画面の同期と重なった：30秒後にもう一度
+    else schedule(nextOk() - Date.now());
   }
   function beat() { if (document.visibilityState !== 'hidden') lsSet(ALIVE + APP, String(Date.now())); }
   if (APPS.includes(APP)) {
@@ -1368,8 +1395,11 @@
     }, 1500);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') { lsDel(ALIVE + APP); if (dirty) pushNow(); }
-      else beat();
+      else { beat(); if (dirty) schedule(Math.min(PUSH_DELAY, Math.max(0, nextOk() - Date.now()))); }
     });
+    window.addEventListener('online', () => { if (dirty) { fails = 0; schedule(1000); } });
+    // 前に閉じた時に送れなかった分があれば、開いて少ししてから送る
+    if (lsGet(PENDING + APP) && conf().on) { dirty = true; dirtyAt = Date.now(); schedule(3000); }
     window.addEventListener('pagehide', () => { lsDel(ALIVE + APP); if (busy) dropLock(); });   // 閉じたページの鍵が残って、ホームの同期を止めないように
   }
 

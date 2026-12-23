@@ -1,5 +1,5 @@
 // =========================================================================
-// study_kit.js v1.4.0（2026-12-22 大分類）／v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
+// study_kit.js v1.4.1（2026-12-22 有効数字の答えは 2.0 のように0も出す）／v1.4.0（2026-12-22 大分類）／v1.3.0（2026-12-20）— 理科・社会・国語トレーナーの共通部品（画面・記録・復習・テスト・同期のつなぎ）
 // -------------------------------------------------------------------------
 //  各アプリ（理科トレーナー.html など）は「教材パック」（単元のならびと、問題を作る関数）を渡すだけ。
 //    StudyKit.start({ app:'rika', title, icon, groups:[{ id, name, icon, feature, note, topics:[{ id, name, note, gen(ctx) }] }] })
@@ -28,7 +28,7 @@
 (function () {
   'use strict';
   if (window.StudyKit) return;
-  const KIT_VERSION = '1.4.0';
+  const KIT_VERSION = '1.4.1';
   const CP = 'tsubasa-common:v1:';
   const PRESETS = { std: [1, 4, 14], short: [1, 3, 7], long: [2, 7, 21], deep: [1, 3, 7, 14, 30] };
   const pad = n => String(n).padStart(2, '0');
@@ -85,7 +85,7 @@
   /** 答えを人が読める形に */
   function answerText(q) {
     switch (q.kind) {
-      case 'num': return (q.fields || []).map(f => `${f.pre ? f.pre + ' ' : ''}${fmtNum(f.exact != null && f.dp != null ? round(f.exact, f.dp) : f.ans != null ? f.ans : f.exact)}${f.unit ? ' ' + f.unit : ''}`).join('、');
+      case 'num': return (q.fields || []).map(f => `${f.pre ? f.pre + ' ' : ''}${f.sig && f.exact != null && f.dp != null ? round(f.exact, f.dp).toFixed(f.dp) : fmtNum(f.exact != null && f.dp != null ? round(f.exact, f.dp) : f.ans != null ? f.ans : f.exact)}${f.unit ? ' ' + f.unit : ''}`).join('、');   // v1.4.1 有効数字（f.sig）の答えは末尾の0も出す
       case 'choice': return q.choices[q.ans];
       case 'order': return q.items.join(q.joiner != null ? q.joiner : ' → ');
       case 'text': return (q.ans || [])[0] || '';

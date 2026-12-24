@@ -350,6 +350,12 @@
   .judge button { word-break: keep-all; }
   td[lang="en"] { overflow-wrap: normal; word-break: normal; }
   @media (max-width: 760px) { footer.app-footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); } }
+  /* ---- v1.8.2：穴埋めのヒントの折りたたみ ---- */
+  .q-hint { margin: 0 0 8px; color: var(--muted); font-size: .92rem; }
+  .q-hint summary { cursor: pointer; display: inline-block; padding: 8px 12px 8px 0; list-style: none; }
+  .q-hint summary::-webkit-details-marker { display: none; }
+  .q-hint summary::after { content: ' ▾'; } .q-hint[open] summary::after { content: ' ▴'; }
+  .q-hint-word { display: inline-block; font-weight: 700; color: var(--text, #1e293b); }
 </style>
 </head>
 <body>
@@ -800,7 +806,7 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.8.1'; // v1.8.1：本物のブラウザで全部の画面を見て直した（文法の「null」、せまい空欄、色のこさ、折り返し、ひらがな）。v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.8.2'; // v1.8.2：文法の穴埋めのヒントを折りたたんだ（押した時だけ出る。「2語」などの数だけは出しておく） ／ v1.8.1：本物のブラウザで全部の画面を見て直した（文法の「null」、せまい空欄、色のこさ、折り返し、ひらがな）。v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
@@ -6417,7 +6423,11 @@ function renderChoiceQ(root, item, s) {
 function renderFillQ(root, item, s) {
   const [, text, ja, hint] = item.q;
   root.appendChild(h('div', { class: 'q-ja' }, ja));
-  if (hint) root.appendChild(h('div', { class: 'small-muted', style: 'margin-bottom:6px' }, `ヒント：${hint}`));
+  if (hint && !s.answered) { // v1.8.2：最初は閉じておく。語の数は答え方の指定なので、いつも見せる
+    const n = String(hint).match(/^(.*?)\s*[（(](\d+語)[）)]$/);
+    if (n) root.appendChild(h('div', { class: 'small-muted', style: 'margin-bottom:4px' }, `${n[2]}で答える`));
+    root.appendChild(h('details', { class: 'q-hint' }, h('summary', {}, '💡 ヒントを見る'), h('span', { class: 'q-hint-word' }, n ? n[1] : hint)));
+  }
   const body = h('div', { class: 'q-en' });
   const inputs = [];
   const re = /\[\[([\s\S]*?)\]\]/g;

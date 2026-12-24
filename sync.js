@@ -1,5 +1,7 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.11.0  2026-12-22
+// Study Hub 同期（sync.js）v1.12.0  2026-12-25
+//  v1.12.0：おうちの人の画面で、息子用の棚の英文法・長文（本文・記録・マイ単語帳）・数学のもっと練習・穴埋めの単元ごとの時間・機能のオンオフも読む
+//           （peek だけ。どれも前から送っている記録。合わせ方・保存キー・送る中身は変えていない）
 //  v1.11.0：学習を続けている間も記録を送る（前は「最後の保存から30秒」を毎回かけ直していたので、手が止まるまで一度も送られなかった）。
 //           最初の変更から遅くとも PUSH_MAX_WAIT（2分）で送る。ほかの同期と重なった・途中で変わった時も予約し直す。
 //           送れなかった時は 90秒→3分→5分 と間をあけてやり直し、つながったら（online）すぐ送る。
@@ -44,7 +46,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.11.0';
+  const VERSION = '1.12.0';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -859,6 +861,17 @@
     v[E + 'deck'] = { words: mapVals(dm, 'eigo.deck'), days: sumDays('eigo.deckdays') };
     v['an:stats'] = mapVals(dm, 'an.stats'); v['an:studylog'] = { days: sumDays('an.log') };
     v['an:questions'] = Object.entries(mapVals(ds, 'an.q')).map(([id, q]) => Object.assign({}, q, { id }));
+    // v1.12.0 英文法・長文・もっと練習・設定（どのタブを出しているか）・穴埋めの単元ごとの時間。本文の鍵は「h＋指紋」＝取り込んだ本文、「i＋番号」＝はじめからある本文
+    const one = (doc, mid) => obj(mapVals(doc, mid).v), pid = k => k.charAt(0) === 'i' ? k.slice(1) : k;
+    const keyed = (m, f) => { const o = {}; for (const [k, x] of Object.entries(m)) o[f(k)] = x; return o; };
+    v[E + 'grammar'] = Object.assign({}, one(dm, 'eigo.gextra'), { items: mapVals(dm, 'eigo.gitem'), q: mapVals(dm, 'eigo.gq') });
+    v[C + 'passages'] = Object.entries(mapVals(dm, 'chobun.passages')).map(([k, p]) => Object.assign({}, p, { id: k }));
+    v[C + 'rec'] = keyed(mapVals(dm, 'chobun.rec'), pid); v[C + 'wrong'] = keyed(mapVals(dm, 'chobun.wrong'), pid);
+    v[C + 'unknown'] = Object.values(mapVals(dm, 'chobun.unknown@2'));
+    v[MA + 'practice'] = { v: 1, units: mapVals(dm, 'math.practice') };
+    for (const id of Object.keys(KIT)) v[KP(id) + 'settings'] = one(dm, id + '.settings');
+    v[CP + 'features'] = one(ds, 'common.features');
+    for (const d of Object.values(v['an:studylog'].days)) { const u = {}; for (const f of Object.keys(d)) if (f.startsWith(US)) { const x = f.slice(US.length), i = x.lastIndexOf('\u0001'), n = x.slice(0, i); (u[n] || (u[n] = [0, 0]))[x.slice(i + 1) === 's' ? 0 : 1] = num(d[f]); delete d[f]; } d.u = u; }
     return { savedAt: num(dm && dm.savedAt) || Date.parse(dm && dm.savedAt) || 0, val: v };   // v1.11.0 ドライブの savedAt は文字（ISO）なので読みかえる（前は 0 になり、息子の端末が最後に送った時刻が出なかった）
   }
   const peekMessage = e => MSG[e && e.code] || ('受け取れませんでした：' + (e && e.message || e));

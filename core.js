@@ -58,6 +58,8 @@
 //                        記録は各トレーナーのキーに入る（単元 nc:/nk:、語 n:）。ホームの数え方・記録の形式は変更なし。
 //   v1.17.0 (2026-12-22) おうちの人の画面（parent.js 1.3.0）と同期（sync.js 1.10.0）を ?v= つきで読む（古いファイルがブラウザに残らないように）。
 //                        記録・キーの形式は変更なし。
+//   v1.20.0 (2026-12-25) レッスンの画面（NEW TREASURE 文法総点検クエスト）を本物のブラウザで見て直した：答える前の「文法ポイント」の答えを伏せる、別の正しい答え（alt）、
+//                        全角・文末のピリオド・日本語入力の Enter、次の問題へ進んだときの画面の位置、スマホの見出し・要点の窓。ホームとほかのアプリの動き、記録の形は変えていない。
 //   v1.19.3 (2026-12-25) ホームと ⚙ の文のひらがなを漢字に（つぎの節・ぜんぶ・もどす など）。動き・記録・キーは変更なし。
 //   v1.19.2 (2026-12-25) 同期（sync.js 1.13.1：( や [ ] の入った見出しの語を、前の版の端末が消さない）を ?v=1.13.1 で読む。記録・キーの形式は変更なし。
 //   v1.19.1 (2026-12-25) 同期（sync.js 1.13.0：英単語の意味を2台で足しても消えない）を ?v=1.13.0 で読む。記録・キーの形式は変更なし。
@@ -70,7 +72,7 @@
 //   v1.17.1 (2026-12-22) おうちの人の画面（parent.js 1.3.1：理科に大分類）を ?v=1.3.1 で読む。
 // =========================================================================
 
-const CORE_VERSION = "1.19.3";
+const CORE_VERSION = "1.20.0";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -500,6 +502,15 @@ function buildAppHTML() {
   const cg = LESSON.crossGuide;
   const singleStage = getStages().length <= 1;
   return `
+  <style>
+    /* v1.20.0：レッスンの画面だけの直し（ホームでは使わない） */
+    @media (max-width: 639px) { header.sticky { position: static; } }
+    #header-stage-badge, .lk-nowrap { white-space: nowrap; flex-shrink: 0; }
+    [id^="tab-stage-"].bg-lime-600 { background-color: #4d7c0f; } [id^="tab-stage-"].bg-amber-600 { background-color: #b45309; } [id^="tab-stage-"].bg-sky-600 { background-color: #0369a1; }
+    [id^="mode-"].bg-emerald-600 { background-color: #047857; } #res-retry-missed-btn { background-color: #be123c; }
+    [id^="cguide-tab-"].bg-amber-600 { background-color: #b45309; }
+    #lesson-guide-modal > div { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
+  </style>
   <!-- ヘッダーバー -->
   <header class="sticky top-0 z-30 bg-slate-900/95 border-b border-slate-800 backdrop-blur-md">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -723,7 +734,7 @@ function buildAppHTML() {
             <div id="hint-cross-link-area" class="hidden pt-1">
               <button id="hint-cross-link-btn" type="button" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-extrabold text-xs flex items-center justify-between transition">
                 <span id="hint-cross-link-label">🧭 横断攻略ガイドで比較する</span>
-                <span>開く →</span>
+                <span class="lk-nowrap" style="padding-left:.5rem">開く →</span>
               </button>
             </div>
           </div>
@@ -746,11 +757,9 @@ function buildAppHTML() {
 
         <!-- 英文スロット表示 -->
         <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-lg sm:text-2xl font-extrabold text-slate-100 leading-relaxed tracking-wide">
-          <span id="q-en-before"></span>
-          <span id="q-blank-display" class="inline-block min-w-[110px] px-3 py-0.5 mx-1 text-center rounded-lg border-b-2 border-dashed border-amber-400 text-amber-300 bg-amber-500/10">
+          <span id="q-en-before"></span><span id="q-blank-display" class="inline-block min-w-[110px] px-3 py-0.5 mx-1 text-center rounded-lg border-b-2 border-dashed border-amber-400 text-amber-300 bg-amber-500/10">
             ( ? )
-          </span>
-          <span id="q-en-after"></span>
+          </span><span id="q-en-after"></span>
         </div>
 
         <!-- 解答入力エリア（4択モード） -->
@@ -792,7 +801,7 @@ function buildAppHTML() {
         </div>
       </div>
 
-      <div class="text-center text-xs text-slate-500">
+      <div class="text-center text-xs text-slate-400">
         キーボード操作対応: [1]〜[4]キーで選択 / [H]キーで文法要点開閉 / [Enter]で次へ進む
       </div>
     </div>
@@ -897,7 +906,7 @@ function buildAppHTML() {
         <div id="guide-cross-link-area" class="hidden">
           <button id="guide-cross-link-btn" type="button" class="w-full py-2.5 px-3.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 font-extrabold text-xs flex items-center justify-between transition">
             <span id="guide-cross-link-label">🧭 横断攻略ガイドで比較する</span>
-            <span>比較マップを開く →</span>
+            <span class="lk-nowrap" style="padding-left:.5rem">比較マップを開く →</span>
           </button>
         </div>
       </div>
@@ -934,7 +943,7 @@ function buildAppHTML() {
 
       <div class="pt-3 mt-3 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-400">
         <span>${escapeHTML(cg.footerNote || "")}</span>
-        <button onclick="closeCrossGuide()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">
+        <button onclick="closeCrossGuide()" class="lk-nowrap px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">
           閉じる
         </button>
       </div>
@@ -2103,6 +2112,7 @@ function showDashboard() {
   document.getElementById("quiz-view").classList.add("hidden");
   document.getElementById("result-view").classList.add("hidden");
   renderDashboard();
+  bringToTop();
 }
 
 function getLessonStats(stageNum, lessonId) {
@@ -2146,7 +2156,7 @@ function renderDashboard() {
     if (h && h.attempts > 0) {
       totalAttempts += h.attempts;
       totalCorrect += h.correct;
-      if (h.lastWrong || (h.correct / h.attempts) < 0.7) {
+      if (h.lastWrong || (h.correct / h.attempts) < 0.75) { // 弱点特訓に出る問題と同じ
         weakCount++;
       }
     }
@@ -2361,6 +2371,7 @@ function launchQuizSession(stageNum, title, questions, autoOpenHint = false) {
   document.getElementById("quiz-mode-label").textContent = title;
   updateComboUI();
   renderCurrentQuestion();
+  bringToTop(document.getElementById("quiz-view"));
 }
 
 // -------------------------------------------------------------------------
@@ -2599,7 +2610,7 @@ function renderCurrentQuestion() {
   // テーマバッジ＆文法ポイント表示
   const themeObj = getThemes().find(t => t.key === q.theme);
   document.getElementById("q-theme-badge").textContent = themeObj ? `${themeObj.icon} ${themeObj.key}` : q.theme;
-  document.getElementById("q-grammar-point").textContent = `文法ポイント: ${q.grammarPoint}`;
+  document.getElementById("q-grammar-point").textContent = `文法ポイント: ${maskGrammarPoint(q)}`;
 
   // 問題文セット（難関英単語にミニ辞書ツールチップを自動付与）
   document.getElementById("q-japanese").textContent = q.jp;
@@ -2652,6 +2663,33 @@ function renderCurrentQuestion() {
     inputEl.disabled = false;
     setTimeout(() => inputEl.focus(), 50);
   }
+}
+
+// v1.20.0：文法ポイントに答えの語が入っていたら、答えるまで ＿＿ にしておく（答えた後は元の文に戻す）
+function maskGrammarPoint(q) {
+  let g = String(q.grammarPoint || "");
+  if (q.type === "reorder") return g;
+  const words = new Set();
+  [q.answer, ...(q.alt || [])].forEach(a => {
+    words.add(a); words.add(a.replace(/n't\b/, " not")); words.add(a.replace(/ not$/, "n't"));
+    if (/^(can't|cannot)$/i.test(a)) { words.add("can't"); words.add("cannot"); }
+  });
+  [...words].sort((a, b) => b.length - a.length).forEach(w => {
+    g = g.replace(new RegExp("(^|[^A-Za-z'])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![A-Za-z'])", "gi"), "$1＿＿");
+  });
+  return g;
+}
+// v1.20.0：画面の外に出ていたら、見える所まで動かす（上に貼り付く見出しの分だけ下げる）
+function bringToTop(el) {
+  try {
+    const h = document.querySelector("header"), off = h && getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0;
+    const top = el ? el.getBoundingClientRect().top : -1;
+    if (!el) window.scrollTo(0, 0);
+    else if (top < off || top > window.innerHeight * 0.6) window.scrollTo(0, Math.max(0, window.scrollY + top - off - 12));
+  } catch (e) { /* 動かせなくても使える */ }
+}
+function bringBottomIntoView(el) {
+  try { const over = el.getBoundingClientRect().bottom - window.innerHeight + 12; if (over > 0) window.scrollBy(0, over); } catch (e) { /* 同じ */ }
 }
 
 function submitTypingAnswer() {
@@ -2711,13 +2749,15 @@ function isCurrentReorder() {
 function normalizeSentenceStr(str) {
   return normalizeAnswerStr(str).replace(/[.,?!]/g, "").replace(/\s+/g, " ").trim();
 }
-function isAnswerCorrect(q, userAnswer) {
+function matchAnswer(q, userAnswer) { // 合った答え（別の答えなら、その文字）。なければ null
   const norm = q.type === "reorder" ? normalizeSentenceStr : normalizeAnswerStr;
-  return [q.answer, ...(q.alt || [])].some(a => norm(a) === norm(userAnswer));
+  const hit = [q.answer, ...(q.alt || [])].find(a => norm(a) === norm(userAnswer));
+  return hit === undefined ? null : hit;
 }
+function isAnswerCorrect(q, userAnswer) { return matchAnswer(q, userAnswer) !== null; }
 
 function normalizeAnswerStr(str) {
-  let t = str.trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ");
+  let t = String(str).normalize("NFKC").replace(/[.,!?\s]+$/, "").trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ");
   // 短縮形と正式形を同じ答えとして扱う（isn't = is not など）
   t = t.replace(/\bcan't\b|\bcan not\b/g, "cannot").replace(/\bwon't\b/g, "will not")
        .replace(/\b(is|are|was|were|do|does|did|have|has|had|could|would|should)n't\b/g, "$1 not");
@@ -2729,7 +2769,8 @@ function checkAnswer(userAnswer) {
   currentSession.answered = true;
 
   const q = currentSession.questions[currentSession.currentIndex];
-  const isCorrect = isAnswerCorrect(q, userAnswer);
+  const matched = matchAnswer(q, userAnswer), isCorrect = matched !== null, other = isCorrect && matched !== q.answer;
+  document.getElementById("q-grammar-point").textContent = `文法ポイント: ${q.grammarPoint}`;
 
   // 履歴更新
   if (!appState.history[q.id]) {
@@ -2753,11 +2794,11 @@ function checkAnswer(userAnswer) {
     }
     playTone("correct");
 
-    blankDisplay.textContent = q.answer;
+    blankDisplay.textContent = matched;
     blankDisplay.className = "inline-block min-w-[110px] px-3 py-0.5 mx-1 text-center rounded-lg border-b-2 border-emerald-400 text-emerald-300 bg-emerald-500/20";
 
     feedbackPanel.className = "rounded-2xl p-4 sm:p-5 border border-emerald-500/40 bg-emerald-950/40 space-y-3 animate-pop";
-    feedbackHeader.innerHTML = `<span class="text-emerald-400">⭕ 正解！ナイス！</span>`;
+    feedbackHeader.innerHTML = `<span class="text-emerald-400">⭕ 正解！ナイス！${other ? `<span class="block text-xs font-bold text-slate-300 mt-1">「${escapeHTML(q.answer)}」でも正解</span>` : ""}</span>`;
   } else {
     appState.history[q.id].lastWrong = true;
     currentSession.combo = 0;
@@ -2775,7 +2816,7 @@ function checkAnswer(userAnswer) {
     blankDisplay.className = "inline-block min-w-[110px] px-3 py-0.5 mx-1 text-center rounded-lg border-b-2 border-rose-400 text-rose-300 bg-rose-500/20";
 
     feedbackPanel.className = "rounded-2xl p-4 sm:p-5 border border-rose-500/50 bg-rose-950/40 space-y-3 animate-pop";
-    feedbackHeader.innerHTML = `<span class="text-rose-400">❌ おしい！正解は「${q.answer}」</span>`;
+    feedbackHeader.innerHTML = `<span class="text-rose-400">❌ 惜しい！正解は「${q.answer}」</span>`;
   }
 
   saveStateToStorage();
@@ -2800,6 +2841,7 @@ function checkAnswer(userAnswer) {
 
   feedbackExplanation.textContent = q.explanation;
   feedbackPanel.classList.remove("hidden");
+  bringBottomIntoView(feedbackPanel);
 }
 
 function updateComboUI() {
@@ -2818,6 +2860,7 @@ function nextQuestion() {
   currentSession.currentIndex += 1;
   if (currentSession.currentIndex < currentSession.questions.length) {
     renderCurrentQuestion();
+    bringToTop(document.getElementById("quiz-view"));
   } else {
     finishQuizSession();
   }
@@ -2827,6 +2870,7 @@ function finishQuizSession() {
   playTone("clear");
   document.getElementById("quiz-view").classList.add("hidden");
   document.getElementById("result-view").classList.remove("hidden");
+  bringToTop();
 
   const total = currentSession.questions.length;
   const score = currentSession.score;
@@ -2880,6 +2924,7 @@ function annotateVocabulary(text) {
 
 function setupKeyboardShortcuts() {
   document.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return; // v1.20.0：日本語入力の変換を決める Enter で解答しない
     // モーダル表示中はEscで閉じる
     if (e.key === "Escape") {
       closeLessonGuide();

@@ -2,6 +2,7 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.5.1 (2026-12-25) 流れで覚えるの用語に「公共」（中学公民・高校公共）を足した。
  *   v1.5.0 (2026-12-25) 今日の勉強時間をいちばん上に。息子の画面で見られる記録を全部の教科で足した
  *                      （英文法・長文・数学の節・理科／国語／社会の単元・穴埋めの単元と問題・単語の一覧・続けた日）。
  *                      「つまずき」の日付がいつも 1/1 になっていたのを直した（時刻を1000万で切っていた。新しい順のならびも直る）。
@@ -32,7 +33,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', CP = 'tsubasa-common:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -217,7 +218,7 @@
     ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
     ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
   // v1.3.1 古いファイルがブラウザに残らないように、版の変わったものは ?v= をつけて読む
-  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.3.0', 'nagare.js': '1.4.1', 'nagare/index.js': '2026.12.23' };
+  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.3.0', 'nagare.js': '1.6.0', 'nagare/index.js': '2026.12.25b', 'shakai_more.js': '1.2.0' };
   let loading = null;
   function loadNames() {
     if (loading) return loading;
@@ -307,7 +308,7 @@
       const u = units[t.u] = units[t.u] || Object.assign(blank(), { id: t.u, s: m.s, t: m.t });
       u[t.lv][0]++; if (s2) u[t.lv][1]++; if (s2 === 2) u[t.lv][2]++;
     }
-    const subj = ['J', 'W', 'G', 'S', 'R'].map(s => {
+    const subj = ['J', 'W', 'G', 'S', 'P', 'R'].map(s => {
       const list = I.units.filter(m => m.s === s && units[m.id]).map(m => units[m.id]);
       const o = Object.assign(blank(), { s, name: (I.subj && I.subj[s]) || s, units: list });
       for (const u of list) for (const l of ['A', 'B', 'C']) for (let i = 0; i < 3; i++) o[l][i] += u[l][i];

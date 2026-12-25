@@ -58,6 +58,7 @@
 //                        記録は各トレーナーのキーに入る（単元 nc:/nk:、語 n:）。ホームの数え方・記録の形式は変更なし。
 //   v1.17.0 (2026-12-22) おうちの人の画面（parent.js 1.3.0）と同期（sync.js 1.10.0）を ?v= つきで読む（古いファイルがブラウザに残らないように）。
 //                        記録・キーの形式は変更なし。
+//   v1.19.3 (2026-12-25) ホームと ⚙ の文のひらがなを漢字に（つぎの節・ぜんぶ・もどす など）。動き・記録・キーは変更なし。
 //   v1.19.2 (2026-12-25) 同期（sync.js 1.13.1：( や [ ] の入った見出しの語を、前の版の端末が消さない）を ?v=1.13.1 で読む。記録・キーの形式は変更なし。
 //   v1.19.1 (2026-12-25) 同期（sync.js 1.13.0：英単語の意味を2台で足しても消えない）を ?v=1.13.0 で読む。記録・キーの形式は変更なし。
 //   v1.19.0 (2026-12-25) おうちの人の画面（parent.js 1.5.0：今日の時間を上に・全部の教科の進み具合・見る項目を選ぶ）と
@@ -69,7 +70,7 @@
 //   v1.17.1 (2026-12-22) おうちの人の画面（parent.js 1.3.1：理科に大分類）を ?v=1.3.1 で読む。
 // =========================================================================
 
-const CORE_VERSION = "1.19.2";
+const CORE_VERSION = "1.19.3";
 const APP_ID = "tsubasa-study";        // 保存キーの先頭に付くアプリ名
 const SAVE_SCHEMA = 1;                 // 保存データの形式の版（変えるときは移行処理を書く）
 
@@ -844,7 +845,7 @@ function buildAppHTML() {
     <div class="glass-card rounded-2xl p-6 max-w-sm w-full space-y-4 animate-pop border border-rose-500/30">
       <h3 class="text-lg font-black text-white">成績データをリセットしますか？</h3>
       <p class="text-xs text-slate-300 leading-relaxed">
-        これまでの正答率や苦手ストックがすべて初期化されます。必要であれば先に右上の「履歴保存」からJSONファイルを保存してください。
+        これまでの正答率や苦手ストックが全て初期化されます。必要であれば先に右上の「履歴保存」からJSONファイルを保存してください。
       </p>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
@@ -984,19 +985,19 @@ const COMMON_PREFIX = "tsubasa-common:v1:";
 const Features = (() => {
   const KEY = COMMON_PREFIX + "features";
   const LIST = [
-    { id: "review", icon: "📅", name: "社会・理科の日をあけた復習・小テスト", note: "じぶん穴埋めトレーナーに「きょうの復習」と「小テスト」が出ます。まちがえた・はじめて正解した問題を、日をあけてもう一度出します。" },
-    { id: "rika", icon: "🔬", name: "理科の計算トレーナー", note: "理科トレーナーがホームに出ます。密度・濃度・電流・湿度など20の単元を、毎回ちがう数で出します。まちがえたら数を変えてもう1問。" },
+    { id: "review", icon: "📅", name: "社会・理科の日をあけた復習・小テスト", note: "じぶん穴埋めトレーナーに「きょうの復習」と「小テスト」が出ます。間違えた・初めて正解した問題を、日を空けてもう一度出します。" },
+    { id: "rika", icon: "🔬", name: "理科の計算トレーナー", note: "理科トレーナーがホームに出ます。密度・濃度・電流・湿度など20の単元を、毎回違う数で出します。間違えたら数を変えてもう1問。" },
     { id: "kobun", icon: "📜", name: "古文の活用・助動詞", note: "国語トレーナーに、動詞の活用（66語）・助動詞（28）の接続・意味・活用・まぎらわしい語の識別が出ます" },
-    { id: "kanbun", icon: "🏯", name: "漢文の返り点・句法", note: "国語トレーナーに、返り点の読む順（毎回ちがう並び）・再読文字・句法が出ます" },
-    { id: "jidai", icon: "⏳", name: "社会の時代順ならべかえ", note: "社会トレーナーに、時代の名前の順・できごとを古い順にならべる問題（日本107・世界32のできごと、毎回ちがう組み合わせ）・何時代・何世紀が出ます" },
+    { id: "kanbun", icon: "🏯", name: "漢文の返り点・句法", note: "国語トレーナーに、返り点の読む順（毎回違う並び）・再読文字・句法が出ます" },
+    { id: "jidai", icon: "⏳", name: "社会の時代順並べ替え", note: "社会トレーナーに、時代の名前の順・できごとを古い順に並べる問題（日本107・世界32のできごと、毎回違う組み合わせ）・何時代・何世紀が出ます" },
     { id: "chiri", icon: "🗺", name: "社会の地理", note: "社会トレーナーに、時差（経度の差・時刻）・県庁所在地・7地方区分・雨温図（日本の6つの気候、世界の気候帯）・地形図の縮尺と等高線が出ます" },
     { id: "yougo", icon: "📚", name: "社会の歴史用語", note: "社会トレーナーに、中学歴史の用語（学習指導要領の順・639語）の4択・穴埋め・〇✕が出ます。まぎらわしい語を見分ける練習と、日をあけた復習つき" },
-    { id: "nagare", icon: "📖", name: "流れで覚える（社会・理科の新しい用語）", note: "日本史・世界史・地理・歴史総合・理科を、流れの文 → 用語カードで読み（ホームに「流れで読む」が出ます）、社会トレーナー・理科トレーナーで単元ごとに練習します。中学／高校／難関まで の段を切りかえ。古い歴史用語の記録は引きつぎます" },
-    { id: "koumin", icon: "🏛", name: "社会の公民", note: "社会トレーナーに、三権のしごと・三権のおさえあい・数で覚える政治のしくみ（任期・定数・年齢など）・基本的人権の分類・ドント式・為替（円高・円安）が出ます" },
+    { id: "nagare", icon: "📖", name: "流れで覚える（社会・理科の新しい用語）", note: "日本史・世界史・地理・歴史総合・理科を、流れの文 → 用語カードで読み（ホームに「流れで読む」が出ます）、社会トレーナー・理科トレーナーで単元ごとに練習します。中学／高校／難関まで の段を切り替え。古い歴史用語の記録は引き継ぎます" },
+    { id: "koumin", icon: "🏛", name: "社会の公民", note: "社会トレーナーに、三権の仕事・三権の抑え合い・数で覚える政治の仕組み（任期・定数・年齢など）・基本的人権の分類・ドント式・為替（円高・円安）が出ます" },
     { id: "kotan", icon: "📖", name: "古典単語315", note: "国語トレーナーに、単語帳「古典単語315」の見出しと意味の4択が出ます（品詞ごと・番号50語ごと）" },
     { id: "gendai", icon: "✏️", name: "現代文の漢字・口語文法", note: "国語トレーナーに、漢字の読み・同音同訓の書き分け・品詞・文節・動詞の活用・まぎらわしい語の識別が出ます" },
     { id: "yomitoku", icon: "✍️", name: "読解・訳（Claude で採点）", note: "国語トレーナーに、現代文の記述と古文の現代語訳が出ます。書いた答えを Claude に貼って採点してもらうか、参考の答えで自分で採点します（1回1問）" },
-    { id: "today", icon: "⏱", name: "きょうの10分", note: "ホームのいちばん上に、その日の復習とまちがい（数学・理科・国語・社会・穴埋め）から組んだ3〜4つの短いセットが出ます。上から順に押すだけ。全部できたら 🎉 と連続クリアの日数" }
+    { id: "today", icon: "⏱", name: "きょうの10分", note: "ホームの一番上に、その日の復習と間違い（数学・理科・国語・社会・穴埋め）から組んだ3〜4つの短いセットが出ます。上から順に押すだけ。全部できたら 🎉 と連続クリアの日数" }
   ];
   const PRESETS = { std: { d: [1, 4, 14], name: "ふつう（1→4→14日）" }, short: { d: [1, 3, 7], name: "短め（1→3→7日）" }, long: { d: [2, 7, 21], name: "長め（2→7→21日）" }, deep: { d: [1, 3, 7, 14, 30], name: "しっかり（1→3→7→14→30日）" } };
   function get() {
@@ -1163,7 +1164,7 @@ const Today10 = (() => {
       if (n) { const k = Math.min(n, 10); add({ id: "anaume-review", src: "anaume", icon: "🔁", label: `穴埋め：復習 ${k}問`, href: "じぶん穴埋めトレーナー.html#review", need: k }); }
     }
     // 足りなければ「つづき」：数学のつぎの節 → 英語の土台 → 理科・国語・社会のまだの所
-    if (steps.length < MIN) add({ id: "math-next", src: "math", icon: "▶", label: "数学：つぎの節を1つ", href: "数学トレーナー.html#t10=next", need: 3 });
+    if (steps.length < MIN) add({ id: "math-next", src: "math", icon: "▶", label: "数学：次の節を1つ", href: "数学トレーナー.html#t10=next", need: 3 });
     if (steps.length < MIN && (rd("dokugaku-eigo:v1:history") || rd("dokugaku-eigo:v1:words"))) add({ id: "eigo", src: "eigo", icon: "🔤", label: "英語の土台：単語 10問", href: "英語の土台トレーナー.html", need: 10 });
     for (const a of kits) if (steps.length < MIN) add({ id: a.id + "-pick", src: a.id, icon: "▶", label: `${a.label}：1単元`, href: a.file + "#t10=pick", need: 3 });
     return steps;
@@ -1184,7 +1185,7 @@ const Today10 = (() => {
   function streak(clear, day) { let k = day, n = 0; if (!clear[k]) k = HubLogDay(k, -1); while (clear[k] && n < 3650) { n++; k = HubLogDay(k, -1); } return n; }
   function HubLogDay(k, n) { const [y, m, d] = k.split("-").map(Number); const x = new Date(y, m - 1, d); x.setDate(x.getDate() + n); const p = v => String(v).padStart(2, "0"); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`; }
   function markDone(id) { const o = load(); const s = o.steps.find(x => x.id === id); if (!s) return false; s.done = true; save(o); return true; }
-  const CHEERS = ["きょうの10分をクリアした！ けいけんちが あがった！", "クエスト達成！ この調子でいこう", "ミッション コンプリート！", "おつかれさま！ 小さな1歩が、いちばん強い"];
+  const CHEERS = ["きょうの10分をクリアした！ けいけんちが あがった！", "クエスト達成！ この調子でいこう", "ミッション コンプリート！", "おつかれさま！ 小さな1歩が、一番強い"];
   function html() {
     const s = state(false);
     const doneN = s.steps.filter(x => x.done).length;
@@ -1206,8 +1207,8 @@ const Today10 = (() => {
         </div>
         <div class="hub-bar" style="margin-top:8px"><div style="width:${pct}%"></div></div>
         ${s.allDone ? `<div id="t10-clear" class="mt-3 text-center"><div class="text-3xl">🎉</div><div class="text-sm font-bold text-emerald-300">${escapeHTML(CHEERS[(s.total + s.day.length) % CHEERS.length])}</div>
-          <div class="text-[11px] text-slate-400 mt-1">ここからは自由に。あしたはまた新しい10分ができます</div></div>`
-          : `<a href="${escapeHTML(nextStep.href)}" id="t10-start" class="t10-go block text-center mt-3 py-3 rounded-xl font-black text-white" style="background:linear-gradient(135deg,#e11d48,#f59e0b)" data-title="${escapeHTML(nextStep.label)}">▶ ${doneN ? "つづける" : "はじめる"}：${escapeHTML(nextStep.label)}</a>`}
+          <div class="text-[11px] text-slate-400 mt-1">ここからは自由に。明日はまた新しい10分ができます</div></div>`
+          : `<a href="${escapeHTML(nextStep.href)}" id="t10-start" class="t10-go block text-center mt-3 py-3 rounded-xl font-black text-white" style="background:linear-gradient(135deg,#e11d48,#f59e0b)" data-title="${escapeHTML(nextStep.label)}">▶ ${doneN ? "続ける" : "始める"}：${escapeHTML(nextStep.label)}</a>`}
         <div class="mt-2">${rows}</div>
       </section>`;
   }
@@ -1252,7 +1253,7 @@ function buildHomeHTML(catalog) {
             </div>
             <div class="flex justify-between text-[10px] text-slate-400">
               <span></span>
-              <span class="text-slate-300 font-semibold">はじめる →</span>
+              <span class="text-slate-300 font-semibold">始める →</span>
             </div>
           </a>`;
 
@@ -1631,8 +1632,8 @@ const HubLog = (() => {
     return L.join("\n");
   }
   function worstLines(s) {
-    if (!s.worst.length) return "（この期間にまちがえた単語はありません）";
-    return s.worst.map((w, i) => `${i + 1}. ${w.en}（${w.ja || "—"}）… ${w.fromDeck ? `100語でのまちがい ${w.ng}回（全期間）` : `${w.days}日まちがえた`}`).join("\n");
+    if (!s.worst.length) return "（この期間に間違えた単語はありません）";
+    return s.worst.map((w, i) => `${i + 1}. ${w.en}（${w.ja || "—"}）… ${w.fromDeck ? `100語での間違い ${w.ng}回（全期間）` : `${w.days}日間違えた`}`).join("\n");
   }
   function markdown(s, memo) {
     return [`## ${title(s)}`, "", table(s), "", "### 苦手単語ワースト5", "", worstLines(s), "", "### ひとこと", "", (memo || "").trim() || "（ここに一言）", ""].join("\n");
@@ -1716,7 +1717,7 @@ const HubUI = (() => {
     return `
         <div id="feat-box" style="margin-top:14px;padding-top:12px;border-top:1px solid #334155">
           <p class="hub-h">🧪 新しい機能（使うものだけオン）</p>
-          <p class="hub-note">はじめはぜんぶオフです。オンにしたものだけ、アプリや一覧に出ます。記録は消えません（オフにもどすと見えなくなるだけ）。同期をオンにしていれば、ほかの端末にも同じ設定が届きます。数学トレーナーの復習の間隔は今までどおり（1→4→14日）です。</p>
+          <p class="hub-note">初めは全部オフです。オンにしたものだけ、アプリや一覧に出ます。記録は消えません（オフに戻すと見えなくなるだけ）。同期をオンにしていれば、ほかの端末にも同じ設定が届きます。数学トレーナーの復習の間隔は今までどおり（1→4→14日）です。</p>
           ${rows}
         </div>`;
   }
@@ -1727,9 +1728,9 @@ const HubUI = (() => {
     const fz = Features.get();
     slot.innerHTML = `
       ${!fz.seen && !Object.keys(fz.on).length ? `<div id="feat-hint" class="hub-banner" style="margin:0 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-        <span>🆕 新しい機能（社会・理科・国語、⏱ きょうの10分など）が入りました。右上の ⚙ の「🧪 新しい機能」から、使うものだけオンにできます（いまはぜんぶオフ）。</span>
-        <button type="button" id="feat-hint-open" class="hub-btn small">⚙ ひらく</button>
-        <button type="button" id="feat-hint-close" class="hub-btn small">とじる</button>
+        <span>🆕 新しい機能（社会・理科・国語、⏱ きょうの10分など）が入りました。右上の ⚙ の「🧪 新しい機能」から、使うものだけオンにできます（今は全部オフ）。</span>
+        <button type="button" id="feat-hint-open" class="hub-btn small">⚙ 開く</button>
+        <button type="button" id="feat-hint-close" class="hub-btn small">閉じる</button>
       </div>` : ""}
       <div id="sync-status" class="hub-note" style="margin:0 0 10px;display:none"></div>
       <div id="hub-panel" class="hub-card ${st.panel ? "" : "hidden"}" style="margin-bottom:12px">
@@ -1756,7 +1757,7 @@ const HubUI = (() => {
               <div class="font-extrabold text-sm text-white">📊 学習記録・月次レポート</div>
               <div class="text-[11px] text-slate-400 mt-1">期間を選んで集計・記事のひな形とAI用の文をコピー・JSONで書き出し</div>
             </div>
-            <div class="flex justify-between text-[10px] text-slate-400"><span></span><span class="text-slate-300 font-semibold">ひらく →</span></div>
+            <div class="flex justify-between text-[10px] text-slate-400"><span></span><span class="text-slate-300 font-semibold">開く →</span></div>
           </a>
           <a href="#parent" id="hub-open-parent" class="btn-bounce text-left glass-card rounded-2xl p-4 border border-slate-700/80 hover:border-slate-500 transition flex flex-col justify-between gap-3 cursor-pointer">
             <div>
@@ -1764,7 +1765,7 @@ const HubUI = (() => {
               <div class="font-extrabold text-sm text-white">👪 おうちの人の画面</div>
               <div class="text-[11px] text-slate-400 mt-1">全部の教科の時間・答えた数・正答率と、いま「要復習」のところを1枚で（息子さんの記録も読むだけで見られる）</div>
             </div>
-            <div class="flex justify-between text-[10px] text-slate-400"><span></span><span class="text-slate-300 font-semibold">ひらく →</span></div>
+            <div class="flex justify-between text-[10px] text-slate-400"><span></span><span class="text-slate-300 font-semibold">開く →</span></div>
           </a>
         </div>
       </section>` : ""}`;
@@ -1806,7 +1807,7 @@ const HubUI = (() => {
           <h2 class="text-lg font-extrabold text-white">📊 Log <span class="text-xs font-normal text-slate-400">学習記録・月次レポート</span></h2>
           <a href="#" id="hub-back" class="hub-btn small">← ホーム</a>
         </div>
-        ${st.imported ? `<div class="hub-banner">📂 読み込んだファイル（${escapeHTML(data.range.from)}〜${escapeHTML(data.range.to)}）を表示しています。この端末の記録ではありません。 <button type="button" id="hub-unimport" class="hub-btn small" style="margin-left:6px">この端末の記録にもどす</button></div>` : `
+        ${st.imported ? `<div class="hub-banner">📂 読み込んだファイル（${escapeHTML(data.range.from)}〜${escapeHTML(data.range.to)}）を表示しています。この端末の記録ではありません。 <button type="button" id="hub-unimport" class="hub-btn small" style="margin-left:6px">この端末の記録に戻す</button></div>` : `
         <div class="hub-card">
           <div class="hub-row">${kinds.map(([k, l]) => `<button type="button" class="hub-btn small hub-kind ${st.kind === k ? "on" : ""}" data-k="${k}">${l}</button>`).join("")}</div>
           ${st.kind === "custom" ? `<div class="hub-row" style="margin-top:10px;align-items:center;font-size:13px;color:#cbd5e1">
@@ -1830,8 +1831,8 @@ const HubUI = (() => {
         </div>
         <div class="hub-card">
           <p class="hub-h">😵 苦手単語ワースト5</p>
-          ${s.worst.length ? `<ol class="hub-ol">${s.worst.map(w => `<li><b>${escapeHTML(w.en)}</b>（${escapeHTML(w.ja || "—")}）<span class="hub-note"> … ${w.fromDeck ? `100語でのまちがい ${w.ng}回（全期間）` : `${w.days}日まちがえた`}</span></li>`).join("")}</ol>` : `<p class="hub-note">この期間にまちがえた単語はありません。</p>`}
-          ${s.worstFromDeck ? `<p class="hub-note" style="margin-top:6px">※ 「今日の100語」のまちがいは日付が残らないため、足りない分を全期間の回数で埋めています。</p>` : ""}
+          ${s.worst.length ? `<ol class="hub-ol">${s.worst.map(w => `<li><b>${escapeHTML(w.en)}</b>（${escapeHTML(w.ja || "—")}）<span class="hub-note"> … ${w.fromDeck ? `100語での間違い ${w.ng}回（全期間）` : `${w.days}日間違えた`}</span></li>`).join("")}</ol>` : `<p class="hub-note">この期間に間違えた単語はありません。</p>`}
+          ${s.worstFromDeck ? `<p class="hub-note" style="margin-top:6px">※ 「今日の100語」の間違いは日付が残らないため、足りない分を全期間の回数で埋めています。</p>` : ""}
         </div>
         <div class="hub-card">
           <p class="hub-h">✏️ ひとこと（記事に入ります）</p>
@@ -1924,7 +1925,7 @@ const HubUI = (() => {
   function openParent(v) {
     const go = () => { try { window.TsubasaParent.render(v, close); } catch (e) { console.error(e); } };
     if (window.TsubasaParent) { go(); return; }
-    v.innerHTML = `<div class="hub-card"><p class="hub-note">読みこみ中…</p></div>`;
+    v.innerHTML = `<div class="hub-card"><p class="hub-note">読み込み中…</p></div>`;
     const sc = document.createElement("script");
     sc.src = "parent.js?v=1.5.0";
     sc.onload = () => { if (location.hash === "#parent") go(); };

@@ -8,9 +8,9 @@
 <title>じぶん穴埋めトレーナー</title>
 <style>
   :root {
-    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #64748b;
+    --bg: #f4f6f9; --card: #ffffff; --text: #1e293b; --muted: #55637a;
     --primary: #2563eb; --primary-hover: #1d4ed8;
-    --success: #16a34a; --success-bg: #dcfce7;
+    --success: #15803d; --success-bg: #dcfce7;
     --danger: #dc2626; --danger-bg: #fee2e2;
     --warn-bg: #fffbeb; --warn-border: #fcd34d; --warn-text: #78350f;
     --border: #cbd5e1; --sheet: #ef4444;
@@ -136,7 +136,8 @@
   .q-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px; }
   .tag { display: inline-block; font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #e2e8f0; color: #334155; }
   .tag.set { background: #dbeafe; color: #1e40af; }
-  .tag.weak { background: var(--danger-bg); color: var(--danger); }
+  .tag.weak { background: var(--danger-bg); color: #b91c1c; }
+  td .tag, td .btn { white-space: nowrap; }
   .tag.mastered { background: var(--success-bg); color: var(--success); }
   .q-stats { font-size: 0.8rem; color: var(--muted); }
   .q-title { background: #f8fafc; border-left: 4px solid var(--primary); padding: 8px 12px; font-weight: 700; margin-bottom: 10px; border-radius: 0 6px 6px 0; }
@@ -161,7 +162,7 @@
   .fill-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
   .fill-input.correct { border-color: var(--success); background: var(--success-bg); }
   .fill-input.wrong { border-color: var(--danger); background: var(--danger-bg); }
-  .correction { font-size: 0.84rem; font-weight: 700; color: var(--danger); background: #fff1f2; padding: 0 6px; border-radius: 4px; border: 1px solid #fecdd3; line-height: 1.6; }
+  .correction { font-size: 0.84rem; font-weight: 700; color: #b91c1c; background: #fff1f2; padding: 0 6px; border-radius: 4px; border: 1px solid #fecdd3; line-height: 1.6; }
 
   /* 並べ替え */
   .order-area { min-height: 56px; border: 2px dashed #94a3b8; border-radius: 10px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; background: #f8fafc; margin: 8px 0; align-items: flex-start; }
@@ -191,6 +192,7 @@
   .memo-area:focus { outline: none; border-color: var(--primary); background: #fff; }
 
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  td:first-child { min-width: 7em; } td:nth-child(2) { min-width: 15em; }
   table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 640px; }
   th, td { padding: 8px 9px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
   th { background: #f8fafc; font-weight: 700; white-space: nowrap; }
@@ -203,7 +205,7 @@
   .step h2 { font-size: 1.05rem; margin: 0 0 6px; }
   .step-badge { display: inline-block; background: #0f172a; color: #fff; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; margin-right: 6px; vertical-align: middle; }
   .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; align-items: flex-end; }
-  .form-row label { display: flex; flex-direction: column; font-size: 0.82rem; font-weight: 700; color: #334155; gap: 3px; }
+  .form-row label { max-width: 100%; min-width: 0; display: flex; flex-direction: column; font-size: 0.82rem; font-weight: 700; color: #334155; gap: 3px; }
   .form-row input[type=text], .form-row input[type=number] { padding: 7px 10px; border: 1px solid var(--border); border-radius: 7px; min-height: 40px; }
   textarea.code { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; resize: vertical; }
   #promptText { height: 230px; }
@@ -222,6 +224,7 @@
   footer.app-footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #e2e8f0; background: #fff; }
   footer.app-footer strong { color: var(--text); }
 
+  .form-row select { max-width: 100%; }
   #toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.25); z-index: 1000; opacity: 0; transition: opacity 0.25s; pointer-events: none; max-width: 92vw; }
   #toast.show { opacity: 1; }
 
@@ -260,7 +263,7 @@
   .ph-pagehead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 6px; }
   .ph-q { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 6px; background: #fff; }
   .ph-q input[type=checkbox] { width: 20px; height: 20px; margin-top: 3px; flex: none; }
-  .ph-q.off { opacity: 0.55; background: #f8fafc; }
+  .ph-q.off { opacity: 0.8; background: #f1f5f9; } .ph-q.off.bad { opacity: 1; }
   .ph-q.bad { border-color: #fca5a5; }
   .ph-qbody { flex: 1; min-width: 0; }
   .ph-qtitle { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
@@ -272,7 +275,7 @@
   .ph-tags .btn.fig-on { background: #ede9fe; border-color: #8b5cf6; color: #5b21b6; }
   .ph-err { color: var(--danger); font-size: 0.85rem; font-weight: 700; }
   .ph-edit { height: 90px; }
-  .ph-importbar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px 0 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ph-importbar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #e2e8f0; padding: 10px 0 calc(56px + env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
   .ph-done .big { font-weight: 800; font-size: 1.05rem; }
   .ph-group { border-top: 1px solid #e2e8f0; padding: 6px 0; }
   .ph-group summary { cursor: pointer; }
@@ -345,7 +348,7 @@
   .sl-val { font-size: 11px; font-weight: 700; fill: #334155; }
   .sl-lab { font-size: 11px; fill: #475569; }
   .sl-lab.now { font-weight: 800; fill: #1e3a8a; }
-  .sl-sub { font-size: 9.5px; fill: #94a3b8; }
+  .sl-sub { font-size: 10px; fill: #55637a; }
   .sl-legend { display: flex; gap: 14px; font-size: 0.8rem; color: var(--muted); flex-wrap: wrap; }
   .sl-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
   .sl-detail { margin-top: 8px; border-top: 1px solid #e2e8f0; padding-top: 6px; }
@@ -376,6 +379,7 @@
   .sj-row.ai { background: #f5f3ff; border-color: #c4b5fd; }
   .sj-headrow { background: #f1f5f9; font-weight: 700; font-size: 0.8rem; color: var(--muted); }
   .sj-row input[type=checkbox] { width: 20px; height: 20px; }
+  .sj-ailab { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; } .sj-ailab span { display: none; }
   .sj-old { font-weight: 700; word-break: break-all; }
   .sj-sel { width: 100%; min-height: 36px; }
   .sj-unit { width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; }
@@ -384,7 +388,7 @@
   .sj-ai summary { cursor: pointer; font-weight: 700; }
   .sj-erow { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; gap: 8px; margin-bottom: 6px; }
   .sj-erow input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; }
-  @media (max-width: 760px) { .sj-row { grid-template-columns: 28px minmax(0, 1fr); } .sj-row > :nth-child(n+3) { grid-column: 2; } .sj-headrow { display: none; } }
+  @media (max-width: 760px) { .sj-row { grid-template-columns: 28px minmax(0, 1fr); } .sj-row > :nth-child(n+3) { grid-column: 2; } .sj-headrow { display: none; } .sj-ailab span { display: inline; } }
   /* ===== v1.22.0 用語カード ===== */
   .tc-settings { margin: 0 0 10px; font-size: 0.85rem; }
   .tc-settings > summary { cursor: pointer; color: var(--muted); font-weight: 700; }
@@ -446,7 +450,7 @@
 <header class="app-header">
  <div class="header-inner">
   <div class="brand">
-    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）にもどる">🏠 ホーム</a>
+    <a class="home-link" href="index.html" title="学習アプリのホーム（一覧）に戻る">🏠 ホーム</a>
     <h1>じぶん穴埋めトレーナー</h1>
     <span class="credit">Created by dokugaku_labo</span>
   </div>
@@ -470,7 +474,7 @@
   <section class="view active" id="view-practice">
     <div class="welcome" id="welcomeCard" hidden>
       <h2>👋 ようこそ！じぶん穴埋めトレーナーへ</h2>
-      <p>いまはお試し用のサンプル問題（10問）が入っています。まずは下で動きを試してから、自分のノートやプリントで問題を作ってみましょう。</p>
+      <p>今はお試し用のサンプル問題（10問）が入っています。まずは下で動きを試してから、自分のノートやプリントで問題を作ってみましょう。</p>
       <div class="control-group">
         <button type="button" class="btn accent" id="welcomeAdd">＋ 自分の問題を作る（AI作成）</button>
         <button type="button" class="btn" id="welcomePacks">📚 ほかのジャンルの例を見る</button>
@@ -494,21 +498,21 @@
       </div>
       <div class="control-group">
         <div class="range-picker">
-          <button type="button" class="btn" id="btnRange" aria-haspopup="true" aria-expanded="false">📚 出題範囲：すべて ▾</button>
+          <button type="button" class="btn" id="btnRange" aria-haspopup="true" aria-expanded="false">📚 出題範囲：全て ▾</button>
           <div class="range-panel" id="rangePanel" hidden>
-            <div class="small-muted" style="margin-bottom:6px">テスト範囲などに合わせて、出したい単元にチェックを入れてください（いくつでも選べます）。教科の名前の横のチェックでまとめて選べます。「No.○〜No.○」で番号の範囲だけ選ぶこともできます（実験プリントなど種類がちがうものは別の行）。</div>
+            <div class="small-muted" style="margin-bottom:6px">テスト範囲などに合わせて、出したい単元にチェックを入れてください（いくつでも選べます）。教科の名前の横のチェックでまとめて選べます。「No.○〜No.○」で番号の範囲だけ選ぶこともできます（実験プリントなど種類が違うものは別の行）。</div>
             <div id="rangeList" class="range-list"></div>
             <div class="control-group" style="margin-top:8px">
-              <button type="button" class="btn small" id="rangeAll">すべて選ぶ</button>
-              <button type="button" class="btn small" id="rangeNone">すべて外す</button>
+              <button type="button" class="btn small" id="rangeAll">全て選ぶ</button>
+              <button type="button" class="btn small" id="rangeNone">全て外す</button>
               <button type="button" class="btn small primary" id="rangeClose">決定</button>
             </div>
           </div>
         </div>
         <select id="filterStatus" aria-label="出題順">
-          <option value="ALL">すべて（登録順）</option>
+          <option value="ALL">全て（登録順）</option>
           <option value="WEAK_SORT">🔥 苦手順</option>
-          <option value="WRONG_LAST">❌ 前回まちがえた問題</option>
+          <option value="WRONG_LAST">❌ 前回間違えた問題</option>
           <option value="UNMASTERED">📌 未定着のみ</option>
           <option value="UNTRIED">🆕 未着手のみ</option>
           <option value="RANDOM">🔀 シャッフル</option>
@@ -523,7 +527,7 @@
         <div class="memo-header"><strong>💡 解説 ＆ 自分用メモ</strong><span id="memoSaved" class="small-muted"></span></div>
         <div class="explain-box" id="explainBox"></div>
         <label for="memoArea" style="font-size:0.82rem; font-weight:700; color:#334155;">📝 書き込みメモ（問題ごとに自動保存）</label>
-        <textarea id="memoArea" class="memo-area" placeholder="授業で習ったこと、まちがえやすいポイントなどを自由に書けます。"></textarea>
+        <textarea id="memoArea" class="memo-area" placeholder="授業で習ったこと、間違えやすいポイントなどを自由に書けます。"></textarea>
       </aside>
     </div>
   </section>
@@ -532,7 +536,7 @@
   <div class="panel make-switch" id="makeSwitch" hidden>
     <div class="make-title">＋ 問題を作る：どちらから作りますか？</div>
     <div class="make-btns">
-      <button type="button" class="make-btn" data-make="photo"><span class="make-ico">📷</span><span><strong>プリントの写真から</strong><small>スキャンした写真を Gemini にわたして、文字の問題を一度に作る（おすすめ）</small></span></button>
+      <button type="button" class="make-btn" data-make="photo"><span class="make-ico">📷</span><span><strong>プリントの写真から</strong><small>スキャンした写真を Gemini に渡して、文字の問題を一度に作る（おすすめ）</small></span></button>
       <button type="button" class="make-btn" data-make="add"><span class="make-ico">✏️</span><span><strong>文字・ノートから</strong><small>教科書の文やノートを AI で問題にする・サンプル集・バックアップ</small></span></button>
       <button type="button" class="make-btn" data-make="subjects"><span class="make-ico">🗂</span><span><strong>教科・単元の整理</strong><small>単元名を教科リストに合わせる・AIに単元名を付けてもらう・教科リストの設定</small></span></button>
     </div>
@@ -569,7 +573,7 @@
   <section class="view" id="view-add">
     <div class="panel" id="packPanel">
       <h2 style="font-size:1.05rem; margin:0 0 4px">📚 サンプル集：こんな使い方ができます</h2>
-      <p class="small-muted" style="margin:0 0 10px">英語以外にも、覚えることがあるものなら何でも使えます。気になるジャンルを「追加」すると、そのまま演習で試せます（各5問・すべてオリジナル）。自分の問題を作るときは、下の STEP 1 へ。</p>
+      <p class="small-muted" style="margin:0 0 10px">英語以外にも、覚えることがあるものなら何でも使えます。気になるジャンルを「追加」すると、そのまま演習で試せます（各5問・全てオリジナル）。自分の問題を作るときは、下の STEP 1 へ。</p>
       <div id="packGrid"></div>
     </div>
     <div class="panel step">
@@ -602,9 +606,9 @@
       <textarea id="promptText" class="code" readonly aria-label="変換プロンプト"></textarea>
       <div class="control-group" style="margin-top:8px">
         <button type="button" class="btn primary" id="btnCopyPrompt">📋 プロンプトをコピー</button>
-        <span class="small-muted">コピーできない場合は、上の枠を長押し（右クリック）して「すべて選択」→「コピー」してください。</span>
+        <span class="small-muted">コピーできない場合は、上の枠を長押し（右クリック）して「全て選択」→「コピー」してください。</span>
       </div>
-      <p class="small-muted" style="margin:8px 0 0">単元ごとに<strong>新しいチャット</strong>に貼ってください（同じ会話で続けると、前の単元の問題をまねたり、まざったりしやすくなります）。AIは用語・人名・年号・数字などを、それらしく見えるのにまちがえることがあります。気になるときは、STEP 2 の「🔍 事実を確かめてもらう文」を使ってください。</p>
+      <p class="small-muted" style="margin:8px 0 0">単元ごとに<strong>新しいチャット</strong>に貼ってください（同じ会話で続けると、前の単元の問題をまねたり、混ざったりしやすくなります）。AIは用語・人名・年号・数字などを、それらしく見えるのに間違えることがあります。気になるときは、STEP 2 の「🔍 事実を確かめてもらう文」を使ってください。</p>
     </div>
 
     <div class="panel step">
@@ -615,7 +619,7 @@
       <div class="control-group" style="margin-top:8px">
         <button type="button" class="btn" id="btnValidate">🔍 内容をチェック</button>
         <button type="button" class="btn primary" id="btnMerge">＋ 既存データに追記</button>
-        <button type="button" class="btn danger-outline" id="btnOverwrite">⚠ すべて上書き</button>
+        <button type="button" class="btn danger-outline" id="btnOverwrite">⚠ 全て上書き</button>
         <label class="check-label"><input type="checkbox" id="chkSkipErrors"> エラーのある問題は飛ばして取り込む</label>
       </div>
       <div id="validationResult" class="validation" aria-live="polite"></div>
@@ -624,7 +628,7 @@
     <div class="panel step">
       <h2><span class="step-badge">STEP 3</span>バックアップ・復元・リセット</h2>
       <p class="small-muted" style="margin:0 0 6px">記録はこのブラウザの中だけに保存されます。ブラウザの履歴削除や端末の変更で消えることがあるので、ときどき「全データを書き出す」で保存しておくと安心です。</p>
-      <p class="small-muted" style="margin:0 0 6px">💡 単元をえらんで別のパソコン（Chromebook など）へ渡すときや、今のデータに<strong>足して</strong>読み込むときは、「📖 勉強する」の一番下と「📊 記録・苦手」の一番上にある「💾 データの書き出し・読み込み」を使います。</p>
+      <p class="small-muted" style="margin:0 0 6px">💡 単元を選んで別のパソコン（Chromebook など）へ渡すときや、今のデータに<strong>足して</strong>読み込むときは、「📖 勉強する」の一番下と「📊 記録・苦手」の一番上にある「💾 データの書き出し・読み込み」を使います。</p>
       <div class="control-group">
         <button type="button" class="btn primary" id="btnExportAll">⬇ 全データを書き出す（問題＋学習履歴）</button>
         <button type="button" class="btn" id="btnImportAll">📂 書き出したファイルを読み込む</button>
@@ -661,8 +665,8 @@
         <li>「好きなテーマ」を選ぶと、好きなジャンルやキャラクターの世界観で例文を作ってもらえます。覚える内容は教材どおりのままです。</li>
         <li>AIには次のようなくせがあります。
           <ul>
-            <li>用語・人名・年号・数字・英文の訳などを、もっともらしく見えるのにまちがえることがある（ハルシネーション）。STEP 2 の「🔍 事実を確かめてもらう文」を同じAIの会話に送ると、確かめて直してもらえます（ウェブ検索ができるAIだとより確かです）。</li>
-            <li>同じ会話で続けて作ると、前の単元の問題をまねたり、まざったりする。プロンプトは単元ごとに新しいチャットに貼ってください（直してもらう文は、同じ会話に送ります）。</li>
+            <li>用語・人名・年号・数字・英文の訳などを、もっともらしく見えるのに間違えることがある（ハルシネーション）。STEP 2 の「🔍 事実を確かめてもらう文」を同じAIの会話に送ると、確かめて直してもらえます（ウェブ検索ができるAIだとより確かです）。</li>
+            <li>同じ会話で続けて作ると、前の単元の問題をまねたり、混ざったりする。プロンプトは単元ごとに新しいチャットに貼ってください（直してもらう文は、同じ会話に送ります）。</li>
             <li>形のくずれたJSONを出すことがある。取り込めないときは「📋 AIに直してもらう文をコピー」を同じAIの会話に送ってください。</li>
           </ul>
         </li>
@@ -674,12 +678,12 @@
             <li><strong>全文入力</strong>：ヒント（日本語訳など）を見て、文全体を入力します。</li>
           </ul>
         </li>
-        <li>まちがえた問題は自動で「苦手」として記録され、「苦手順」「前回まちがえた問題」で集中的に復習できます。</li>
+        <li>間違えた問題は自動で「苦手」として記録され、「苦手順」「前回間違えた問題」で集中的に復習できます。</li>
         <li>教科は時間割の教科リスト（大分類：英語・数学・国語・社会・理科・その他 → 小分類：英語A・代数・理科II など）で分けます。単元名は「理科II No.24 耳の構造」のように「教科 単元名」の形です。教科リストは「＋ 問題を作る」→「🗂 教科・単元の整理」で直せます。今ある単元名もそこで教科リストに合わせられ、あいまいな名前（No.13 など）は問題の文から AI に単元名を付けてもらえます。</li>
-        <li>📇 <strong>用語カード</strong>（v1.22.0）：用語集・単語帳を「用語 ⇄ 説明」のカードにして、1冊ずつ回せます。作るときは「📷 写真から」で「作るもの：📇 用語カード」をえらぶか、「✏️ 文字から」で問題の種類を「📇 用語カード」にします。1冊の本が1つの単元（例：歴史 用語集）になり、章は各カードの見出しになります。勉強するときは、カードの上の 📇 から 向き（説明→用語／用語→説明／まぜる）とやり方（めくる／書く）を選べます。順番は自動でまぜます。20枚ごと（変えられます）と1周の終わりに「まとめ」が出て、× だったカードだけをもう一度出せます。何冊かまとめて回すときは「📖 勉強する」の「📇 用語カード」から本にチェックを入れます。記録・学習時間・バックアップは今までの問題と同じです。</li>
-        <li>📇 <strong>まとめて取り込む</strong>（v1.24.0）：用語カードは写真10枚（100語くらい）まで一度に作れます。6枚以上のときは Gemini に5枚分ずつ返してもらい、④の「📋 足りない所を頼む文」で続きを頼みます。返事がとちゅうで切れても、書き終わったページは読みます。同じ用語が2つのページにあると、あとの方のチェックを外します。</li>
-        <li>「📖 勉強する」を開くと、上に教科（大分類）のボタン、その下に小分類ごとの単元カードが出ます。カードをおすとその単元だけで始まり、どの画面でも左上の「← 一覧」で一覧にもどれます。</li>
-        <li>「📊 記録・苦手」のいちばん上に、日・週・月の学習時間のグラフがあります（演習の画面を操作していた時間。英語の土台・長文トレーナーの時間も合わせて見られます）。</li>
+        <li>📇 <strong>用語カード</strong>（v1.22.0）：用語集・単語帳を「用語 ⇄ 説明」のカードにして、1冊ずつ回せます。作るときは「📷 写真から」で「作るもの：📇 用語カード」を選ぶか、「✏️ 文字から」で問題の種類を「📇 用語カード」にします。1冊の本が1つの単元（例：歴史 用語集）になり、章は各カードの見出しになります。勉強するときは、カードの上の 📇 から 向き（説明→用語／用語→説明／混ぜる）とやり方（めくる／書く）を選べます。順番は自動で混ぜます。20枚ごと（変えられます）と1周の終わりに「まとめ」が出て、× だったカードだけをもう一度出せます。何冊かまとめて回すときは「📖 勉強する」の「📇 用語カード」から本にチェックを入れます。記録・学習時間・バックアップは今までの問題と同じです。</li>
+        <li>📇 <strong>まとめて取り込む</strong>（v1.24.0）：用語カードは写真10枚（100語くらい）まで一度に作れます。6枚以上のときは Gemini に5枚分ずつ返してもらい、④の「📋 足りない所を頼む文」で続きを頼みます。返事が途中で切れても、書き終わったページは読みます。同じ用語が2つのページにあると、後の方のチェックを外します。</li>
+        <li>「📖 勉強する」を開くと、上に教科（大分類）のボタン、その下に小分類ごとの単元カードが出ます。カードを押すとその単元だけで始まり、どの画面でも左上の「← 一覧」で一覧に戻れます。</li>
+        <li>「📊 記録・苦手」の一番上に、日・週・月の学習時間のグラフがあります（演習の画面を操作していた時間。英語の土台・長文トレーナーの時間も合わせて見られます）。</li>
       </ol>
       <h2 style="margin-top:14px">動作環境</h2>
       <ul>
@@ -687,16 +691,16 @@
         <li><strong>使えません</strong>：iPhone・iPad（「ファイル」アプリのプレビューではアプリが動かず、記録も保存されません）</li>
         <li><strong>未確認</strong>：Androidのスマホ・タブレット</li>
         <li>記録はそのブラウザの中だけに保存されます。ブラウザの履歴削除やパソコンの買い替えで消えることがあるので、ときどき「全データを書き出す」でバックアップしてください。</li>
-        <li>💾 <strong>別のパソコンへ単元を渡す</strong>（v1.23.0）：「📖 勉強する」の一番下の「💾 データの書き出し・読み込み」で「📤 単元をえらんで書き出す」→ 渡したい単元にチェック → 書き出す。もう一台で同じ所の「📂 読み込む」を押してファイルを選ぶと、今の問題と記録はそのままで、新しい問題だけが足されます（写真から作った単元は写真も入ります）。</li>
+        <li>💾 <strong>別のパソコンへ単元を渡す</strong>（v1.23.0）：「📖 勉強する」の一番下の「💾 データの書き出し・読み込み」で「📤 単元を選んで書き出す」→ 渡したい単元にチェック → 書き出す。もう一台で同じ所の「📂 読み込む」を押してファイルを選ぶと、今の問題と記録はそのままで、新しい問題だけが足されます（写真から作った単元は写真も入ります）。</li>
       </ul>
       <h2 style="margin-top:14px">こんなものに使えます</h2>
       <ul>
         <li><strong>学校の勉強</strong>：英単語・熟語、歴史の年号と人物、地理、理科の用語、漢字の書き取り（ヒントに読みを入れる）、古文単語</li>
-        <li><strong>プリントの写真から文字の問題（＋ 問題を作る →「📷 プリントの写真から」）</strong>：答えを書きこんだプリントの写真（スキャナーの JPEG）を3〜5枚えらび、表示される「お願いの文」といっしょに Gemini に送ると、文字だけの穴埋め問題が一度にできます。確かめるのは文字の一覧だけです。演習では問題の横に元のプリントが出ます（📖 見て理解）。なれたら 🧠 暗記 に切りかえるとプリントが閉じ、思い出して答えます。どうしてもわからないときは 👀 チラ見できますが、その問題は「見て答えた」（△）として記録され、苦手に入ります。図を見ないと答えられない問題（📌）は暗記でも開いたままです。キー：M 切りかえ、P チラ見、Z 拡大（入力中は Alt+M・Alt+P）</li>
-        <li><strong>先生のプリント</strong>：問題の種類で「学校のプリント（写真）をそのまま」を選ぶと、プリントの空欄がそのまま問題になります。単元名と問題数はAIがプリントから決めます。もらうたびに取り込めば、単元ごとの問題集がどんどん増えます</li>
+        <li><strong>プリントの写真から文字の問題（＋ 問題を作る →「📷 プリントの写真から」）</strong>：答えを書き込んだプリントの写真（スキャナーの JPEG）を3〜5枚選び、表示される「お願いの文」と一緒に Gemini に送ると、文字だけの穴埋め問題が一度にできます。確かめるのは文字の一覧だけです。演習では問題の横に元のプリントが出ます（📖 見て理解）。慣れたら 🧠 暗記 に切り替えるとプリントが閉じ、思い出して答えます。どうしても分からないときは 👀 チラ見できますが、その問題は「見て答えた」（△）として記録され、苦手に入ります。図を見ないと答えられない問題（📌）は暗記でも開いたままです。キー：M 切り替え、P チラ見、Z 拡大（入力中は Alt+M・Alt+P）</li>
+        <li><strong>先生のプリント</strong>：もらうたびに写真から取り込めば、単元ごとの問題集が増えていきます。教科と単元名は、AIがプリントの見出しから付けます（取り込む前に直せます）</li>
         <li><strong>資格試験</strong>：IT・簿記・FPなどの用語、法律の条文のキーワード</li>
         <li><strong>仕事</strong>：敬語、職場のマニュアル、商品知識、業界用語</li>
-        <li><strong>趣味・教養</strong>：世界の首都、雑学クイズ、旅行前の現地のことば</li>
+        <li><strong>趣味・教養</strong>：世界の首都、雑学クイズ、旅行前の現地の言葉</li>
       </ul>
       <h2 style="margin-top:14px">向いていないもの</h2>
       <p style="margin:0 0 4px; font-size:0.92rem">このアプリは「決まった答えを覚える」ためのものです。次のような勉強には向いていません。</p>
@@ -707,7 +711,7 @@
         <li>4択などの選択問題（穴埋めの形に直せば使えます）</li>
       </ul>
       <p class="small-muted">「＋ 問題を作る」→「✏️ 文字・ノートから」の「サンプル集」から、ジャンルごとの例を追加して試せます。</p>
-      <p class="small-muted">インターネット接続は不要です。このファイルは外部と一切通信しません。記録はこのブラウザ内（IndexedDB。使えないときは localStorage）に保存されます。</p>
+      <p class="small-muted">問題を解くのにインターネット接続は不要です。ホームの ⚙ で同期をオンにしたときだけ、自分の Google ドライブと通信します。記録はこのブラウザ内（IndexedDB。使えないときは localStorage）に保存されます。</p>
     </div>
     <div class="panel">
       <h2>ライセンス（利用条件）</h2>
@@ -716,7 +720,7 @@
         <ul style="margin:0">
           <li>本ファイルの再配布・転売・共有（改変したものを含む）はご遠慮ください。</li>
           <li>取り込む問題データは、ご自身で作成したもの、または私的使用の範囲で利用できるものに限ってください。取り込んだデータの扱いは利用者の責任となります。</li>
-          <li>同梱のサンプル問題はすべてオリジナルです。</li>
+          <li>同梱のサンプル問題は全てオリジナルです。</li>
           <li>本アプリの利用によって生じた損害について、作者は責任を負いかねます。</li>
         </ul>
         <p style="margin:6px 0 0">© dokugaku_labo</p>
@@ -733,7 +737,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="tts.js"></script>
-<script src="sync.js?v=1.11.0" data-app="anaume"></script>
+<script src="sync.js?v=1.13.1" data-app="anaume"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -763,11 +767,12 @@ const TsubasaCommon = (() => {
 // じぶん穴埋めトレーナー  Created by dokugaku_labo
 // 単一HTML・外部通信なし。保存はこのブラウザの中だけ（v1.18.0 から IndexedDB。使えないときは localStorage）。
 // =========================================================================
-const APP_VERSION = '1.26.0'; // v1.26.0：日をあけた復習（📅 きょうの復習・📝 小テスト。ホームの ⚙「新しい機能」でオンにしたときだけ見える。記録に due・iv を足すだけで、ほかの保存キー・形式は変更なし） ／ v1.25.0： v1.25.0：英語の問題を読み上げる（tts.js。答え合わせのあと答えの入った英文・赤シートで全部めくったとき・英語の用語カード。保存キー・形式は変更なし） ／ v1.24.1：端末どうしの同期（sync.js を読みこむ・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元をえらんで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.27.0'; // v1.27.0：本物のブラウザで全部の画面を見て直した（採点の小数点・マイナス、解説の答えの先出し、単元の整理、スマホの幅、色、漢字）。保存キー・形は変えていない。
+// v1.26.0 v1.26.0：日をあけた復習（📅 きょうの復習・📝 小テスト。ホームの ⚙「新しい機能」でオンにしたときだけ見える。記録に due・iv を足すだけで、ほかの保存キー・形式は変更なし） ／ v1.25.0： v1.25.0：英語の問題を読み上げる（tts.js。答え合わせのあと答えの入った英文・赤シートで全部めくったとき・英語の用語カード。保存キー・形式は変更なし） ／ v1.24.1：端末どうしの同期（sync.js を読み込む・問題と写真は Aki と息子で共有。保存キー・形式は変更なし） // v1.24.0：写真10枚・100語の用語カードをまとめて（切れた返事のページを拾う・5枚ずつ頼む・まとめの中の重複・件数） // v1.23.0：💾 一覧から書き出し・読み込み／単元を選んで書き出す（読み込みは足すだけ）／単元を No. の数字順に // v1.22.0：📇 用語カード（用語 ⇄ 説明・一冊ずつ回す・× だけもう一度） // v1.21.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const DATA_FORMAT = 'dokugaku-anaume';
 const BACKUP_FORMAT = 'dokugaku-anaume-backup';
 const STORE_PREFIX = 'dokugaku-anaume:v1:';
-const KEYS = { questions: 'questions', stats: 'stats', settings: 'settings', undo: 'undo', sources: 'sources', photobatch: 'photobatch', studylog: 'studylog' }; // sources（写真から作った問題の元プリント）・photobatch（取り込みとちゅう）は v1.18.0、studylog（学習時間）は v1.19.0。v1.12〜1.17 の pages・imgstats・printcfg・printbatch は v1.19.0 でなくした（片づけは OldPrintCleanup）
+const KEYS = { questions: 'questions', stats: 'stats', settings: 'settings', undo: 'undo', sources: 'sources', photobatch: 'photobatch', studylog: 'studylog' }; // sources（写真から作った問題の元プリント）・photobatch（取り込み途中）は v1.18.0、studylog（学習時間）は v1.19.0。v1.12〜1.17 の pages・imgstats・printcfg・printbatch は v1.19.0 でなくした（片づけは OldPrintCleanup）
 const LIMITS = { textLen: 2000, fieldLen: 1000, setLen: 40, titleLen: 80, blanks: 30, questions: 20000, noteLen: 5000 }; // v1.18.0：問題の上限 5000→20000（保存先を IndexedDB にしたため）
 const MASTER_STREAK = 2;
 const WEAK_ACC = 0.7;
@@ -1002,7 +1007,7 @@ const Store = {
     let db;
     try { db = await openDataDB(); } catch (e) { db = null; }
     if (!db) {
-      if (this.lsMark()) showAlert('error', '大きな保存場所（IndexedDB）を開けませんでした。いまは古い控え（v1.17 までの保存場所）で動いています。ページを再読み込みしても直らないときは、Chrome を開き直してください。', 'idb');
+      if (this.lsMark()) showAlert('error', '大きな保存場所（IndexedDB）を開けませんでした。今は古い控え（v1.17 までの保存場所）で動いています。ページを再読み込みしても直らないときは、Chrome を開き直してください。', 'idb');
       return this.backend;
     }
     try {
@@ -1035,7 +1040,7 @@ const Store = {
       try { if (navigator.storage && navigator.storage.persist) this.persisted = await navigator.storage.persist(); } catch (e) { this.persisted = null; }
     } catch (e) {
       this.backend = 'ls';
-      showAlert('error', '大きな保存場所（IndexedDB）に切りかえられなかったため、今までどおりの保存場所で動いています（' + (e && e.message || e) + '）。データは消えていません。', 'idb');
+      showAlert('error', '大きな保存場所（IndexedDB）に切り替えられなかったため、今までどおりの保存場所で動いています（' + (e && e.message || e) + '）。データは消えていません。', 'idb');
     }
     return this.backend;
   },
@@ -1384,7 +1389,7 @@ function sanitizeStats(raw, ids) {
 const state = {
   questions: [],
   stats: {},
-  settings: { mode: 'sheet', memoVisible: true, sets: [], status: 'ALL', themes: [], theme: '', welcomeDone: false, promptType: 'en', figMode: 'look', makeView: 'photo', subjects: null, homeBig: '全部', lastSubj: '', cardDir: 'd2t', cardMode: 'flip', cardChunk: 20, cardShuffle: true }, // cardDir・cardMode・cardChunk・cardShuffle は v1.22.0（用語カードの向き・やり方・まとめの枚数・まぜる） // subjects・homeBig・lastSubj は v1.20.0（教科リスト・最後に開いた大分類・文字から作るときの教科） // figMode は v1.18.0（look=📖見て理解 / recall=🧠暗記）
+  settings: { mode: 'sheet', memoVisible: true, sets: [], status: 'ALL', themes: [], theme: '', welcomeDone: false, promptType: 'en', figMode: 'look', makeView: 'photo', subjects: null, homeBig: '全部', lastSubj: '', cardDir: 'd2t', cardMode: 'flip', cardChunk: 20, cardShuffle: true }, // cardDir・cardMode・cardChunk・cardShuffle は v1.22.0（用語カードの向き・やり方・まとめの枚数・混ぜる） // subjects・homeBig・lastSubj は v1.20.0（教科リスト・最後に開いた大分類・文字から作るときの教科） // figMode は v1.18.0（look=📖見て理解 / recall=🧠暗記）
   list: [],
   index: 0,
   view: 'practice',
@@ -1393,7 +1398,7 @@ const state = {
   lastRecord: null,      // 「正解にする」用の取り消し情報
   order: null,           // 並べ替えの作業状態
   lastValidation: null,
-  picked: false,         // v1.19.0：この起動で単元をえらんだか（えらぶ前は「勉強する」で一覧を出す）
+  picked: false,         // v1.19.0：この起動で単元を選んだか（選ぶ前は「勉強する」で一覧を出す）
   recordNote: ''         // v1.18.0：見て理解・見て答えたのときの一言
 };
 
@@ -1404,7 +1409,7 @@ function sampleQuestions() {
 function loadAll() {
   Store.init();
   if (!Store.available) {
-    showAlert('warn', 'このブラウザでは記録を保存できない設定になっています（プライベートモード等）。いまは一時的に動いていますが、閉じると記録は消えます。必要なら「全データを書き出す」で保存してください。');
+    showAlert('warn', 'このブラウザでは記録を保存できない設定になっています（プライベートモード等）。今は一時的に動いていますが、閉じると記録は消えます。必要なら「全データを書き出す」で保存してください。');
   }
   // 問題データ
   const qr = Store.getJSON(KEYS.questions);
@@ -1520,9 +1525,9 @@ function setView(view) {
   $('makeSwitch').hidden = !(view === 'photo' || view === 'add' || view === 'subjects');
   if (view === 'subjects') Subjects.show(); // v1.20.0
   document.querySelectorAll('#makeSwitch .make-btn').forEach(b => b.classList.toggle('active', b.dataset.make === view));
-  if (view === 'practice') state.picked = true; // v1.19.0：単元をえらんだら、タブの「勉強する」で演習にもどる
+  if (view === 'practice') state.picked = true; // v1.19.0：単元を選んだら、タブの「勉強する」で演習に戻る
   $('backBar').hidden = view === 'home';
-  $('backNow').textContent = view === 'practice' ? 'いま：' + (state.settings.sets.length === 1 ? state.settings.sets[0] : state.settings.sets.length ? state.settings.sets.length + '単元' : 'すべて') : '';
+  $('backNow').textContent = view === 'practice' ? '今：' + (state.settings.sets.length === 1 ? state.settings.sets[0] : state.settings.sets.length ? state.settings.sets.length + '単元' : '全て') : '';
   if (view === 'home') Home.render();
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
   if (view === 'list') { renderList(); StudyLog.render(); { const sl = $('dbListSlot'); if (sl) { clear(sl); sl.appendChild(DataBox.panel()); } } } // v1.23.0：💾
@@ -1594,7 +1599,7 @@ function buildList(keepCurrent) {
     case 'WEAK_SORT': list = list.map((q, i) => ({ q, i, w: weakScore(q) })).sort((a, b) => b.w - a.w || a.i - b.i).map(x => x.q); break;
     case 'RANDOM': list = shuffle(list); break;
   }
-  list = Cards.arrange(list); // v1.22.0：用語カードだけなら、まぜる（設定）・まとめの数え直し
+  list = Cards.arrange(list); // v1.22.0：用語カードだけなら、混ぜる（設定）・まとめの数え直し
   state.list = list;
   const found = currentId ? list.findIndex(q => q.id === currentId) : -1;
   state.index = found >= 0 ? found : 0;
@@ -1602,12 +1607,12 @@ function buildList(keepCurrent) {
 
 // ---- 出題範囲（複数の単元を選べる） ----
 function renderRangeButton() {
-  if ($('backNow') && state.view === 'practice') { const ss = state.settings.sets; $('backNow').textContent = 'いま：' + (ss.length === 1 ? ss[0] : ss.length ? ss.length + '単元' : 'すべて'); }
+  if ($('backNow') && state.view === 'practice') { const ss = state.settings.sets; $('backNow').textContent = '今：' + (ss.length === 1 ? ss[0] : ss.length ? ss.length + '単元' : '全て'); }
   const sets = state.settings.sets;
   const chosen = new Set(sets);
   const n = state.questions.filter(q => !chosen.size || chosen.has(q.set)).length;
   let label;
-  if (!sets.length) label = 'すべて';
+  if (!sets.length) label = '全て';
   else if (sets.length === 1) label = sets[0].length > 16 ? sets[0].slice(0, 16) + '…' : sets[0];
   else label = `${sets.length}単元`;
   $('btnRange').textContent = `📚 出題範囲：${label}（${n}問） ▾`;
@@ -1732,7 +1737,8 @@ function go(delta) {
 function normalize(str, compact) {
   let s = String(str || '').normalize('NFKC').trim().toLowerCase()
     .replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"')
-    .replace(/[〜~]/g, '～');
+    .replace(/[〜~]/g, '～').replace(/[‐‑‒–—―−]/g, '-').replace(/(^|\s)-(?=\s|$)/g, ' ') // v1.27.0：マイナスとダッシュをそろえる
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1').replace(/(\d)\.(?=\d)/g, '$1\u0001').replace(/(\d):(?=\d)/g, '$1\u0002'); // v1.27.0：数の中の小数点と比は消さない（1.5 と 15 は別の答え）
   const contractions = [
     [/\bi'm\b/g, 'i am'], [/\bi've\b/g, 'i have'], [/\bi'll\b/g, 'i will'], [/\bi'd\b/g, 'i would'],
     [/\b(you|we|they)'re\b/g, '$1 are'], [/\b(he|she|it|that|what|there)'s\b/g, '$1 is'],
@@ -1743,7 +1749,7 @@ function normalize(str, compact) {
   for (const [re, rep] of contractions) s = s.replace(re, rep);
   // 句読点・記号のゆれは採点しない
   s = s.replace(/[.,!?;:"、。，．！？・･「」『』()（）\[\]]/g, ' ');
-  s = s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/\u0001/g, '.').replace(/\u0002/g, ':').replace(/\s+/g, ' ').trim();
   // 日本語などスペースを使わない答えは空白をすべて無視
   if (compact || !/[a-z]/.test(s)) s = s.replace(/\s+/g, '');
   return s;
@@ -1768,7 +1774,7 @@ function record(q, ok, timed) {
   const el = elapsedMs();
   if (kind === 'look') {
     s.looks = (s.looks || 0) + 1; s.lastAt = Date.now();
-    state.answered = true;
+    state.answered = true; showExplain(q); // v1.27.0
     saveStats(); updateDashboard();
     return { s, el, kind };
   }
@@ -1779,7 +1785,7 @@ function record(q, ok, timed) {
   s.lastAt = Date.now();
   if (ok) { s.correct += 1; s.streak += 1; } else { s.streak = 0; }
   Review.schedule(s, ok); // v1.26.0：つぎに復習する日
-  state.answered = true;
+  state.answered = true; showExplain(q); // v1.27.0
   saveStats();
   updateDashboard();
   Cards.onRecord(q, ok, kind); // v1.22.0
@@ -1798,7 +1804,7 @@ function overrideCorrect() {
   }
   const s = getStat(q.id);
   const before = state.lastRecord.before;
-  delete s.due; delete s.iv; // v1.26.0：答える前の予定にもどしてから、正解として決め直す
+  delete s.due; delete s.iv; // v1.26.0：答える前の予定に戻してから、正解として決め直す
   Object.assign(s, before);
   s.attempts += 1; s.correct += 1; s.streak += 1; s.lastResult = true; s.lastAt = Date.now();
   Review.schedule(s, true); Review.onOverride(q);
@@ -1818,7 +1824,7 @@ const MODE_HINTS = {
   full: '💡 ヒントを見て文全体を入力してください。句読点やスペースの違いは吸収します。表記ゆれで×になったら「○ 正解にする」を押せます。'
 };
 
-const CARD_HINT = '💡 📇 用語カード：カードをおす（スペースキー）とめくれます。○＝O か 1、×＝X か 2 のキーでも答えられます。向き（説明→用語／用語→説明／まぜる）とやり方（めくる／書く）は、カードの上の 📇 から変えられます。';
+const CARD_HINT = '💡 📇 用語カード：カードを押す（スペースキー）とめくれます。○＝O か 1、×＝X か 2 のキーでも答えられます。向き（説明→用語／用語→説明／混ぜる）とやり方（めくる／書く）は、カードの上の 📇 から変えられます。';
 function renderQuestion() {
   const panel = $('practicePanel');
   clear(panel);
@@ -1848,13 +1854,13 @@ function renderQuestion() {
   if (state.list.length === 0) {
     const allMastered = state.settings.status === 'UNMASTERED';
     panel.appendChild(h('div', { class: 'empty-state' },
-      h('div', { class: 'big' }, allMastered ? '🎉 この範囲はすべて定着済みです！' :
-        state.settings.status === 'WRONG_LAST' ? '🎉 前回まちがえた問題はありません！' :
+      h('div', { class: 'big' }, allMastered ? '🎉 この範囲は全て定着済みです！' :
+        state.settings.status === 'WRONG_LAST' ? '🎉 前回間違えた問題はありません！' :
         state.settings.status === 'UNTRIED' ? '🎉 未着手の問題はありません！' :
-        state.settings.status === 'DUE' ? '🎉 きょうの復習はおわり！' : '該当する問題がありません'),
+        state.settings.status === 'DUE' ? '🎉 きょうの復習は終わり！' : '該当する問題がありません'),
       h('div', null, '出題の条件を変えてみてください。'),
       h('div', { class: 'control-group' },
-        h('button', { type: 'button', class: 'btn primary', onclick: () => { state.settings.status = 'ALL'; saveSettings(); buildList(); renderQuestion(); } }, 'すべての問題を表示'))));
+        h('button', { type: 'button', class: 'btn primary', onclick: () => { state.settings.status = 'ALL'; saveSettings(); buildList(); renderQuestion(); } }, '全ての問題を表示'))));
     renderMemo(null);
     return;
   }
@@ -1941,6 +1947,7 @@ function renderSheet(q, body, actions) {
     b.addEventListener('pointerleave', () => b.classList.remove('peeking'));
     b.addEventListener('click', () => {
       b.classList.toggle('revealed');
+      if (![...box.querySelectorAll('.sheet-blank')].some(x => !x.classList.contains('revealed'))) showExplain(q, true); // v1.27.0：全部めくったら解説も
       b.setAttribute('aria-label', b.classList.contains('revealed') ? '答え：' + p.answer : '空欄（タップで答えを表示）');
     });
     box.appendChild(b);
@@ -1952,7 +1959,7 @@ function renderSheet(q, body, actions) {
     shown = !shown;
     box.classList.toggle('show-all', shown);
     toggleAll.textContent = shown ? '🙈 隠す' : '👁 全部めくる';
-    if (shown) { const en = qEnglish(q); if (en) ttsApi().say(en); } // v1.25.0
+    if (shown) { showExplain(q, true); const en = qEnglish(q); if (en) ttsApi().say(en); } // v1.25.0
   });
   const done = (ok) => { if (state.answered) return; record(q, ok); go(1); };
   actions.append(toggleAll,
@@ -1992,10 +1999,10 @@ function renderFill(q, body, actions) {
       b.input.readOnly = true;
       if (!ok) { b.corr.textContent = '正：' + b.answers.join(' / '); b.corr.hidden = false; all = false; }
     });
-    const { s, el } = record(q, all, !giveUp);
-    if (giveUp) showResult(false, '答えを表示しました（「まちがい」として記録しました）。');
-    else if (all) showResult(true, `🎉 全問正解！（${(el / 1000).toFixed(1)}秒 ／ 連続正解 ${s.streak}回）`);
-    else showResult(false, '❌ まちがいがあります（苦手リストに記録しました）。');
+    const { s, el, kind } = record(q, all, !giveUp);
+    if (giveUp) showResult(false, '答えを表示しました（「間違い」として記録しました）。');
+    else if (all) showResult(true, `🎉 全問正解！（${(el / 1000).toFixed(1)}秒${kind === 'normal' ? ` ／ 連続正解 ${s.streak}回` : ''}）`);
+    else showResult(false, '❌ 間違いがあります（苦手リストに記録しました）。');
     if (!all && !giveUp) {
       const area = $('resultArea');
       area.appendChild(h('div', { class: 'control-group', style: 'margin-top:6px' },
@@ -2113,10 +2120,10 @@ function renderOrder(q, body, actions) {
     const made = state.order.chosen.map(x => x.p.t).join(sep);
     const ok = !giveUp && normalize(made) === normalize(tokens.join(sep));
     area.classList.add(ok ? 'correct' : 'wrong');
-    const { s, el } = record(q, ok, !giveUp);
-    if (ok) showResult(true, `🎉 正解！（${(el / 1000).toFixed(1)}秒 ／ 連続正解 ${s.streak}回）`);
+    const { s, el, kind } = record(q, ok, !giveUp);
+    if (ok) showResult(true, `🎉 正解！（${(el / 1000).toFixed(1)}秒${kind === 'normal' ? ` ／ 連続正解 ${s.streak}回` : ''}）`);
     else {
-      showResult(false, giveUp ? '答えを表示しました（「まちがい」として記録しました）。' : '❌ 順番がちがいます（苦手リストに記録しました）。');
+      showResult(false, giveUp ? '答えを表示しました（「間違い」として記録しました）。' : '❌ 順番が違います（苦手リストに記録しました）。');
       $('resultArea').appendChild(h('div', { class: 'answer-box' }, '正解：' + tokens.join(sep)));
     }
     check.hidden = true; reveal.hidden = true; resetBtn.hidden = true; next.hidden = false;
@@ -2137,7 +2144,7 @@ function renderFull(q, body, actions) {
     cueBtn.addEventListener('click', () => { cue.hidden = !cue.hidden; cueBtn.textContent = cue.hidden ? '🔎 空欄つきの文を見る' : '🙈 空欄つきの文を隠す'; });
     body.append(cueBtn, cue);
   } else {
-    body.appendChild(h('div', { class: 'q-note' }, '空欄に入る語句もふくめて、文全体を入力してください。'));
+    body.appendChild(h('div', { class: 'q-note' }, '空欄に入る語句も含めて、文全体を入力してください。'));
     body.appendChild(cue);
   }
   const ta = h('textarea', { class: 'full-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': '文全体を入力', placeholder: 'ここに文全体を入力（Ctrl+Enter で採点）' });
@@ -2152,9 +2159,9 @@ function renderFull(q, body, actions) {
     const ok = !giveUp && normalize(ta.value) !== '' && normalize(ta.value) === normalize(answer);
     ta.readOnly = true;
     ta.style.borderColor = ok ? 'var(--success)' : 'var(--danger)';
-    const { s, el } = record(q, ok, !giveUp);
-    if (ok) showResult(true, `🎉 正解！（${(el / 1000).toFixed(1)}秒 ／ 連続正解 ${s.streak}回）`);
-    else showResult(false, giveUp ? '答えを表示しました（「まちがい」として記録しました）。' : '❌ ちがうところがあります。');
+    const { s, el, kind } = record(q, ok, !giveUp);
+    if (ok) showResult(true, `🎉 正解！（${(el / 1000).toFixed(1)}秒${kind === 'normal' ? ` ／ 連続正解 ${s.streak}回` : ''}）`);
+    else showResult(false, giveUp ? '答えを表示しました（「間違い」として記録しました）。' : '❌ 違うところがあります。');
     const area = $('resultArea');
     area.appendChild(h('div', { class: 'answer-box' }, '正解：' + answer));
     if (!ok && !giveUp) area.appendChild(h('div', { class: 'control-group', style: 'margin-top:6px' },
@@ -2183,8 +2190,18 @@ function renderMemo(q) {
   memoTargetId = q ? q.id : null;
   area.disabled = !q;
   area.value = q ? peekStat(q.id).note : '';
-  ex.textContent = q ? (q.explain || '（この問題には解説がありません）') : '';
+  showExplain(q);
   $('memoSaved').textContent = q && peekStat(q.id).note ? '✓ 保存済' : '';
+}
+/** v1.27.0：解説。答えが書いてある解説（と、小テストの間の解説）は、答えるまで伏せる */
+function showExplain(q, open) {
+  const ex = $('explainBox'); clear(ex);
+  if (!q) { ex.textContent = '（問題を開くと、ここに解説が出ます）'; return; }
+  if (!q.explain) { ex.textContent = '（この問題には解説がありません）'; return; }
+  const key = (x) => String(x).normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+  const e = key(q.explain), has = parseText(q.text).some(p => p.type === 'blank' && p.answers.some(a => { const k = key(a); return k && e.includes(k); }));
+  if (open || state.answered || !(has || Review.active())) { ex.textContent = q.explain; return; }
+  ex.append(h('span', { class: 'small-muted' }, has ? '解説に答えが書いてあるので、答えた後に出ます。' : '小テストの間は、答えた後に出ます。'), ' ', h('button', { type: 'button', class: 'btn small', onclick: () => showExplain(q, true) }, '先に見る'));
 }
 function applyMemoVisibility() {
   const vis = state.settings.memoVisible;
@@ -2198,7 +2215,7 @@ function applyMemoVisibility() {
 // =========================================================================
 let listSetValue = 'ALL';
 function renderList() {
-  listSetValue = fillSetSelect($('listSet'), listSetValue, 'すべての単元');
+  listSetValue = fillSetSelect($('listSet'), listSetValue, '全ての単元');
   $('btnDeleteSet').disabled = listSetValue === 'ALL';
   const tbody = $('listBody');
   clear(tbody);
@@ -2390,7 +2407,7 @@ function buildPrompt() {
 4. 別の答えも正解にしたいときは [[colour|color]] のように | で区切る（最初に書いたものが正式な答え）。
 5. 1問は1〜3文の短い文にする。教材の長い文章をそのまま写さず、覚えるべき要点だけを短くまとめる。
 6. 文字の中でダブルクォーテーション " を使うときは \\" と書く。改行は \\n と書く。
-7. "set" はすべて "${set}" にする。
+7. "set" は全て "${set}" にする。
 8. 問題数は${n}問程度。教材に書かれていない内容は作らない。
 9. ${type}${themeRule(state.settings.theme)}`;
 }
@@ -2415,7 +2432,7 @@ async function copyPrompt() {
     ta.setAttribute('readonly', '');
     window.getSelection && window.getSelection().removeAllRanges();
   }
-  toast(ok ? '📋 プロンプトをコピーしました。AIに貼り付けてください' : 'コピーできませんでした。枠の中を長押しして「すべて選択」→「コピー」してください');
+  toast(ok ? '📋 プロンプトをコピーしました。AIに貼り付けてください' : 'コピーできませんでした。枠の中を長押しして「全て選択」→「コピー」してください');
 }
 
 /** 文をクリップボードへ。使えない環境では、手でコピーできる枠を出す */
@@ -2429,7 +2446,7 @@ async function copyText(text, okMsg, area) {
     ta.remove();
   }
   if (ok) { toast(okMsg); return; }
-  toast('コピーできませんでした。下の枠の中を長押し（右クリック）して「すべて選択」→「コピー」してください');
+  toast('コピーできませんでした。下の枠の中を長押し（右クリック）して「全て選択」→「コピー」してください');
   if (area) { const box = h('textarea', { class: 'code', readonly: true, style: 'height:120px; margin-top:6px' }); box.value = text; area.appendChild(box); }
 }
 /** 取り込めなかったときに、同じAIの会話へ送る「直してもらう文」 */
@@ -2479,7 +2496,7 @@ function unclearBox(list) {
   const items = cleanUnclear(list);
   if (!items.length) return null;
   return h('div', { class: 'alert warn' },
-    `📝 AIが「読めなかった・自信がない」と言っている所が${items.length}か所あります。プリントを見て確かめ、ちがっていたら問題の一覧で直すか、写真を撮り直してください。`,
+    `📝 AIが「読めなかった・自信がない」と言っている所が${items.length}か所あります。プリントを見て確かめ、違っていたら問題の一覧で直すか、写真を撮り直してください。`,
     h('ul', null, items.map(e => h('li', null, e))));
 }
 
@@ -2488,11 +2505,12 @@ function unclearBox(list) {
 // 「単元名＋問題文の完全一致」だけでは見のがすので、記号と空白を消して比べ、似ているものは確認してから取り込む。
 // 保存データの形は変えない（比べるための文字列は毎回その場で作るだけ）。
 const DUP_SIMILAR = 0.85;   // 答えが同じで、本文の似ぐあいがこれ以上なら「重複らしい」
-const DUP_FRAME = 0.9;      // 答えがちがっても、空欄以外の本文がこれ以上似ていれば「答えだけちがう」として知らせる
+const DUP_FRAME = 0.9;      // 答えが違っても、空欄以外の本文がこれ以上似ていれば「答えだけ違う」として知らせる
 
 function dupKey(str) {
   return String(str || '').normalize('NFKC').toLowerCase()
     .replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"')
+    .replace(/(\d)\.(?=\d)/g, '$1\u0001').replace(/(\d):(?=\d)/g, '$1\u0002') // v1.27.0：1.5 と 15 を「同じ問題」にしない
     .replace(/[\s.,!?;:'"、。，．！？・･「」『』()（）\[\]【】〈〉《》{}<>\-‐―－~〜～…/／※＊*]/g, '');
 }
 function dupInfo(q) {
@@ -2573,9 +2591,9 @@ function findNearDup(q, index) {
   return best;
 }
 const DUP_WHY = {
-  same: '記号・空白・全角半角だけがちがう（中身は同じ）',
+  same: '記号・空白・全角半角だけが違う（中身は同じ）',
   similar: '答えが同じで、本文がよく似ている',
-  answer: '本文はほぼ同じだが、答えがちがう（読み取りのちがい？）'
+  answer: '本文はほぼ同じだが、答えが違う（読み取りの違い？）'
 };
 function dupPreview(q) {
   const t = parseText(q.text).map(p => p.type === 'text' ? p.value : `【${p.answer}】`).join('').replace(/\s+/g, ' ');
@@ -2590,7 +2608,7 @@ function importFromPaste(mode) {
     return;
   }
   if (mode === 'overwrite') {
-    if (!confirm(`今ある問題（${state.questions.length}問）と、その学習履歴・メモをすべて消して、新しい${r.valid.length}問に置きかえますか？\n（直後なら「直前の状態に戻す」で元に戻せます）`)) return;
+    if (!confirm(`今ある問題（${state.questions.length}問）と、その学習履歴・メモを全て消して、新しい${r.valid.length}問に置き換えますか？\n（直後なら「直前の状態に戻す」で元に戻せます）`)) return;
     snapshotUndo('上書き');
     state.questions = r.valid;
     state.stats = {};
@@ -2625,9 +2643,9 @@ function importFromPaste(mode) {
     // 取り込もうとしたファイル全体が、今あるものとほぼ同じ
     showDupPanel(h('div', { class: 'alert warn' },
       h('strong', null, `🔁 全部すでに入っているようです。取り込まなくていいですか？`),
-      h('div', { style: 'margin-top:4px' }, `${r.valid.length}問のうち、まったく同じ問題が${exact}問、記号や言い回しが少しちがうだけらしい問題が${near.length}問でした。`
+      h('div', { style: 'margin-top:4px' }, `${r.valid.length}問のうち、まったく同じ問題が${exact}問、記号や言い回しが少し違うだけらしい問題が${near.length}問でした。`
         + '同じプリントを2回読み込んだときによく起こります。'),
-      h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 機械的に似ているかを比べているだけなので、まれに「別の問題なのに似ている」ものもまざります。気になるときは「一覧を見て選ぶ」で確かめてください。'),
+      h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 機械的に似ているかを比べているだけなので、まれに「別の問題なのに似ている」ものも混ざります。気になるときは「一覧を見て選ぶ」で確かめてください。'),
       h('div', { class: 'alert-actions' },
         h('button', { type: 'button', class: 'btn small primary', onclick: () => { $('pasteArea').value = ''; clear($('validationResult')); toast('取り込みませんでした'); } }, '取り込まない（おすすめ）'),
         h('button', { type: 'button', class: 'btn small', onclick: () => { if (!stale()) showDupChooser(r, clean, near, exact); } }, '一覧を見て選ぶ'),
@@ -2677,10 +2695,10 @@ function showDupChooser(r, clean, near, exact, stale) {
     h('div', { style: 'margin-top:4px' }, `取り込もうとした ${r.valid.length}問のうち、新しい問題が ${clean.length}問`
       + (exact ? `、まったく同じ問題が ${exact}問（これは追加しません）` : '') + `、ほぼ同じらしい問題が ${near.length}問でした。`
       + 'ほぼ同じらしい問題は、初めは「はじく（取り込まない）」になっています。取り込みたいものだけチェックを入れてください。'),
-    h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 記号・空白・全角半角を消して、答えと本文の似ぐあいを機械的に比べています。別の問題なのに似ているだけのもの（同じ答えの問題が2つあるなど）がまざることもあります。何も消さないので、迷ったら取り込んでも大丈夫です（あとで一覧から消せます）。'),
+    h('div', { class: 'small-muted', style: 'margin-top:4px' }, '※ 記号・空白・全角半角を消して、答えと本文の似ぐあいを機械的に比べています。別の問題なのに似ているだけのもの（同じ答えの問題が2つあるなど）が混ざることもあります。何も消さないので、迷ったら取り込んでも大丈夫です（後で一覧から消せます）。'),
     h('div', { class: 'alert-actions' },
       h('button', { type: 'button', class: 'btn small', onclick: () => { boxes.forEach(b => { b.checked = true; }); update(); } }, '全部チェック'),
-      h('button', { type: 'button', class: 'btn small', onclick: () => { boxes.forEach(b => { b.checked = false; }); update(); } }, '全部はずす')),
+      h('button', { type: 'button', class: 'btn small', onclick: () => { boxes.forEach(b => { b.checked = false; }); update(); } }, '全部外す')),
     list,
     near.length > SHOW ? h('div', { class: 'small-muted' }, `…ほか${near.length - SHOW}問（一覧に出ていない分ははじきます。全部チェックを押すと全部取り込みます）`) : null,
     countLine,
@@ -2735,7 +2753,7 @@ async function copyBackup() {
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
   }
   if (ok) AutoBackup.markBackedUp();
-  toast(ok ? '📋 全データをコピーしました。メモアプリなどに貼り付けて保存してください' : 'コピーできませんでした。欄の中を長押しして「すべて選択」→「コピー」してください');
+  toast(ok ? '📋 全データをコピーしました。メモアプリなどに貼り付けて保存してください' : 'コピーできませんでした。欄の中を長押しして「全て選択」→「コピー」してください');
 }
 
 function exportAll() {
@@ -2772,7 +2790,7 @@ function importFile(file) {
   if (file.size > 300 * 1024 * 1024) { showAlert('error', 'ファイルが大きすぎます（300MBまで）。'); return; }
   const reader = new FileReader();
   reader.onerror = () => showAlert('error', 'ファイルを読み込めませんでした。');
-  reader.onload = () => { // v1.23.0：単元パック（画像つきパック）は「足す」の確認へ。バックアップは今までどおり置きかえ
+  reader.onload = () => { // v1.23.0：単元パック（画像つきパック）は「足す」の確認へ。バックアップは今までどおり置き換え
     const t = String(reader.result || '');
     if (/^\s*\{\s*"format"\s*:\s*"dokugaku-anaume-photopack"/.test(t.slice(0, 200))) DataBox.fromText(t); else restoreFromText(t, 'ファイル');
   };
@@ -2788,8 +2806,8 @@ function restoreFromText(text, source) {
     if (!v.valid.length) { showAlert('error', `${source}の中に正しい問題がありませんでした。` + (v.errors[0] ? '（例：' + v.errors[0] + '）' : '')); return; }
     const hasStats = payload.isBackup && payload.stats && typeof payload.stats === 'object';
     const msg = hasStats
-      ? `バックアップ（問題${v.valid.length}問＋学習履歴）を読み込み、今のデータと置きかえますか？` + (v.errors.length ? `\n※壊れていた${v.errors.length}問は読み飛ばします。` : '')
-      : `問題データ${v.valid.length}問を読み込み、今の問題と置きかえますか？（学習履歴はリセットされます）\n※追記したいときは「キャンセル」して、ファイルの中身を STEP 2 に貼り付けてください。`;
+      ? `バックアップ（問題${v.valid.length}問＋学習履歴）を読み込み、今のデータと置き換えますか？` + (v.errors.length ? `\n※壊れていた${v.errors.length}問は読み飛ばします。` : '')
+      : `問題データ${v.valid.length}問を読み込み、今の問題と置き換えますか？（学習履歴はリセットされます）\n※追記したいときは「キャンセル」して、ファイルの中身を STEP 2 に貼り付けてください。`;
     if (!confirm(msg + '\n（直後なら「直前の状態に戻す」で元に戻せます）')) return;
     snapshotUndo('読み込み');
     state.questions = v.valid;
@@ -2827,7 +2845,7 @@ function undoLast() {
 }
 
 function resetStats() {
-  if (!confirm('すべての問題の学習履歴（正答率・連続正解・メモ）をリセットしますか？\n問題は消えません。')) return;
+  if (!confirm('全ての問題の学習履歴（正答率・連続正解・メモ）をリセットしますか？\n問題は消えません。')) return;
   snapshotUndo('履歴リセット');
   state.stats = {};
   saveStats();
@@ -2883,7 +2901,7 @@ function addPack(pack) {
 }
 
 function restoreSamples() {
-  if (state.questions.length && !confirm('すべての問題と学習履歴を消して、サンプルデータ（10問）に戻しますか？\n（直後なら「直前の状態に戻す」で元に戻せます）')) return;
+  if (state.questions.length && !confirm('全ての問題と学習履歴を消して、サンプルデータ（10問）に戻しますか？\n（直後なら「直前の状態に戻す」で元に戻せます）')) return;
   snapshotUndo('全リセット');
   state.questions = sampleQuestions();
   state.stats = {};
@@ -2907,7 +2925,7 @@ function renderStorageInfo() {
     ? `保存中のデータ：約 ${size}（大きな保存場所 IndexedDB に保存。写真は別）／ 問題 ${state.questions.length}問`
     : Store.available
     ? `保存中のデータ：約 ${size}（ブラウザの上限はおよそ 5 MB）／ 問題 ${state.questions.length}問`
-    : '※いまは保存できないモードで動いています（閉じると消えます）。';
+    : '※今は保存できないモードで動いています（閉じると消えます）。';
 }
 
 // =========================================================================
@@ -3024,7 +3042,7 @@ async function boot() {
   if (Store.migrated && Store.migrated.keys) toast('💾 保存場所を、大きな保存場所（IndexedDB）に移しました。データはそのままです');
   Review.writeSummary(); // v1.26.0
   if (location.hash === '#review' && Review.on()) { state.settings.status = 'DUE'; state.settings.sets = []; buildList(); setView('practice'); } // v1.26.0：ホームの「きょうの復習」から
-  else setView('home'); // v1.19.0：はじめは一覧
+  else setView('home'); // v1.19.0：初めは一覧
   OldPrintCleanup.check().catch(() => { /* 片づけの確認が出せなくても学習は続けられる */ });
 }
 
@@ -3163,11 +3181,11 @@ const PhotoQ = (() => {
     if (!usable()) { showAlert('error', 'このブラウザでは大きな保存場所（IndexedDB）が使えないため、写真を保存できません。'); return; }
     const files = [...fileList].filter(f => /^image\/(jpeg|png|webp)$/.test(f.type) || /\.(jpe?g|png|webp)$/i.test(f.name))
       .sort((a, b) => a.name.localeCompare(b.name, 'ja', { numeric: true }));
-    if (!files.length) { toast('JPEG・PNG の画像をえらんでください（PDF は使えません）'); return; }
+    if (!files.length) { toast('JPEG・PNG の画像を選んでください（PDF は使えません）'); return; }
     if (!batch) batch = { at: Date.now(), set: '', title: '', kind: render.kind || '', book: '', ids: [], pages: null, lastPage: 0 }; // v1.22.0：kind・book
     const room = BATCH_MAX - batch.ids.length;
     if (room <= 0) { toast(`1回に取り込めるのは${BATCH_MAX}枚までです`); return; }
-    if (files.length > room) showAlert('warn', `1回に取り込めるのは${BATCH_MAX}枚までなので、はじめの${room}枚だけ入れました。のこりは次の回にしてください。`, 'phmax');
+    if (files.length > room) showAlert('warn', `1回に取り込めるのは${BATCH_MAX}枚までなので、初めの${room}枚だけ入れました。残りは次の回にしてください。`, 'phmax');
     let n = 0;
     try {
       for (const f of files.slice(0, room)) {
@@ -3203,7 +3221,7 @@ const PhotoQ = (() => {
   }
   function cancelBatch() {
     if (!batch) return;
-    if (!confirm('この取り込みをやめますか？（えらんだ写真と、貼った返事は消えます。今までの問題は消えません）')) return;
+    if (!confirm('この取り込みをやめますか？（選んだ写真と、貼った返事は消えます。今までの問題は消えません）')) return;
     const ids = batch.ids.filter(id => byId.get(id) && byId.get(id).pending);
     sources = sources.filter(s => !ids.includes(s.id)); saveSources(); ids.forEach(delImages);
     batch = null; saveBatch(); render();
@@ -3345,7 +3363,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     else if (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object' && Array.isArray(x.questions))) raw = v;
     else if (v && !Array.isArray(v) && Array.isArray(v.questions)) raw = [{ p: v.p || 1, questions: v.questions }];
     else if (Array.isArray(v)) raw = [{ p: 1, questions: v }];
-    else return { error: '返事の形がちがいます（"pages" が見つかりません）。' };
+    else return { error: '返事の形が違います（"pages" が見つかりません）。' };
     const pages = [];
     raw.forEach((pg, i) => {
       if (!pg || typeof pg !== 'object') return;
@@ -3362,7 +3380,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     });
     if (!pages.length) return { error: '返事の中に、ページ（pages）が1つもありませんでした。' };
     for (const pg of pages) if (pg.chapter) for (const q of pg.questions) if (!q.title) q.title = pg.chapter.slice(0, LIMITS.titleLen); // v1.22.0：章を見出しに
-    return { pages, lastPage: num(+(v && v.lastPage), 0, 99, 0), notes: ex.notes || [], cut: !!(salv && salv.cut), salvaged: !!salv }; // v1.24.0：cut＝とちゅうで切れていた
+    return { pages, lastPage: num(+(v && v.lastPage), 0, 99, 0), notes: ex.notes || [], cut: !!(salv && salv.cut), salvaged: !!salv }; // v1.24.0：cut＝途中で切れていた
   }
   /** v1.24.0：今回のまとめ（束）の中の重複。新しく読んだページの問題を、ほかのページ（番号が前のもの）とくらべる。
    *  まったく同じ → 'b:3'、用語カードで用語が同じ → 't:3'（どちらもチェックを外す。チェックを入れれば取り込める） */
@@ -3398,7 +3416,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     }
   }
   function readReply(text) {
-    if (!batch || !batch.ids.length) { toast('先に写真をえらんでください'); return; }
+    if (!batch || !batch.ids.length) { toast('先に写真を選んでください'); return; }
     const r = parseReply(text);
     const out = $('phReplyMsg');
     if (r.error) { if (out) { clear(out); out.appendChild(h('div', { class: 'alert error', style: 'white-space:pre-wrap' }, '❌ ' + r.error)); } return; }
@@ -3419,7 +3437,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     render();
     const nq = r.pages.reduce((n, pg) => n + pg.questions.length, 0);
     toast(`📥 ${r.pages.map(p => 'P' + p.p).join('・')} の返事を読みました（${nq}${batch.kind === 'card' ? '枚' : '問'}）`);
-    if (r.cut) { const o2 = $('phReplyMsg'); if (o2) { clear(o2); o2.appendChild(h('div', { class: 'alert warn' }, `✂ 返事がとちゅうで切れていたので、最後まで書けていた ${r.pages.map(p => 'P' + p.p).join('・')} だけを読みました。のこりは ④ の「📋 足りない所を頼む文をコピー」で頼んでください。`)); } }
+    if (r.cut) { const o2 = $('phReplyMsg'); if (o2) { clear(o2); o2.appendChild(h('div', { class: 'alert warn' }, `✂ 返事が途中で切れていたので、最後まで書けていた ${r.pages.map(p => 'P' + p.p).join('・')} だけを読みました。残りは ④ の「📋 足りない所を頼む文をコピー」で頼んでください。`)); } }
     const rv = $('phReview'); if (rv) rv.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -3480,7 +3498,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
         d.card ? h('div', { class: 'control-group', style: 'margin-top:8px' },
           h('button', { type: 'button', class: 'btn primary', onclick: () => { lastDone = null; practiceSet(d.sets, 'recall'); } }, '📇 カードで回す（ページは閉じる）'),
           h('button', { type: 'button', class: 'btn', onclick: () => { lastDone = null; practiceSet(d.sets, 'look'); } }, '📖 ページを横に出して1周見る')) : null,
-        d.card ? null : h('div', { class: 'small-muted' }, 'はじめは 📖 見て理解（プリントを横に出したまま）で1周、なれたら 🧠 暗記（プリントを閉じる）で解きましょう。'),
+        d.card ? null : h('div', { class: 'small-muted' }, '初めは 📖 見て理解（プリントを横に出したまま）で1周、慣れたら 🧠 暗記（プリントを閉じる）で解きましょう。'),
         d.card ? h('button', { type: 'button', class: 'btn small', onclick: () => { lastDone = null; render(); } }, '閉じる') : h('div', { class: 'control-group', style: 'margin-top:8px' },
           h('button', { type: 'button', class: 'btn primary', onclick: () => { lastDone = null; practiceSet(d.sets, 'look'); } }, '📖 見て理解で解く'),
           h('button', { type: 'button', class: 'btn', onclick: () => { lastDone = null; practiceSet(d.sets, 'recall'); } }, '🧠 暗記で解く'),
@@ -3494,7 +3512,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
   function renderBatch() {
     const box = h('div', { class: 'panel' });
     box.appendChild(h('h2', { class: 'ph-h2' }, '📷 写真から問題を作る'));
-    box.appendChild(h('p', { class: 'small-muted', style: 'margin-top:0' }, 'プリントの写真（スキャナーの JPEG）を何枚かまとめて Gemini にわたし、文字の穴埋め問題を一度に作ります。画像に枠を付ける作業はいりません。写真は自動で軽くして、このパソコンの中だけに保存します。'));
+    box.appendChild(h('p', { class: 'small-muted', style: 'margin-top:0' }, 'プリントの写真（スキャナーの JPEG）を何枚かまとめて Gemini に渡し、文字の穴埋め問題を一度に作ります。画像に枠を付ける作業はいりません。写真は自動で軽くして、このパソコンの中だけに保存します。'));
     // ① 単元名と写真
     const setIn = Subjects.select(batch ? batch.set : '', { any: 'AIにまかせる（ページごと）', unsorted: false }); setIn.id = 'phSet'; // v1.20.0：教科は教科リストから
     const titleIn = h('input', { type: 'text', class: 'ph-input', maxlength: String(LIMITS.titleLen), placeholder: '（なくてもよい）例：2学期 期末', value: batch ? batch.title : '' });
@@ -3502,7 +3520,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     // v1.22.0：作るもの（穴埋め問題／用語カード）
     const kindNow = batch ? batch.kind : (render.kind || '');
     const kindBtn = (k, label) => h('button', { type: 'button', class: 'tc-segbtn' + (kindNow === k ? ' on' : ''), 'aria-pressed': kindNow === k ? 'true' : 'false', onclick: () => {
-      if (batch && batch.pages && batch.kind !== k && !confirm('もう返事を読みこんでいます。作るものを変えると、Gemini へのお願いの文が変わります（読んだ返事はそのまま）。変えますか？')) return;
+      if (batch && batch.pages && batch.kind !== k && !confirm('もう返事を読み込んでいます。作るものを変えると、Gemini へのお願いの文が変わります（読んだ返事はそのまま）。変えますか？')) return;
       render.kind = k; if (batch) { batch.kind = k; saveBatch(); } render(); } }, label);
     const bookIn = h('input', { type: 'text', class: 'ph-input', maxlength: '30', placeholder: '例：用語集・一問一答', value: batch ? (batch.book || '') : '' });
     bookIn.addEventListener('input', () => { ensure(); batch.book = bookIn.value.trim().slice(0, 30); if (batch.pages) batch.pages.forEach(pg => { pg.unit = batch.book || '用語集'; }); saveBatch(); });
@@ -3512,16 +3530,16 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     setIn.addEventListener('change', () => { ensure(); batch.set = setIn.value; if (batch.pages) batch.pages.forEach(pg => { if (setIn.value) pg.subj = setIn.value; }); saveBatch(); render(); });
     titleIn.addEventListener('input', () => { ensure(); batch.title = titleIn.value.slice(0, LIMITS.titleLen); saveBatch(); });
     box.appendChild(h('div', { class: 'ph-step' },
-      h('div', { class: 'ph-step-title' }, kindNow === 'card' ? '① 教科をえらんで、写真をえらぶ（10枚まで。1レッスン分をまとめてどうぞ）' : '① 教科をえらんで、写真をえらぶ（3〜5枚がおすすめ・10枚まで）'),
+      h('div', { class: 'ph-step-title' }, kindNow === 'card' ? '① 教科を選んで、写真を選ぶ（10枚まで。1レッスン分をまとめてどうぞ）' : '① 教科を選んで、写真を選ぶ（3〜5枚がおすすめ・10枚まで）'),
       h('div', { class: 'ph-row' }, h('label', null, '教科 ', setIn), h('label', null, 'メモ ', titleIn)),
-      h('div', { class: 'small-muted' }, '単元名は、Gemini がプリントの見出し（例：No.24 耳の構造）から付けます。教科がまざっていたら「AIにまかせる」のままで。')));
+      h('div', { class: 'small-muted' }, '単元名は、Gemini がプリントの見出し（例：No.24 耳の構造）から付けます。教科が混ざっていたら「AIにまかせる」のままで。')));
     const file = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', multiple: true, hidden: true });
     file.addEventListener('change', () => { addFiles(file.files || []); file.value = ''; });
     const n = batch ? batch.ids.length : 0;
     box.appendChild(h('div', { class: 'control-group' },
       file,
-      h('button', { type: 'button', class: 'btn primary', onclick: () => file.click() }, n ? '＋ 写真を足す' : '📁 写真をえらぶ'),
-      n ? h('span', { class: 'small-muted' }, `${n}枚（ファイル名の順。Gemini にもこの順でわたします）`) : null,
+      h('button', { type: 'button', class: 'btn primary', onclick: () => file.click() }, n ? '＋ 写真を足す' : '📁 写真を選ぶ'),
+      n ? h('span', { class: 'small-muted' }, `${n}枚（ファイル名の順。Gemini にもこの順で渡します）`) : null,
       batch ? h('button', { type: 'button', class: 'btn small danger-outline', onclick: cancelBatch }, 'この取り込みをやめる') : null));
     if (n) {
       const strip = h('div', { class: 'ph-strip' });
@@ -3543,19 +3561,19 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
       // ② お願いの文
       const ta = h('textarea', { class: 'code ph-prompt', readonly: true }); ta.value = prompt();
       const step2 = h('div', { class: 'ph-step' },
-        h('div', { class: 'ph-step-title' }, '② Gemini にわたす'),
+        h('div', { class: 'ph-step-title' }, '② Gemini に渡す'),
         h('ol', { class: 'ph-ol' },
           h('li', null, 'Gemini（ブラウザ版）を開き、新しいチャットにする'),
-          h('li', null, '＋ から、上と同じ写真（元のJPEG）を同じ順でえらんで添付する'),
+          h('li', null, '＋ から、上と同じ写真（元のJPEG）を同じ順で選んで添付する'),
           h('li', null, '下の「お願いの文をコピー」を押して、Gemini に貼って送る')),
-        h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn accent', onclick: (e) => copyText(ta.value, '📋 コピーしました。Gemini に写真といっしょに送ってください', e.target.parentNode) }, '📋 お願いの文をコピー')),
+        h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn accent', onclick: (e) => copyText(ta.value, '📋 コピーしました。Gemini に写真と一緒に送ってください', e.target.parentNode) }, '📋 お願いの文をコピー')),
         h('details', null, h('summary', { class: 'small-muted' }, 'お願いの文を見る'), ta));
       box.appendChild(step2);
       // ③ 返事を貼る
       const reply = h('textarea', { id: 'phReply', class: 'code ph-reply', placeholder: 'Gemini の返事（JSON）を、ここに全部貼り付けます。' });
       box.appendChild(h('div', { class: 'ph-step' },
         h('div', { class: 'ph-step-title' }, '③ Gemini の返事を貼る'),
-        h('div', { class: 'small-muted' }, '返事の右下などの「コピー」で全部コピーして貼ります。とちゅうで切れていても、そのまま貼ってください（書き終わったページだけ読みます）。のこりは ④ に出る「📋 足りない所を頼む文」を同じ会話に送り、その返事をまたここに貼ります（ページが足されます）。' + (batch.kind === 'card' && n > Cards.PER_REPLY ? `　📇 カードが多いので、Gemini には ${Cards.PER_REPLY}枚分ずつ返してもらいます（${Math.ceil(n / Cards.PER_REPLY)}回）。` : '')),
+        h('div', { class: 'small-muted' }, '返事の右下などの「コピー」で全部コピーして貼ります。途中で切れていても、そのまま貼ってください（書き終わったページだけ読みます）。残りは ④ に出る「📋 足りない所を頼む文」を同じ会話に送り、その返事をまたここに貼ります（ページが足されます）。' + (batch.kind === 'card' && n > Cards.PER_REPLY ? `　📇 カードが多いので、Gemini には ${Cards.PER_REPLY}枚分ずつ返してもらいます（${Math.ceil(n / Cards.PER_REPLY)}回）。` : '')),
         reply,
         h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn primary', onclick: () => readReply(reply.value) }, batch.pages ? '📥 返事を足す（続き・やり直し）' : '📥 返事を読む')),
         h('div', { id: 'phReplyMsg' })));
@@ -3567,11 +3585,11 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     const box = h('div', { class: 'panel', id: 'phReview' });
     const N = batch.ids.length;
     box.appendChild(h('h2', { class: 'ph-h2' }, '④ 文字の一覧で確かめる'));
-    box.appendChild(h('div', { class: 'small-muted' }, '左の画像と問題のページが合っているか、⚠（AIが自信のない答え）と ？（読めない答え）を見てください。画像をおすと大きくなります。いらない問題はチェックを外します。'));
+    box.appendChild(h('div', { class: 'small-muted' }, '左の画像と問題のページが合っているか、⚠（AIが自信のない答え）と ？（読めない答え）を見てください。画像を押すと大きくなります。いらない問題はチェックを外します。'));
     const have = new Set(batch.pages.map(p => p.p));
     const miss = []; for (let p = 1; p <= N; p++) if (!have.has(p)) miss.push('P' + p);
     const warn = [];
-    if (miss.length) warn.push(`${miss.join('・')} の返事がありません（抜けたか、とちゅうで切れたかもしれません）。`);
+    if (miss.length) warn.push(`${miss.join('・')} の返事がありません（抜けたか、途中で切れたかもしれません）。`);
     if (batch.lastPage && batch.lastPage < N && miss.length) warn.push(`返事は P${batch.lastPage} までです。下の「📋 足りない所を頼む文をコピー」を同じ Gemini の会話に送ってください。`); // v1.24.0
     const fu = followUp();
     if (warn.length || fu) {
@@ -3604,12 +3622,12 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
       h('div', null, h('strong', null, `返事のあるページ ${batch.pages.length} / ${N}　・　${card ? 'カード' : '問題'} ${all.length}${u}`),
         ai !== null ? h('span', { class: 'small-muted' }, `（AIが数えた${card ? '用語' : '空欄'}：${ai}${card ? '語' : '個'}${ai === made ? '・同じ' : `・作れたのは ${made}`}）`) : null),
       h('div', { class: 'small-muted' }, `取り込む：${on}${u}` + (old ? `　前からある：${old}${u}` : '') + (inb ? `　今回の中で重複：${inb}${u}` : '') + (bad ? `　直すもの：${bad}${u}` : '')));
-    if (card) { // 1冊なのに教科がページごとにちがうと、本が2つに分かれてしまう
+    if (card) { // 1冊なのに教科がページごとに違うと、本が2つに分かれてしまう
       const subs = [...new Set(batch.pages.map(pg => pg.subj))];
       if (subs.length > 1) {
         const c = new Map(); batch.pages.forEach(pg => c.set(pg.subj, (c.get(pg.subj) || 0) + pg.questions.length));
         const top = [...c.entries()].filter(([k]) => k !== UNSORTED).sort((a, b) => b[1] - a[1])[0];
-        box.appendChild(h('div', { class: 'alert warn', style: 'margin:6px 0 0' }, `⚠ ページによって教科がちがいます（${subs.join('・')}）。このままだと本が${subs.length}つに分かれます。`,
+        box.appendChild(h('div', { class: 'alert warn', style: 'margin:6px 0 0' }, `⚠ ページによって教科が違います（${subs.join('・')}）。このままだと本が${subs.length}つに分かれます。`,
           top ? h('button', { type: 'button', class: 'btn small', style: 'margin-left:6px', onclick: () => { batch.pages.forEach(pg => { pg.subj = top[0]; }); saveBatch(); render(); } }, `全部「${top[0]}」にして1冊にする`) : null));
       }
     }
@@ -3638,8 +3656,8 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
       h('strong', null, `P${pg.p}`), pg.head ? h('span', null, `「${pg.head}」`) : null, unitEditor(pg), pg.chapter ? h('span', { class: 'small-muted' }, `章：${pg.chapter}`) : null,
       h('span', { class: 'small-muted' }, batch.kind === 'card' ? `${pg.questions.length}枚 ${cnt}` : `${pg.questions.length}問 ／ ${cnt}`),
       pg.questions.length ? h('span', { class: 'control-group' },
-        h('button', { type: 'button', class: 'btn small', onclick: () => { pg.questions.forEach(q => { if (!q.err) q.on = true; }); saveBatch(); render(); } }, 'ぜんぶ選ぶ'),
-        h('button', { type: 'button', class: 'btn small', onclick: () => { pg.questions.forEach(q => { q.on = false; }); saveBatch(); render(); } }, 'ぜんぶ外す')) : null));
+        h('button', { type: 'button', class: 'btn small', onclick: () => { pg.questions.forEach(q => { if (!q.err) q.on = true; }); saveBatch(); render(); } }, '全部選ぶ'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => { pg.questions.forEach(q => { q.on = false; }); saveBatch(); render(); } }, '全部外す')) : null));
     if (!pg.questions.length) main.appendChild(h('div', { class: 'alert warn' }, '⚠ このページの問題がありません。' + (pg.skipped ? `（AIの説明：${pg.skipped}）` : '')));
     else if (pg.skipped) main.appendChild(h('div', { class: 'small-muted' }, 'AIのメモ：' + pg.skipped));
     pg.questions.forEach((q) => main.appendChild(renderQ(pg, q)));
@@ -3772,8 +3790,8 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
   }
   function deleteSource(s) {
     const qs = state.questions.filter(q => q.src === s.id);
-    const both = qs.length && confirm(`このプリントから作った問題が ${qs.length}問あります。\n［OK］問題もいっしょに消す\n［キャンセル］次の確認へ（画像だけ消すか選べます）`);
-    if (!both && !confirm(qs.length ? 'このプリントの画像だけを消しますか？（問題と記録はのこります。演習で画像は出なくなります）' : 'このプリントの画像を消しますか？')) return;
+    const both = qs.length && confirm(`このプリントから作った問題が ${qs.length}問あります。\n［OK］問題も一緒に消す\n［キャンセル］次の確認へ（画像だけ消すか選べます）`);
+    if (!both && !confirm(qs.length ? 'このプリントの画像だけを消しますか？（問題と記録は残ります。演習で画像は出なくなります）' : 'このプリントの画像を消しますか？')) return;
     if (both) {
       snapshotUndo('プリントの問題を消す');
       const ids = new Set(qs.map(q => q.id));
@@ -3783,7 +3801,7 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     }
     sources = sources.filter(x => x.id !== s.id); saveSources(); delImages(s.id);
     render();
-    toast(both ? `🗑 プリントと問題${qs.length}問を消しました（「直前の状態に戻す」で問題はもどせます）` : '🗑 プリントの画像を消しました');
+    toast(both ? `🗑 プリントと問題${qs.length}問を消しました（「直前の状態に戻す」で問題は戻せます）` : '🗑 プリントの画像を消しました');
   }
 
   // ---- 大きく見る ----
@@ -3829,11 +3847,11 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
     const sw = h('div', { class: 'mode-switch fig-switch', role: 'tablist', 'aria-label': 'プリントの表示' },
       h('button', { type: 'button', class: 'mode-btn' + (m === 'look' ? ' active' : ''), onclick: () => setMode('look') }, '📖 見て理解'),
       h('button', { type: 'button', class: 'mode-btn' + (m === 'recall' ? ' active' : ''), onclick: () => setMode('recall') }, '🧠 暗記'));
-    p.appendChild(h('div', { class: 'fig-head' }, sw, h('span', { class: 'small-muted' }, 'M で切りかえ')));
+    p.appendChild(h('div', { class: 'fig-head' }, sw, h('span', { class: 'small-muted' }, 'M で切り替え')));
     if (q.fig && m === 'recall') p.appendChild(h('div', { class: 'fig-note pin' }, '📌 図を見て答える問題なので、暗記モードでも開いたままです'));
-    else if (m === 'look') p.appendChild(h('div', { class: 'fig-note look' }, '📖 プリントを見ながら答えてOK。ここでの答えは「練習」あつかい（定着は 🧠 暗記 で）'));
+    else if (m === 'look') p.appendChild(h('div', { class: 'fig-note look' }, '📖 プリントを見ながら答えてOK。ここでの答えは「練習」扱い（定着は 🧠 暗記 で）'));
     else if (fig.peek) p.appendChild(h('div', { class: 'fig-note peek' }, fig.peeked ? '👀 見ました：この問題は「見て答えた」（△）になります' : '👀 答え合わせ中（記録には影響しません）',
-      h('button', { type: 'button', class: 'btn small', onclick: () => togglePeek(q) }, '🙈 とじる（P）')));
+      h('button', { type: 'button', class: 'btn small', onclick: () => togglePeek(q) }, '🙈 閉じる（P）')));
     if (open) {
       const wrap = h('div', { class: 'fig-wrap' + (fig.zoom ? ' zoom' : '') });
       const img = h('img', { class: 'fig-img', alt: '元のプリント' });
@@ -3851,8 +3869,8 @@ ${batch.set ? `※ 今回のプリントは全部「${batch.set}」です。"sub
         h('button', { type: 'button', class: 'btn small', onclick: () => openViewer(q.src) }, '⤢ 大きく')));
     } else {
       p.appendChild(h('div', { class: 'fig-cover' },
-        h('div', { class: 'fig-cover-big' }, '🙈 プリントはとじています'),
-        h('div', { class: 'small-muted' }, '思い出して答えよう。どうしてもわからないときだけ ↓'),
+        h('div', { class: 'fig-cover-big' }, '🙈 プリントは閉じています'),
+        h('div', { class: 'small-muted' }, '思い出して答えよう。どうしても分からないときだけ ↓'),
         h('button', { type: 'button', class: 'btn', onclick: () => togglePeek(q) }, '👀 チラ見する（P）'),
         h('div', { class: 'small-muted' }, '答える前に見ると「見て答えた」（△）として記録します')));
     }
@@ -4201,11 +4219,12 @@ const StudyLog = (() => {
     }
     root.appendChild(det);
     root.appendChild(h('p', { class: 'small-muted', style: 'margin:6px 0 0' },
-      `穴埋めの時間は、演習の画面を開いて操作していた時間です（90秒さわらないと止まり、1問3分まで）。${log.since ? log.since.replace(/-/g, '/') : '今日'} から数えています（それより前はさかのぼれません）。` +
+      `穴埋めの時間は、演習の画面を開いて操作していた時間です（90秒触らないと止まり、1問3分まで）。${log.since ? log.since.replace(/-/g, '/') : '今日'} から数えています（それより前はさかのぼれません）。` +
       (hasOthers ? '土台・長文の時間は、それぞれのアプリが記録した分を合わせています（同じ Chrome で開いているときだけ）。' : '')));
   }
   function chart(ps, apps, val) {
-    const W = 700, H = 190, top = 18, bottom = 34, left = 8, right = 8;
+    const cw = $('studyPanel') ? $('studyPanel').clientWidth - 34 : 0; // v1.27.0
+    const W = cw > 200 ? Math.min(700, cw) : 700, H = 190, top = W < 500 ? 32 : 18, bottom = 34, left = 8, right = 8;
     const max = Math.max(60 * 10, ...ps.map(p => val(p.r)));
     const bw = (W - left - right) / ps.length;
     const ns = 'http://www.w3.org/2000/svg';
@@ -4213,6 +4232,7 @@ const StudyLog = (() => {
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'sl-chart', role: 'img', 'aria-label': '学習時間のグラフ' });
     const base = H - bottom;
     svg.appendChild(el('line', { x1: left, x2: W - right, y1: base, y2: base, stroke: '#cbd5e1' }));
+    const every = bw < 36 ? 2 : 1; // 棒がせまいときは、日付を1つおきに
     ps.forEach((p, i) => {
       const x = left + i * bw, g = el('g', { class: 'sl-bar' + (i === ui.sel ? ' sel' : ''), tabindex: '0' });
       g.appendChild(el('rect', { x: x + 1, y: top, width: bw - 2, height: base - top, fill: i === ui.sel ? '#e0e7ff' : 'transparent', rx: 4 }));
@@ -4225,7 +4245,7 @@ const StudyLog = (() => {
       }
       const tot = val(p.r);
       if (tot >= 60) g.appendChild(el('text', { x: x + bw / 2, y: y - 4, 'text-anchor': 'middle', class: 'sl-val' }, String(Math.round(tot / 60))));
-      g.appendChild(el('text', { x: x + bw / 2, y: base + 14, 'text-anchor': 'middle', class: 'sl-lab' + (p.now ? ' now' : '') }, p.label));
+      if ((ps.length - 1 - i) % every === 0) g.appendChild(el('text', { x: x + bw / 2, y: base + 14, 'text-anchor': 'middle', class: 'sl-lab' + (p.now ? ' now' : '') }, p.label));
       g.appendChild(el('text', { x: x + bw / 2, y: base + 27, 'text-anchor': 'middle', class: 'sl-sub' }, p.sub));
       g.appendChild(el('title', {}, `${p.label}：${fmt(tot)}`));
       const pick = () => { ui.sel = i; render(); };
@@ -4242,6 +4262,7 @@ const StudyLog = (() => {
     const touch = () => { lastInput = Date.now(); };
     for (const ev of ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel', 'input']) window.addEventListener(ev, touch, { passive: true, capture: true });
     setInterval(tick, TICK * 1000);
+    let rw = window.innerWidth, rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (window.innerWidth !== rw) { rw = window.innerWidth; if (state.view === 'list') render(); } }, 200); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && unsaved) save(); });
     window.addEventListener('pagehide', () => { if (unsaved) save(); });
   }
@@ -4316,8 +4337,8 @@ const Review = (() => {
     if (!on()) return null;
     const d = dueOf(s);
     if (d && d <= today()) return h('span', { class: 'tag weak' }, '📅 きょうの復習');
-    if (d) return h('span', { class: 'tag' }, `📅 つぎは ${d.slice(5).replace('-', '/')}`);
-    if (s.attempts && typeof s.iv === 'number' && s.iv >= intervals().length) return h('span', { class: 'tag mastered' }, '📅 復習おわり');
+    if (d) return h('span', { class: 'tag' }, `📅 次は ${d.slice(5).replace('-', '/')}`);
+    if (s.attempts && typeof s.iv === 'number' && s.iv >= intervals().length) return h('span', { class: 'tag mastered' }, '📅 復習終わり');
     return null;
   }
   // 出題順のえらびに「きょうの復習」を出す・しまう
@@ -4343,15 +4364,15 @@ const Review = (() => {
     const pool = state.questions.filter(q => !chosen.size || chosen.has(q.set));
     if (!pool.length) { toast('出題範囲に問題がありません'); return; }
     const panel = $('practicePanel'); clear(panel);
-    PhotoQ.figure(null);
+    PhotoQ.figure(null); renderMemo(null);
     const go = n => { startTest(pool, n); };
     const sizes = [10, 20, 30].filter(n => n < pool.length);
     panel.appendChild(h('div', { class: 'tc-sum' },
       h('div', { class: 'tc-sum-big' }, '📝 小テスト'),
-      h('div', { class: 'small-muted' }, `いまの出題範囲（${state.settings.sets.length === 1 ? state.settings.sets[0] : state.settings.sets.length ? state.settings.sets.length + '単元' : 'すべて'}・${pool.length}問）から、くじびきで出します。点は最初の答えだけで数えます。`),
+      h('div', { class: 'small-muted' }, `今の出題範囲（${state.settings.sets.length === 1 ? state.settings.sets[0] : state.settings.sets.length ? state.settings.sets.length + '単元' : '全て'}・${pool.length}問）から、くじびきで出します。点は最初の答えだけで数えます。`),
       h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
         sizes.map(n => h('button', { type: 'button', class: 'btn primary', onclick: () => go(n) }, `${n}問`)),
-        h('button', { type: 'button', class: 'btn' + (sizes.length ? '' : ' primary'), onclick: () => go(pool.length) }, `ぜんぶ（${pool.length}問）`),
+        h('button', { type: 'button', class: 'btn' + (sizes.length ? '' : ' primary'), onclick: () => go(pool.length) }, `全部（${pool.length}問）`),
         h('button', { type: 'button', class: 'btn small', onclick: () => renderQuestion() }, 'やめる'))));
   }
   function startTest(pool, n) {
@@ -4381,7 +4402,7 @@ const Review = (() => {
   }
   function renderResult() {
     const t = test; const panel = $('practicePanel'); clear(panel);
-    PhotoQ.figure(null);
+    PhotoQ.figure(null); renderMemo(null);
     const okN = [...t.res.values()].filter(Boolean).length;
     const ng = t.list.filter(q => t.res.get(q.id) !== true);
     const pct = t.n ? Math.round(okN / t.n * 100) : 0;
@@ -4390,11 +4411,11 @@ const Review = (() => {
     panel.appendChild(h('div', { class: 'tc-sum' },
       h('div', { class: 'tc-sum-big' }, `📝 小テストの結果　${okN} / ${t.n}問（${pct}点）`),
       h('div', { class: 'small-muted' }, face),
-      ng.length ? h('div', { class: 'tc-sum-list' }, h('div', { class: 'small-muted' }, 'まちがえた・答えなかった問題（あしたの復習に入ります）'),
-        h('div', null, ng.slice(0, 40).map(q => h('span', { class: 'tc-chip' }, (q.title || fullTextOf(q)).slice(0, 24))), ng.length > 40 ? ` …ほか${ng.length - 40}問` : null)) : null,
+      ng.length ? h('div', { class: 'tc-sum-list' }, h('div', { class: 'small-muted' }, '間違えた・答えなかった問題（明日の復習に入ります）'),
+        h('div', null, ng.slice(0, 40).map(q => h('span', { class: 'tc-chip' }, (Cards.isCard(q) ? Cards.partsOfText(q.text).term : q.title || fullTextOf(q)).slice(0, 24))), ng.length > 40 ? ` …ほか${ng.length - 40}問` : null)) : null,
       h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
-        ng.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => end(() => { state.list = shuffle(ng.slice()); state.index = 0; renderQuestion(); }) }, `🔁 まちがえた ${ng.length}問を練習`) : null,
-        h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), onclick: () => end(() => { buildList(); renderQuestion(); }) }, 'おわる'),
+        ng.length ? h('button', { type: 'button', class: 'btn primary', onclick: () => end(() => { state.list = shuffle(ng.slice()); state.index = 0; renderQuestion(); }) }, `🔁 間違えた ${ng.length}問を練習`) : null,
+        h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), onclick: () => end(() => { buildList(); renderQuestion(); }) }, '終わる'),
         h('button', { type: 'button', class: 'btn small', onclick: () => end(() => setView('home')) }, '一覧へ'))));
     const first = panel.querySelector('.btn.primary'); if (first) focusSoft(first);
   }
@@ -4406,8 +4427,8 @@ const Review = (() => {
     return h('div', { class: 'panel', style: 'margin-bottom:10px' },
       h('div', { class: 'control-group', style: 'justify-content:space-between' },
         h('div', null, h('strong', null, n ? `📅 きょうの復習 ${n}問` : '📅 きょうの復習はありません'),
-          h('div', { class: 'small-muted' }, `まちがえた問題・はじめて正解した問題を、${L.join('→')}日 と日をあけてもう一度出します。`)),
-        n ? h('button', { type: 'button', class: 'btn primary', onclick: () => start([], 'DUE') }, '▶ 復習をはじめる') : null));
+          h('div', { class: 'small-muted' }, `間違えた問題・初めて正解した問題を、${L.join('→')}日 と日を空けてもう一度出します。`)),
+        n ? h('button', { type: 'button', class: 'btn primary', onclick: () => start([], 'DUE') }, '▶ 復習を始める') : null));
   }
   return { on, intervals, today, addDays, dueOf, isDue, schedule, dueList, countDue, writeSummary, tagFor, syncOption,
     active, testList, cancelTest, onRecord, onOverride, banner, interceptNext, homePanel, PRESETS };
@@ -4432,7 +4453,7 @@ const Home = (() => {
   }
   function start(sets, status) {
     Review.cancelTest(); // v1.26.0
-    if (status) state.settings.status = status; else if (state.settings.status === 'DUE') state.settings.status = 'ALL'; // v1.26.0：単元のカードは、ふつうの出題にもどす
+    if (status) state.settings.status = status; else if (state.settings.status === 'DUE') state.settings.status = 'ALL'; // v1.26.0：単元のカードは、ふつうの出題に戻す
     state.settings.sets = sets.slice();
     saveSettings();
     buildList();
@@ -4462,7 +4483,7 @@ const Home = (() => {
     const root = $('view-home'); if (!root) return;
     clear(root);
     root.appendChild(h('div', { class: 'panel home-top' },
-      h('div', null, h('h2', { class: 'home-h2' }, '📚 なにを勉強する？'), h('div', { class: 'small-muted' }, 'カードをおすと、その単元だけで始まります。')),
+      h('div', null, h('h2', { class: 'home-h2' }, '📚 なにを勉強する？'), h('div', { class: 'small-muted' }, 'カードを押すと、その単元だけで始まります。')),
       h('div', { class: 'home-today' }, StudyLog.todayLine())));
     { const rp = state.questions.length ? Review.homePanel(start) : null; if (rp) root.appendChild(rp); } // v1.26.0：きょうの復習
     { const cp = state.questions.length ? Cards.homePanel(start) : null; if (cp) root.appendChild(cp); } // v1.22.0
@@ -4501,7 +4522,7 @@ const Home = (() => {
     })));
     const showBig = (g, folded) => {
       const inner = h('div', null, g.subs.map(s => subBlock(s, bySub.get(s), st, unitLabel)));
-      if (folded) return h('details', { class: 'panel home-group' }, h('summary', null, h('strong', null, g.big), h('span', { class: 'small-muted' }, ` ${g.subs.length}教科（ひらく）`)), inner);
+      if (folded) return h('details', { class: 'panel home-group' }, h('summary', null, h('strong', null, g.big), h('span', { class: 'small-muted' }, ` ${g.subs.length}教科（開く）`)), inner);
       return h('div', { class: 'panel home-group' }, cur === '全部' ? h('h3', { class: 'home-bigtitle' }, g.big) : null, inner);
     };
     if (cur === UNSORTED) {
@@ -4608,6 +4629,7 @@ const Subjects = (() => {
   function findSub(name) { return allSubs().includes(name) ? name : null; }
   /** 1つの単元名について { sub, unit, sure } の案 */
   function propose(set) {
+    { const m = String(set).match(/^未分類(?:[\s　]+(.*))?$/); if (m) { const r = (m[1] || '').trim(); return r ? propose(r) : { sub: UNSORTED, unit: '', sure: false }; } } // v1.27.0：先頭の「未分類」は教科の印なので、単元名に入れない
     const sp = split(set);
     if (sp.sub) return { sub: sp.sub, unit: sp.unit, sure: true };
     const n = set.normalize('NFKC');
@@ -4642,7 +4664,7 @@ const Subjects = (() => {
   function renderOrganizer() {
     const box = h('div', { class: 'panel' });
     box.appendChild(h('h2', { class: 'ph-h2' }, '🗂 単元名を教科リストに合わせる'));
-    box.appendChild(h('p', { class: 'small-muted', style: 'margin-top:0' }, '今ある単元名を「教科（小分類） 単元名」の形にそろえます。アプリが当てはめた案を見て、ちがう所を直してから「✅ この内容で整理する」を押してください。問題と記録は問題ごとに残るので消えません（直後なら「直前の状態に戻す」でもどせます）。'));
+    box.appendChild(h('p', { class: 'small-muted', style: 'margin-top:0' }, '今ある単元名を「教科（小分類） 単元名」の形にそろえます。アプリが当てはめた案を見て、違う所を直してから「✅ この内容で整理する」を押してください。問題と記録は問題ごとに残るので消えません（直後なら「直前の状態に戻す」で戻せます）。'));
     const changed = rows.filter(r => r.on && join(r.sub, r.unit) !== r.set);
     const tbl = h('div', { class: 'sj-table' });
     tbl.appendChild(h('div', { class: 'sj-row sj-headrow' }, h('span', null, '直す'), h('span', null, '今の名前'), h('span', null, '教科'), h('span', null, '単元名'), h('span', null, 'AIに')));
@@ -4656,10 +4678,11 @@ const Subjects = (() => {
       inp.addEventListener('input', () => { r.unit = inp.value.trim(); r.on = true; cb.checked = true; prev.textContent = '→ ' + join(r.sub, r.unit); updateBar(); });
       const ai = h('input', { type: 'checkbox', checked: r.pick, 'aria-label': 'AIに単元名を付けてもらう' });
       ai.addEventListener('change', () => { r.pick = ai.checked; });
+      const aiLab = h('label', { class: 'sj-ailab' }, ai, h('span', null, 'AIに単元名を付けてもらう')); // v1.27.0：スマホでは見出しの行がないので、名前を付ける
       tbl.appendChild(h('div', { class: 'sj-row' + (r.sure ? '' : ' unsure') + (r.ai ? ' ai' : '') },
         cb,
         h('div', null, h('div', { class: 'sj-old' }, r.set), h('div', { class: 'small-muted' }, `${r.n}問` + (r.sure ? '' : ' ・ ⚠ 当てはめに自信なし') + (r.ai ? ' ・ 🤖 AIが付けた名前' : ''))),
-        sel, h('div', null, inp, prev), ai));
+        sel, h('div', null, inp, prev), aiLab));
     }
     box.appendChild(tbl);
     const bar = h('div', { class: 'ph-importbar', id: 'sjBar' });
@@ -4678,7 +4701,7 @@ const Subjects = (() => {
       (() => { const ta = h('textarea', { class: 'code', id: 'sjReply', style: 'height:100px' }); return ta; })(),
       h('button', { type: 'button', class: 'btn primary small', onclick: () => aiRead($('sjReply').value) }, '📥 返事を読む'),
       h('div', { id: 'sjMsg' })));
-    if (!changed.length && !rows.some(r => !r.sure)) box.insertBefore(h('div', { class: 'alert info' }, '✅ 今の単元名は、すべて教科リストに合っています。'), tbl);
+    if (!changed.length && !rows.some(r => !r.sure)) box.insertBefore(h('div', { class: 'alert info' }, '✅ 今の単元名は、全て教科リストに合っています。'), tbl);
     return box;
   }
   function apply() {
@@ -4724,7 +4747,7 @@ ${blocks.join('\n\n')}`;
     const ex = extractJSON(text);
     if (ex.error) { out.appendChild(h('div', { class: 'alert error' }, '❌ ' + ex.error)); return; }
     const list = Array.isArray(ex.value) ? ex.value : (ex.value && ex.value.units);
-    if (!Array.isArray(list)) { out.appendChild(h('div', { class: 'alert error' }, '❌ 返事の形がちがいます（"units" が見つかりません）。')); return; }
+    if (!Array.isArray(list)) { out.appendChild(h('div', { class: 'alert error' }, '❌ 返事の形が違います（"units" が見つかりません）。')); return; }
     const targets = aiTargets.length ? aiTargets : rows.filter(r => r.pick);
     let n = 0;
     for (const u of list) {
@@ -4761,7 +4784,7 @@ ${blocks.join('\n\n')}`;
         state.settings.subjects = next; saveSettings(); rows = null; show();
         toast('⚙ 教科リストを保存しました' + (bad.length ? `（使えない名前を外しました：${bad.join('、')}）` : ''));
       } }, '💾 保存する'),
-      h('button', { type: 'button', class: 'btn small', onclick: () => { if (!confirm('教科リストを、はじめの形（時間割）にもどしますか？')) return; state.settings.subjects = sanitize(null); saveSettings(); rows = null; show(); } }, 'はじめの形にもどす')));
+      h('button', { type: 'button', class: 'btn small', onclick: () => { if (!confirm('教科リストを、初めの形（時間割）に戻しますか？')) return; state.settings.subjects = sanitize(null); saveSettings(); rows = null; show(); } }, '初めの形に戻す')));
     return box;
   }
   return { DEFAULT: DEFAULT_SUBJECTS, sanitize, list, allSubs, bigOf, split, join, select, promptList, normalize, propose, isSample, unsortedCount, show, invalidate: () => { rows = null; }, _test: { propose, aiPrompt, aiRead, get rows() { return rows; }, buildRows, vague } };
@@ -4810,7 +4833,7 @@ const OldPrintCleanup = (() => {
         h('div', { class: 'control-group' },
           h('button', { type: 'button', class: 'btn', onclick: () => exportAll() }, '⬇ 先に全データを書き出す'),
           h('button', { type: 'button', class: 'btn primary', onclick: async () => { close(); await wipe(); toast('🧹 古いプリントタブのデータを消しました'); } }, '🗑 消す'),
-          h('button', { type: 'button', class: 'btn small', onclick: () => { try { localStorage.setItem(LATER_KEY, String(Date.now() + 3 * 864e5)); } catch (e) { /* 無視 */ } close(); } }, 'あとで（3日後にまた聞く）'))));
+          h('button', { type: 'button', class: 'btn small', onclick: () => { try { localStorage.setItem(LATER_KEY, String(Date.now() + 3 * 864e5)); } catch (e) { /* 無視 */ } close(); } }, '後で（3日後にまた聞く）'))));
     document.body.appendChild(ov);
   }
   return { check, _test: { find, wipe } };
@@ -4838,7 +4861,7 @@ const AutoBackup = (() => {
   const INFO_KEY = STORE_PREFIX + 'autobackup';
   const IDB_NAME = 'dokugaku-autobackup', IDB_STORE = 'kv', IDB_KEY = 'dir';
   const REMIND_DAYS = 3;        // 書き出していない学習が何日たまったらお知らせするか
-  const SNOOZE_HOURS = 20;      // 「あとで」を押したら次に出すまでの時間
+  const SNOOZE_HOURS = 20;      // 「後で」を押したら次に出すまでの時間
   const KEEP_FILES = 10;        // フォルダに残す日付つきファイルの数（このアプリの分だけ数える）
   const DEBOUNCE_MS = 8000;     // 最後の変更から何ミリ秒たったら書き出すか
   const MIN_GAP_MS = 60000;     // 書き出しの最短間隔
@@ -5006,7 +5029,7 @@ const AutoBackup = (() => {
     }
   }
   async function stop() {
-    if (!confirmBox('自動バックアップをやめますか？（3つのアプリすべてで止まります。保存済みのファイルは消えません）')) return;
+    if (!confirmBox('自動バックアップをやめますか？（3つのアプリ全てで止まります。保存済みのファイルは消えません）')) return;
     clearTimeout(timer); dir = null;
     try { await idbDel(); } catch (e) { /* 無視 */ }
     setStatus('off'); checkReminder();
@@ -5035,7 +5058,7 @@ const AutoBackup = (() => {
       btn('⬇ 今すぐ書き出す', 'primary', () => { AB_CONFIG.exportNow(); }),
       dir && status === 'need-permission' ? btn('▶ 自動バックアップを再開', '', resume) : null,
       status === 'off' ? btn('☁ 自動でバックアップする設定へ', '', showPanel) : null,
-      btn('あとで', '', () => { info.snoozeUntil = Date.now() + SNOOZE_HOURS * 3600e3; saveInfo(); removeAlert('ab-remind'); })
+      btn('後で', '', () => { info.snoozeUntil = Date.now() + SNOOZE_HOURS * 3600e3; saveInfo(); removeAlert('ab-remind'); })
     ].filter(Boolean));
   }
 
@@ -5061,7 +5084,7 @@ const AutoBackup = (() => {
     } else if (status === 'checking') {
       parts.push(line('確認中…'));
     } else if (status === 'off') {
-      parts.push(line('保存先のフォルダを一度だけ選ぶと、学習したあとに自動でそのフォルダへバックアップファイルを保存します。'));
+      parts.push(line('保存先のフォルダを一度だけ選ぶと、学習した後に自動でそのフォルダへバックアップファイルを保存します。'));
       parts.push(line(where));
       parts.push(group(btn('📁 保存先フォルダを選んで始める', 'primary', chooseFolder)));
     } else if (status === 'ready') {
@@ -5076,13 +5099,13 @@ const AutoBackup = (() => {
       parts.push(group(btn('📁 フォルダを選び直す', 'primary', chooseFolder), btn('やめる', 'danger-outline', stop)));
     } else if (status === 'error') {
       parts.push(line(`⚠ 自動で保存できませんでした（${lastError}）。別のフォルダを選ぶか、上の「全データを書き出す」を使ってください。`, 'color:inherit; font-weight:bold'));
-      parts.push(group(btn('もう一度ためす', 'primary', () => writeNow()), btn('フォルダを変える', '', chooseFolder), btn('やめる', 'danger-outline', stop)));
+      parts.push(group(btn('もう一度試す', 'primary', () => writeNow()), btn('フォルダを変える', '', chooseFolder), btn('やめる', 'danger-outline', stop)));
     }
     if (info) parts.push(line(`最後のバックアップ：${timeLabel(info.lastBackupAt)}${info.lastBackupAt ? (info.lastBackupAt === info.lastAutoAt ? '（自動）' : '（手動）') : ''}`, 'margin-top:8px'));
     if (status !== 'unsupported') {
       parts.push(h('details', { class: 'explain-fold', style: 'margin-top:6px' }, h('summary', null, 'データが消えたときの戻し方'),
         h('p', { class: 'small-muted', style: 'margin:6px 0 0' },
-          `いつもの「バックアップから戻す（書き出したファイルを読み込む）」で、保存先フォルダの「${filePrefix()}（日付）.json」のうち、いちばん新しい日付のファイルを選びます。日付ごとに${KEEP_FILES}個まで残しています。`)));
+          `いつもの「バックアップから戻す（書き出したファイルを読み込む）」で、保存先フォルダの「${filePrefix()}（日付）.json」のうち、一番新しい日付のファイルを選びます。日付ごとに${KEEP_FILES}個まで残しています。`)));
     }
     el.replaceChildren(...parts);
   }
@@ -5135,7 +5158,7 @@ const AutoBackup = (() => {
 const Cards = (() => {
   const MARK = '\n→ ';
   const CARD_RE = /^([\s\S]*?\S)\s*\n→\s*\[\[([^\[\]]+)\]\]\s*$/;
-  const DIRS = { d2t: '説明 → 用語', t2d: '用語 → 説明', mix: 'まぜる' };
+  const DIRS = { d2t: '説明 → 用語', t2d: '用語 → 説明', mix: '混ぜる' };
   const MODES = { flip: '🃏 めくる', write: '✍️ 書く' };
   const CHUNKS = [0, 10, 20, 30];
   const round = { n: 0, ok: 0, ng: [] };
@@ -5220,7 +5243,7 @@ const Cards = (() => {
   function renderSummary(atEnd) {
     const panel = $('practicePanel');
     clear(panel);
-    PhotoQ.figure(null);
+    PhotoQ.figure(null); renderMemo(null);
     const ng = round.ng.slice(), n = round.n, okN = round.ok;
     const left = state.list.length - state.index - 1;
     const proceed = (fn) => { resetRound(); fn(); };
@@ -5232,15 +5255,15 @@ const Cards = (() => {
     const goOn = () => proceed(() => { state.index++; renderQuestion(); });
     const lap = () => proceed(() => { buildList(); state.index = 0; renderQuestion(); });
     panel.appendChild(h('div', { class: 'tc-sum' },
-      h('div', { class: 'tc-sum-big' }, atEnd ? '🎉 1周おわり！' : `☕ ここまで ${n}枚`),
+      h('div', { class: 'tc-sum-big' }, atEnd ? '🎉 1周終わり！' : `☕ ここまで ${n}枚`),
       h('div', { class: 'tc-sum-score' }, h('span', { class: 'tc-ok' }, `○ ${okN}`), h('span', { class: 'tc-ng' }, `× ${ng.length}`)),
-      ng.length ? h('div', { class: 'tc-sum-list' }, h('div', { class: 'small-muted' }, 'まちがえた・まだのカード'),
+      ng.length ? h('div', { class: 'tc-sum-list' }, h('div', { class: 'small-muted' }, '間違えた・まだのカード'),
         h('div', null, ng.slice(0, 40).map(q => h('span', { class: 'tc-chip' }, partsOfText(q.text).term)), ng.length > 40 ? ` …ほか${ng.length - 40}枚` : null))
-        : h('div', { class: 'small-muted' }, okN ? 'ぜんぶ ○ ！ いい調子です。' : ''),
+        : h('div', { class: 'small-muted' }, okN ? '全部 ○ ！ いい調子です。' : ''),
       h('div', { class: 'control-group', style: 'justify-content:center; margin-top:12px' },
         ng.length ? h('button', { type: 'button', class: 'btn primary', id: 'tcRetry', onclick: retry }, `🔁 × の ${ng.length}枚だけもう一度`) : null,
-        atEnd ? h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), onclick: lap }, state.settings.cardShuffle ? '🔀 もう1周（まぜなおす）' : '↩ もう1周')
-          : h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), id: 'tcGoOn', onclick: goOn }, `続ける →（のこり ${left}枚）`),
+        atEnd ? h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), onclick: lap }, state.settings.cardShuffle ? '🔀 もう1周（混ぜ直す）' : '↩ もう1周')
+          : h('button', { type: 'button', class: 'btn' + (ng.length ? '' : ' primary'), id: 'tcGoOn', onclick: goOn }, `続ける →（残り ${left}枚）`),
         h('button', { type: 'button', class: 'btn small', onclick: () => proceed(() => setView('home')) }, '今日はここまで（一覧へ）'))));
     const first = panel.querySelector('.btn.primary'); if (first) focusSoft(first);
   }
@@ -5260,7 +5283,7 @@ const Cards = (() => {
       h('summary', null, `📇 ${DIRS[state.settings.cardDir]} ・ ${MODES[state.settings.cardMode].replace(/^\S+\s/, '')} ・ ${state.settings.cardChunk ? state.settings.cardChunk + '枚ごとにまとめ' : '区切らない'}（変える）`),
       h('div', { class: 'tc-setbody' }, seg('cardDir', DIRS, '向き'), seg('cardMode', MODES, 'やり方'),
         h('label', { class: 'tc-seg' }, h('span', { class: 'tc-seg-l' }, 'まとめ'), chunk),
-        h('label', { class: 'tc-seg' }, shuf, ' カードの順番をまぜる（「すべて（登録順）」のとき）')));
+        h('label', { class: 'tc-seg' }, shuf, ' カードの順番を混ぜる（「全て（登録順）」のとき）')));
   }
   /** カードの上に出す見出し。説明→用語 では、見出しが用語（別解も）を含む・用語に含まれるときは出さない */
   function titleFor(q, c, d2t) {
@@ -5303,7 +5326,7 @@ const Cards = (() => {
     const termEn = enTerm(c.alts[0]) && ttsApi() ? c.alts[0] : '';
     if (termEn) { const sb = ttsApi().button(termEn, '用語を読み上げ'); if (sb) (d2t ? back : front).querySelector('.tc-main').appendChild(sb); }
     if (termEn && !d2t) ttsApi().auto('anaume:card:' + q.id + ':' + state.startTime + ':f', termEn);
-    const showBack = () => { if (cur.flipped) return; cur.flipped = true; back.hidden = false; card.classList.add('flipped'); if (termEn && d2t) ttsApi().auto('anaume:card:' + q.id + ':' + state.startTime + ':b', termEn); };
+    const showBack = () => { if (cur.flipped) return; cur.flipped = true; back.hidden = false; showExplain(q, true); card.classList.add('flipped'); if (termEn && d2t) ttsApi().auto('anaume:card:' + q.id + ':' + state.startTime + ':b', termEn); };
     const grade = (ok) => { if (state.answered) return; showBack(); record(q, ok); go(1); };
     cur.grade = grade;
 
@@ -5336,11 +5359,11 @@ const Cards = (() => {
         input.classList.add(ok ? 'correct' : 'wrong'); input.readOnly = true;
         if (!ok) { corr.textContent = '正：' + c.alts.join(' / '); corr.hidden = false; }
         showBack();
-        const { s } = record(q, ok, !giveUp);
+        const { s, kind } = record(q, ok, !giveUp);
         if (giveUp) showResult(false, '答えを表示しました（「まだ」として記録しました）。');
-        else if (ok) showResult(true, `🎉 正解！（連続正解 ${s.streak}回）`);
+        else if (ok) showResult(true, kind === 'normal' ? `🎉 正解！（連続正解 ${s.streak}回）` : '🎉 正解！');
         else {
-          showResult(false, '❌ ちがいました（あとで「× だけもう一度」で出ます）。');
+          showResult(false, '❌ 違いました（後で「× だけもう一度」で出ます）。');
           $('resultArea').appendChild(h('div', { class: 'control-group', style: 'margin-top:6px' },
             h('button', { type: 'button', class: 'btn small', onclick: () => { overrideCorrect(); const i = round.ng.indexOf(q); if (i >= 0) { round.ng.splice(i, 1); round.ok++; } } }, '○ 表記ゆれなので正解にする')));
         }
@@ -5359,10 +5382,10 @@ const Cards = (() => {
       return;
     }
     // 用語 → 説明 を書く：機械では採点できないので、書いたあとに答えと見くらべて自分で ○× を付ける
-    const ta = h('textarea', { class: 'tc-ta', rows: '3', placeholder: '説明を自分のことばで書く（短くてOK・書かなくてもOK）', 'aria-label': '説明を書く' });
+    const ta = h('textarea', { class: 'tc-ta', rows: '3', placeholder: '説明を自分の言葉で書く（短くてOK・書かなくてもOK）', 'aria-label': '説明を書く' });
     body.appendChild(h('div', { class: 'tc-write' }, ta));
-    const look = h('button', { type: 'button', class: 'btn primary' }, '答えと見くらべる');
-    const ng = h('button', { type: 'button', class: 'btn danger-outline', hidden: true, onclick: () => grade(false) }, '× ちがった');
+    const look = h('button', { type: 'button', class: 'btn primary' }, '答えと見比べる');
+    const ng = h('button', { type: 'button', class: 'btn danger-outline', hidden: true, onclick: () => grade(false) }, '× 違った');
     const ok = h('button', { type: 'button', class: 'btn success', hidden: true, onclick: () => grade(true) }, '○ 合ってた');
     look.addEventListener('click', () => { showBack(); ta.readOnly = true; look.hidden = true; ng.hidden = false; ok.hidden = false; });
     cur.flip = () => look.click();
@@ -5401,8 +5424,8 @@ const Cards = (() => {
     const count = new Map();
     for (const q of state.questions) if (isCard(q)) count.set(q.set, (count.get(q.set) || 0) + 1);
     const boxes = all.map(n => h('input', { type: 'checkbox', value: n }));
-    const go = h('button', { type: 'button', class: 'btn primary small' }, '▶ えらんだ本で回す');
-    const upd = () => { const k = boxes.filter(b => b.checked).length; go.disabled = !k; go.textContent = k ? `▶ えらんだ ${k}冊で回す（${boxes.filter(b => b.checked).reduce((a, b) => a + (count.get(b.value) || 0), 0)}枚）` : '▶ 本をえらんでください'; };
+    const go = h('button', { type: 'button', class: 'btn primary small' }, '▶ 選んだ本で回す');
+    const upd = () => { const k = boxes.filter(b => b.checked).length; go.disabled = !k; go.textContent = k ? `▶ 選んだ ${k}冊で回す（${boxes.filter(b => b.checked).reduce((a, b) => a + (count.get(b.value) || 0), 0)}枚）` : '▶ 本を選んでください'; };
     boxes.forEach(b => b.addEventListener('change', upd));
     go.addEventListener('click', () => { const names = boxes.filter(b => b.checked).map(b => b.value); if (names.length) start(names); });
     upd();
@@ -5575,10 +5598,10 @@ const DataBox = (() => {
       h('div', { class: 'db-ptitle' }, h('strong', null, '💾 データの書き出し・読み込み'),
         h('span', { class: 'small-muted' }, '　作ったパソコン → Chromebook へ単元を渡すときや、控えをとるときに')),
       h('div', { class: 'control-group' }, fileIn,
-        h('button', { type: 'button', class: 'btn primary', onclick: chooser }, '📤 単元をえらんで書き出す'),
+        h('button', { type: 'button', class: 'btn primary', onclick: chooser }, '📤 単元を選んで書き出す'),
         h('button', { type: 'button', class: 'btn', onclick: () => fileIn.click() }, '📂 読み込む（今のデータに足す）'),
         h('button', { type: 'button', class: 'btn', onclick: () => exportAll() }, '⬇ 全データを書き出す（控え）')),
-      h('div', { class: 'small-muted', style: 'margin-top:4px' }, '渡しかた：パソコンで「📤 単元をえらんで書き出す」→ できたファイルを Chromebook に移す → Chromebook のこの画面で「📂 読み込む」。Chromebook の問題と記録は消えません。'));
+      h('div', { class: 'small-muted', style: 'margin-top:4px' }, '渡しかた：パソコンで「📤 単元を選んで書き出す」→ できたファイルを Chromebook に移す → Chromebook のこの画面で「📂 読み込む」。Chromebook の問題と記録は消えません。'));
   }
 
   // ---------------- 書き出し：単元をえらぶ ----------------
@@ -5607,7 +5630,7 @@ const DataBox = (() => {
       for (const [b, list] of groupBoxes) { const k = list.filter(n => boxes.get(n).checked).length; b.checked = k === list.length; b.indeterminate = k > 0 && k < list.length; }
       const p = picked(), nq = p.reduce((a, n) => a + counts.get(n), 0), np = p.reduce((a, n) => a + (photo.get(n) || 0), 0);
       goBtn.disabled = !p.length;
-      goBtn.textContent = p.length ? `⬇ えらんだ ${p.length}単元（${nq}問）を書き出す` : '単元をえらんでください';
+      goBtn.textContent = p.length ? `⬇ 選んだ ${p.length}単元（${nq}問）を書き出す` : '単元を選んでください';
       info.textContent = np ? `📷 写真から作った問題が ${np}問あります。元の写真も一緒に入るので、ファイルが大きくなります。` : '';
     };
     const groupBox = (list) => { const b = h('input', { type: 'checkbox' }); b.addEventListener('change', () => { list.forEach(n => { boxes.get(n).checked = b.checked; }); update(); }); groupBoxes.push([b, list]); return b; };
@@ -5627,11 +5650,11 @@ const DataBox = (() => {
     // いま一覧で見ている単元（続きから）を初めからチェック
     for (const n of state.settings.sets || []) if (boxes.has(n)) boxes.get(n).checked = true;
     update();
-    open('📤 単元をえらんで書き出す', h('div', null,
-      h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '教科の名前にチェックすると、その中の単元を全部えらびます。できたファイルは、もう一台の「📂 読み込む」で今のデータに足せます。'),
+    open('📤 単元を選んで書き出す', h('div', null,
+      h('p', { class: 'small-muted', style: 'margin:0 0 8px' }, '教科の名前にチェックすると、その中の単元を全部選びます。できたファイルは、もう一台の「📂 読み込む」で今のデータに足せます。'),
       listEl,
-      h('label', { class: 'check-label', style: 'margin-top:10px; display:block' }, withStats, ' 学習の記録（○×）もつける'),
-      h('div', { class: 'small-muted' }, 'Chromebook に新しい単元を渡すときは、つけないでください（Chromebook では自分の記録で始まります）。'),
+      h('label', { class: 'check-label', style: 'margin-top:10px; display:block' }, withStats, ' 学習の記録（○×）も付ける'),
+      h('div', { class: 'small-muted' }, 'Chromebook に新しい単元を渡すときは、付けないでください（Chromebook では自分の記録で始まります）。'),
       info,
       h('div', { class: 'control-group', style: 'margin-top:10px' }, goBtn)));
   }
@@ -5693,13 +5716,13 @@ const DataBox = (() => {
         h('li', null, `新しく足す問題：${plan.add.length}問`),
         plan.same ? h('li', null, `もう入っている問題：${plan.same}問（そのまま）`) : null,
         plan.dup ? h('li', null, `中身がまったく同じ問題：${plan.dup}問（足しません）`) : null,
-        plan.changed.length ? h('li', null, `同じ問題で中身が直っているもの：${plan.changed.length}問　`, h('label', { class: 'check-label' }, upd, ' ファイルのほうに入れかえる（記録はそのまま）')) : null),
+        plan.changed.length ? h('li', null, `同じ問題で中身が直っているもの：${plan.changed.length}問　`, h('label', { class: 'check-label' }, upd, ' ファイルのほうに入れ替える（記録はそのまま）')) : null),
       vq.errors.length ? h('div', { class: 'small-muted' }, `※ 壊れていた${vq.errors.length}問は読み飛ばします。`) : null,
       h('div', { class: 'small-muted', style: 'margin-top:4px' }, '今ある問題・記録・学習時間は消えません。'),
       h('div', { class: 'control-group', style: 'margin-top:10px' },
         h('button', { type: 'button', class: 'btn primary', disabled: !plan.add.length && !plan.changed.length && !(isPack && nImg), onclick: doAdd },
           plan.add.length || plan.changed.length ? '＋ 今のデータに足す' : '足すものはありません'),
-        isPack ? null : h('button', { type: 'button', class: 'btn danger-outline', onclick: () => { close(); restoreFromText(text, 'ファイル'); } }, '⚠ 今のデータと全部置きかえる（控えから戻すとき）')));
+        isPack ? null : h('button', { type: 'button', class: 'btn danger-outline', onclick: () => { close(); restoreFromText(text, 'ファイル'); } }, '⚠ 今のデータと全部置き換える（控えから戻すとき）')));
     open('📂 読み込み', body);
     return { plan, isPack, isBackup, doAdd };
   }

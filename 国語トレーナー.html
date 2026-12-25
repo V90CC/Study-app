@@ -6,7 +6,7 @@
 <!-- 外部への通信をしない設定（同期をオンにしたときの Google Apps Script だけ許可。ほかのアプリと同じ） -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
 <title>国語トレーナー</title>
-<!-- 国語トレーナー v1.2.2（2026-12-23 部品の版を上げただけ：study_kit.js 1.5.0（スマホの幅・ボタンの文字を漢字に））／v1.2.1（2026-12-22 study_kit.js 1.4.0 を ?v= で読むだけ。見た目は同じ）／v1.2.0（2026-12-16）。必要なファイル：study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js（同じフォルダ）。sync.js があれば同期する。
+<!-- 国語トレーナー v1.3.0（2026-12-25 本物のブラウザで全部の画面を見て直した：識別の問題で聞いている部分が分かるように、助動詞の活用表の幅、選択肢、ひらがな）／v1.2.2（2026-12-23 部品の版を上げただけ：study_kit.js 1.5.0（スマホの幅・ボタンの文字を漢字に））／v1.2.1（2026-12-22 study_kit.js 1.4.0 を ?v= で読むだけ。見た目は同じ）／v1.2.0（2026-12-16）。必要なファイル：study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js（同じフォルダ）。sync.js があれば同期する。
      ホームの ⚙「🧪 新しい機能」でオンにした分だけ出る。 -->
 <style>
 :root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--line:#334155;--tx:#f1f5f9;--sub:#94a3b8;--amber:#f59e0b;--ok:#34d399;--ng:#fb7185;--blue:#38bdf8;}
@@ -161,29 +161,33 @@ details summary{cursor:pointer;margin:4px 0}
 .kt{display:inline-block;margin:0 .12em;white-space:nowrap}
 .ybox{background:#0b1222;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:16px;line-height:1.9;white-space:pre-wrap}
 .ycard{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.kbun b{color:#fcd34d;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.htable.aux .af{display:block;line-height:1.35}.htable.aux .af+.af{margin-top:6px}
+.htable.aux th,.htable.aux td{word-break:keep-all;white-space:normal;overflow-wrap:normal}
+@media (max-width:480px){.htable.aux{font-size:13px;margin-left:0;margin-right:0}.htable.aux th,.htable.aux td{padding:5px 3px}}
 .kt sub{font-size:13px;color:var(--amber);font-weight:800;margin-left:1px}
 </style>
 </head>
 <body data-view="home">
 <noscript><div style="padding:14px;background:#fee2e2;color:#7f1d1d">このファイルはパソコンやスマホのブラウザ（Chrome・Edge・Safari）で開いてください。</div></noscript>
-<div class="wrap" id="app"><div class="card">読みこみ中…（動かないときは、study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js が同じフォルダにあるか確かめてください）</div></div>
+<div class="wrap" id="app"><div class="card">読み込み中…（動かないときは、study_kit.js・kokugo_pack.js・kokugo_more.js・kokugo_ai.js が同じフォルダにあるか確かめてください）</div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="sync.js?v=1.11.0" data-app="kokugo"></script>
+<script src="sync.js?v=1.13.1" data-app="kokugo"></script>
 <script src="study_kit.js?v=1.5.0"></script>
-<script src="kokugo_pack.js"></script>
-<script src="kokugo_more.js"></script>
-<script src="kokugo_ai.js"></script>
+<script src="kokugo_pack.js?v=1.1.0"></script>
+<script src="kokugo_more.js?v=1.1.0"></script>
+<script src="kokugo_ai.js?v=1.1.0"></script>
 <script>
-// 国語トレーナー v1.2.0：教材は kokugo_pack.js（古文・漢文）・kokugo_more.js（古典単語315・現代文）・kokugo_ai.js（読解・訳を Claude で採点）。画面・記録・復習は study_kit.js
+// 国語トレーナー v1.3.0：教材は kokugo_pack.js（古文・漢文）・kokugo_more.js（古典単語315・現代文）・kokugo_ai.js（読解・訳を Claude で採点）。画面・記録・復習は study_kit.js
 (function () {
-  if (!window.StudyKit || !window.KOKUGO_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か kokugo_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
+  if (!window.StudyKit || !window.KOKUGO_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か kokugo_pack.js が読み込めませんでした。同じフォルダに置いてください。</div>'; return; }
   const AI = window.KOKUGO_AI;
   window.__kitApp = StudyKit.start({
-    app: 'kokugo', title: '国語トレーナー', icon: '📜', version: '1.2.0', len: 5, testLen: 10,
+    app: 'kokugo', title: '国語トレーナー', icon: '📜', version: '1.3.0', len: 5, testLen: 10,
     groups: KOKUGO_PACK.groups,
     aiUI: AI ? q => AI.aiUI(q) : null,
     aiBind: AI ? (q, done, tools) => AI.aiBind(q, done, tools) : null,
-    help: '<ul><li>古文の活用・助動詞、漢文の返り点・句法、古典単語315、現代文の漢字・口語文法、読解・訳の練習です（⚙ でオンにしたものだけ出ます）。</li><li>書いて答える問題は、ひらがなでも漢字まじりでもOK（カタカナもOK）。</li><li>返り点は、読む順に字をおします。まちがえておしたら、下にならんだ字をおすと もどせます。</li><li>💡ヒントを見てから正解しても ⭕ です。</li><li>✍️ 読解・訳は1回1問。書いたら「採点の文をコピー」して Claude のアプリに貼って送り、返事を貼りもどすと点数を読みとります。参考の答えを見て自分で採点してもOK。7割で合格です。このアプリはどこにも送りません。</li></ul>'
+    help: '<ul><li>古文の活用・助動詞、漢文の返り点・句法、古典単語315、現代文の漢字・口語文法、読解・訳の練習です（⚙ でオンにしたものだけ出ます）。</li><li>書いて答える問題は、ひらがなでも漢字まじりでもOK（カタカナもOK）。</li><li>返り点は、読む順に字を押します。間違えて押したら、下に並んだ字を押すと戻せます。</li><li>💡ヒントを見てから正解しても ⭕ です。</li><li>✍️ 読解・訳は1回1問。書いたら「採点の文をコピー」して Claude のアプリに貼って送り、返事を貼り戻すと点数を読み取ります。参考の答えを見て自分で採点してもOK。7割で合格です。このアプリはどこにも送りません。</li></ul>'
   });
 })();
 </script>

@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare.js v1.4.1（2026-12-23 カードの「式・単位・例」に内部の印 《C:…》 が出ていたのを消した）／v1.4.0（2026-12-22 理科を物理・化学・生物・地学の大分類で選ぶ）／v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
+// nagare.js v1.5.0（2026-12-25 漢字・問題の地図の作り直しに合わせた版の数）／v1.4.1（2026-12-23 カードの「式・単位・例」に内部の印 《C:…》 が出ていたのを消した）／v1.4.0（2026-12-22 理科を物理・化学・生物・地学の大分類で選ぶ）／v1.3.0（2026-12-21 トレーナーの答え合わせで語を押すとカード）／v1.2.0（2026-12-21 まちがいの選択肢はその段の語だけ）／v1.1.0（2026-12-20）— 社会・理科の「流れで覚える」用語データの共通部品
 // -------------------------------------------------------------------------
 //  ・データ：nagare/index.js（単元の表・中学の順・旧用語の引き継ぎ表）は <script> で先に読む。
 //    単元の中身 nagare/<単元>.js は、開くときに1つずつ読む（全部で約11MB。1単元は 30〜180KB）。
@@ -17,7 +17,7 @@
 (function () {
   'use strict';
   if (window.Nagare) return;
-  const VERSION = '1.4.1';
+  const VERSION = '1.5.0';
   const me = document.currentScript;
   const BASE = ((me && me.src) ? me.src.replace(/[^/]*$/, '') : '') + 'nagare/';
   const S = { units: {}, idx: null, terms: null, maps: {}, waits: {} };
@@ -38,7 +38,7 @@
     return new Promise((res, rej) => {
       const s = document.createElement('script');
       s.src = BASE + name + '.js?v=' + encodeURIComponent(dataVer());
-      s.onload = () => res(); s.onerror = () => rej(new Error('読みこめませんでした：nagare/' + name + '.js'));
+      s.onload = () => res(); s.onerror = () => rej(new Error('読み込めませんでした：nagare/' + name + '.js'));
       (document.head || document.documentElement).appendChild(s);
     });
   }
@@ -124,7 +124,7 @@
     const r = Math.random();
     const head = (txt) => `<div class="sub">${txt}</div>`;
     const forms = {
-      blank() {   // 文の空らん
+      blank() {   // 文の空欄
         if (!s) return null;
         const tok = findTok(s.h, t.id);
         const label = tok.label || t.w;
@@ -132,7 +132,7 @@
         const sent = esc(mask(before, t)) + '<b class="nblank">［　？　］</b>' + esc(mask(after, t));
         if (label.length <= 8 && r < 0.12) {
           const ans = [label, t.w, t.w0, baseW(t.w), t.y].filter(Boolean);
-          return { kind: 'text', stem: head('［　？　］に入る語を書こう（ひらがなでもOK）') + sent, ans, kana: true, placeholder: 'ここに入れる', hint: `はじめの字：「${esc(label[0])}」（${label.length}字）`, key, note, short };
+          return { kind: 'text', stem: head('［　？　］に入る語を書こう（ひらがなでもOK）') + sent, ans, kana: true, placeholder: 'ここに入れる', hint: `初めの字：「${esc(label[0])}」（${label.length}字）`, key, note, short };
         }
         const os = others(u, t, 3, false, L, before + after), ws = os.map(x => esc(x.w || x));
         return ws.length >= 2 ? choiceQ(head('［　？　］に入る語は？') + sent, esc(label), ws, { key, note: note + othersLine(os), short }) : null;
@@ -194,7 +194,7 @@
     const back = cardHist.length ? `<button type="button" data-ncback>← 前のカードに戻る</button>` : '';
     return `<h3>${esc(t.w)}</h3><div class="ny">${esc(t.y && t.y !== t.w ? t.y : '')}${t.yr ? '　' + esc(t.yr) + (/^\d+$/.test(t.yr) ? '年' : '') : ''}　（${esc(SUB[u.s] || '')} ${esc(u.id)} ${esc(m.t || u.t || '')}）</div>
       <span class="ntag">${esc(LVNAME[t.lv] || '')}の段</span>${t.k ? `<span class="ntag">${esc(t.k)}</span>` : ''}
-      <dl><dt>説明</dt><dd>${esc(plain(t.ex))}</dd>${t.fm ? `<dt>式・単位・例</dt><dd>${esc(plain(t.fm))}</dd>` : ''}${cfs ? `<dt>まぎらわしい語</dt><dd>${cfs}</dd>` : ''}</dl>
+      <dl><dt>説明</dt><dd>${esc(plain(t.ex))}</dd>${t.fm ? `<dt>式・単位・例</dt><dd>${esc(plain(t.fm))}</dd>` : ''}${cfs ? `<dt>紛らわしい語</dt><dd>${cfs}</dd>` : ''}</dl>
       <div class="nbar">${back}<a href="${esc(readHref(u, '&t=' + encodeURIComponent(t.id)))}">📖 「流れで読む」で開く</a><button type="button" data-ncclose>閉じる</button></div>`;
   }
   function showCard(id, from) {
@@ -205,8 +205,8 @@
     const put = h => { cardEl.innerHTML = h; cardEl.classList.add('on'); cardEl.scrollTop = 0; const f = cardEl.querySelector('[data-ncclose]'); if (f && f.focus) f.focus({ preventScroll: true }); };
     const draw = () => { const t = findTerm(id); if (t) put(cardHtml(t, S.units[unitOfId(id)])); else put('<p>この語のカードが見つかりませんでした。</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>'); };
     if (S.units[unitOfId(id)]) return draw();
-    put('<p>読みこみ中…</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>');
-    return loadUnit(unitOfId(id)).then(() => { if (cardCur === id) draw(); }).catch(() => { if (cardCur === id) put('<p>この語の単元のファイルが読みこめませんでした（nagare フォルダを確かめてください）。</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>'); });
+    put('<p>読み込み中…</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>');
+    return loadUnit(unitOfId(id)).then(() => { if (cardCur === id) draw(); }).catch(() => { if (cardCur === id) put('<p>この語の単元のファイルが読み込めませんでした（nagare フォルダを確かめてください）。</p><div class="nbar"><button type="button" data-ncclose>閉じる</button></div>'); });
   }
   function closeCard() { if (cardEl) { cardEl.classList.remove('on'); cardEl.innerHTML = ''; } cardHist = []; cardCur = ''; }
   // 説明の最初の1文（data-nsum）を入れる。答え合わせの画面が描かれたら入れる
@@ -279,7 +279,7 @@
     };
     const O = S.idx.orders;
     if (app === 'shakai') {
-      mk('n-chu-reki', 'chu', '📜', '歴史（中学）', '日本史と世界史を、教科書の順に混ぜてならべています（中学の段の語）。', O.chu.rekishi.map(M), m => m.s === 'W' ? (m.e.split('〜')[0]) : m.e.replace('原始', '古代').split('〜')[0], m => m.s === 'W' ? '🌐 ' : '');
+      mk('n-chu-reki', 'chu', '📜', '歴史（中学）', '日本史と世界史を、教科書の順に混ぜて並べています（中学の段の語）。', O.chu.rekishi.map(M), m => m.s === 'W' ? (m.e.split('〜')[0]) : m.e.replace('原始', '古代').split('〜')[0], m => m.s === 'W' ? '🌐 ' : '');
       mk('n-chu-chiri', 'chu', '🗺', '地理（中学）', '世界地理（中1）→ 日本地理（中2）の順です。', O.chu.chiri.map(M), m => /日本/.test(m.e) ? '日本の地理' : '世界の地理');
       mk('n-ko-J', 'ko', '📜', '日本史', '日本史探究の順です。', O.ko.J.map(M), m => m.e.split('〜')[0]);
       mk('n-ko-W', 'ko', '🌐', '世界史', '世界史探究の順です（中学の範囲から近現代まで）。', O.ko.W.map(M), m => m.e.split('〜')[0]);

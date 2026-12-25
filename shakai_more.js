@@ -1,5 +1,5 @@
 // =========================================================================
-// shakai_more.js v1.0.0（2026-12-16）— 社会トレーナーの教材パック（追加分：地理・公民）
+// shakai_more.js v1.1.0（2026-12-25 雨温図の文字の重なり・解説に答えの数・ひらがなを漢字に）（1.0.0 2026-12-16）— 社会トレーナーの教材パック（追加分：地理・公民）
 //   地理（feature 'chiri'）：時差（経度の差・時刻）、県庁所在地、7地方区分、日本の気候（雨温図）、世界の気候帯（雨温図）、地形図の縮尺・等高線
 //   公民（feature 'koumin'）：三権のしごと、三権のおさえあい、数で覚える政治のしくみ、基本的人権の分類、ドント式、為替（円高・円安）
 //  shakai_pack.js のあとに読みこむ（SHAKAI_PACK.groups に足す）。答えはすべてコードで決まる問題だけ。
@@ -80,25 +80,25 @@
   // ================================================================ 地理：雨温図（日本・世界）
   // 特ちょうがわかるように作った月ごとの気温（℃）と降水量（mm）。出すたびに少しだけゆらす
   const JCLIM = {
-    hokkaido: { name: '北海道の気候', t: [-4, -3, 1, 7, 12, 16, 20, 22, 18, 12, 5, -1], p: [100, 85, 75, 60, 60, 65, 95, 120, 130, 105, 105, 105], why: '冬の寒さがきびしく（1月は0℃より下）、梅雨がないので6月の降水量が少ない。' },
-    nihonkai: { name: '日本海側の気候', t: [3, 3, 6, 12, 17, 21, 25, 27, 23, 17, 11, 6], p: [270, 170, 150, 110, 110, 160, 220, 150, 210, 180, 250, 300], why: '冬（12・1月）の降水量（雪）が多い。北西の季節風が日本海で水分をふくみ、山地にぶつかるため。' },
+    hokkaido: { name: '北海道の気候', t: [-4, -3, 1, 7, 12, 16, 20, 22, 18, 12, 5, -1], p: [100, 85, 75, 60, 60, 65, 95, 120, 130, 105, 105, 105], why: '冬の寒さが厳しく（1月は0℃より下）、梅雨がないので6月の降水量が少ない。' },
+    nihonkai: { name: '日本海側の気候', t: [3, 3, 6, 12, 17, 21, 25, 27, 23, 17, 11, 6], p: [270, 170, 150, 110, 110, 160, 220, 150, 210, 180, 250, 300], why: '冬（12・1月）の降水量（雪）が多い。北西の季節風が日本海で水分を含み、山地にぶつかるため。' },
     taiheiyo: { name: '太平洋側の気候', t: [5, 6, 9, 14, 19, 22, 26, 27, 24, 18, 13, 8], p: [50, 60, 115, 130, 140, 170, 155, 170, 210, 200, 95, 55], why: '夏から秋に降水量が多く（梅雨・台風・南東の季節風）、冬は晴れて乾燥する。' },
-    chuo: { name: '中央高地（内陸）の気候', t: [0, 1, 4, 10, 16, 20, 24, 25, 20, 13, 7, 2], p: [35, 45, 80, 75, 100, 130, 135, 95, 125, 100, 55, 30], why: '一年じゅう降水量が少なく、夏と冬の気温の差が大きい。冬は0℃近くまで下がる。' },
-    setouchi: { name: '瀬戸内の気候', t: [5, 6, 9, 15, 20, 23, 27, 29, 24, 18, 12, 7], p: [35, 50, 85, 90, 115, 170, 180, 90, 140, 80, 55, 35], why: '一年じゅう降水量が少なく、冬もおだやか（5℃くらい）。中国山地と四国山地が季節風をさえぎるため。' },
-    nansei: { name: '南西諸島の気候', t: [17, 17, 19, 21, 24, 27, 29, 29, 27, 25, 22, 19], p: [100, 115, 140, 165, 230, 250, 140, 240, 260, 150, 110, 100], why: '一年じゅう暖かく（1月でも15℃以上）、降水量が多い（梅雨・台風）。' }
+    chuo: { name: '中央高地（内陸）の気候', t: [0, 1, 4, 10, 16, 20, 24, 25, 20, 13, 7, 2], p: [35, 45, 80, 75, 100, 130, 135, 95, 125, 100, 55, 30], why: '一年中降水量が少なく、夏と冬の気温の差が大きい。冬は0℃近くまで下がる。' },
+    setouchi: { name: '瀬戸内の気候', t: [5, 6, 9, 15, 20, 23, 27, 29, 24, 18, 12, 7], p: [35, 50, 85, 90, 115, 170, 180, 90, 140, 80, 55, 35], why: '一年中降水量が少なく、冬もおだやか（5℃くらい）。中国山地と四国山地が季節風を遮るため。' },
+    nansei: { name: '南西諸島の気候', t: [17, 17, 19, 21, 24, 27, 29, 29, 27, 25, 22, 19], p: [100, 115, 140, 165, 230, 250, 140, 240, 260, 150, 110, 100], why: '一年中暖かく（1月でも15℃以上）、降水量が多い（梅雨・台風）。' }
   };
   const WCLIM = {
-    nettai: { name: '熱帯', t: [26, 27, 27, 28, 28, 27, 27, 27, 27, 27, 27, 26], p: [240, 220, 250, 260, 200, 170, 160, 180, 170, 200, 250, 260], why: 'いちばん寒い月でも18℃以上。一年じゅう暑い。' },
-    kansou: { name: '乾燥帯', t: [14, 16, 20, 25, 30, 33, 34, 34, 31, 26, 20, 15], p: [8, 6, 5, 3, 1, 0, 0, 0, 0, 2, 5, 8], why: '一年じゅう雨がほとんど降らない（年降水量がとても少ない）。' },
-    ontai: { name: '温帯', t: [4, 6, 10, 15, 20, 25, 28, 28, 24, 18, 12, 6], p: [50, 60, 90, 100, 110, 170, 150, 140, 110, 60, 50, 40], why: '四季があり、いちばん寒い月も－3℃より上。日本の多くの地域と同じ。' },
+    nettai: { name: '熱帯', t: [26, 27, 27, 28, 28, 27, 27, 27, 27, 27, 27, 26], p: [240, 220, 250, 260, 200, 170, 160, 180, 170, 200, 250, 260], why: '一番寒い月でも18℃以上。一年中暑い。' },
+    kansou: { name: '乾燥帯', t: [14, 16, 20, 25, 30, 33, 34, 34, 31, 26, 20, 15], p: [8, 6, 5, 3, 1, 0, 0, 0, 0, 2, 5, 8], why: '一年中雨がほとんど降らない（年降水量がとても少ない）。' },
+    ontai: { name: '温帯', t: [4, 6, 10, 15, 20, 25, 28, 28, 24, 18, 12, 6], p: [50, 60, 90, 100, 110, 170, 150, 140, 110, 60, 50, 40], why: '四季があり、一番寒い月も－3℃より上。日本の多くの地域と同じ。' },
     reitai: { name: '冷帯（亜寒帯）', t: [-9, -8, -2, 6, 13, 17, 19, 17, 11, 5, -1, -6], p: [50, 40, 35, 40, 50, 80, 90, 80, 70, 65, 55, 50], why: '冬はとても寒い（－3℃より下）が、夏は10℃より上になる。タイガ（針葉樹林）が広がる。' },
-    kantai: { name: '寒帯', t: [-26, -27, -26, -18, -6, 2, 5, 4, 0, -9, -18, -23], p: [5, 5, 5, 5, 5, 8, 20, 25, 15, 12, 7, 5], why: 'いちばん暖かい月でも10℃より下。' }
+    kantai: { name: '寒帯', t: [-26, -27, -26, -18, -6, 2, 5, 4, 0, -9, -18, -23], p: [5, 5, 5, 5, 5, 8, 20, 25, 15, 12, 7, 5], why: '一番暖かい月でも10℃より下。' }
   };
   const r1 = x => Math.round(x * 10) / 10;
   function wiggle(c) { const dt = (Math.random() - 0.5) * 1.6; return { t: c.t.map(v => r1(v + dt + (Math.random() - 0.5) * 0.4)), p: c.p.map(v => Math.max(0, Math.round(v * (0.93 + Math.random() * 0.14)))) }; }
   /** 雨温図（棒：降水量、線：気温）。数はゆらした値 */
   function uonSVG(d) {
-    const W = 320, H = 210, L = 38, R = 40, Tp = 14, B = 30, w = W - L - R, h = H - Tp - B;
+    const W = 320, H = 224, L = 38, R = 40, Tp = 28, B = 30, w = W - L - R, h = H - Tp - B;
     const tmin = -30, tmax = 40, pmax = 400;
     const ty = v => Tp + h * (tmax - v) / (tmax - tmin), py = v => Tp + h * (1 - Math.min(v, pmax) / pmax);
     const bx = i => L + w * (i + 0.15) / 12, bw = w * 0.7 / 12, cx = i => L + w * (i + 0.5) / 12;
@@ -109,7 +109,7 @@
     s += `<polyline fill="none" stroke="#f87171" stroke-width="2.2" points="${d.t.map((v, i) => `${cx(i)},${ty(v)}`).join(' ')}"/>`;
     d.t.forEach((v, i) => { s += `<circle cx="${cx(i)}" cy="${ty(v)}" r="2.4" fill="#f87171"/>`; });
     for (let i = 0; i < 12; i++) s += `<text x="${cx(i)}" y="${H - B + 13}" font-size="10" text-anchor="middle" fill="#cbd5e1">${i + 1}</text>`;
-    s += `<text x="${L - 30}" y="10" font-size="10" fill="#fca5a5">気温℃</text><text x="${L + w - 6}" y="10" font-size="10" fill="#7dd3fc">降水量mm</text><text x="${L + w / 2}" y="${H - 3}" font-size="10" text-anchor="middle" fill="#94a3b8">月</text></svg>`;
+    s += `<text x="4" y="13" font-size="11" fill="#fca5a5">気温（℃）</text><text x="${W - 4}" y="13" font-size="11" text-anchor="end" fill="#7dd3fc">降水量（mm）</text><text x="${L + w / 2}" y="${H - 3}" font-size="10" text-anchor="middle" fill="#94a3b8">月</text></svg>`;
     return s;
   }
   const sum = a => a.reduce((x, y) => x + y, 0);
@@ -121,8 +121,8 @@
       key: key + id, hint, steps: [`${c.name}：${c.why}`], short: `雨温図（${c.name}）`, chk: { t: key, id, d } });
     return q;
   }
-  const qUon = () => climQ(JCLIM, 'uj:', '日本の気候', '①1月が15℃以上 → 南西諸島 ②1月が0℃よりずっと下 → 北海道 ③冬の降水量が夏より多い → 日本海側 ④一年じゅう少なくて冬が0℃近く → 中央高地 ⑤一年じゅう少なくて冬がおだやか → 瀬戸内 ⑥夏に多く冬に少ない → 太平洋側');
-  const qSekai = () => climQ(WCLIM, 'uw:', '世界の気候帯', '①いちばん暖かい月が10℃より下 → 寒帯 ②いちばん寒い月が18℃以上 → 熱帯 ③雨がほとんど降らない → 乾燥帯 ④冬が－3℃より下 → 冷帯 ⑤どれでもない → 温帯');
+  const qUon = () => climQ(JCLIM, 'uj:', '日本の気候', '①1月が15℃以上 → 南西諸島 ②1月が0℃よりずっと下 → 北海道 ③冬の降水量が夏より多い → 日本海側 ④一年中少なくて冬が0℃近く → 中央高地 ⑤一年中少なくて冬がおだやか → 瀬戸内 ⑥夏に多く冬に少ない → 太平洋側');
+  const qSekai = () => climQ(WCLIM, 'uw:', '世界の気候帯', '①一番暖かい月が10℃より下 → 寒帯 ②一番寒い月が18℃以上 → 熱帯 ③雨がほとんど降らない → 乾燥帯 ④冬が－3℃より下 → 冷帯 ⑤どれでもない → 温帯');
 
   // ================================================================ 地理：地形図
   const SCALES = [[25000, '2万5千分の1'], [50000, '5万分の1']];
@@ -138,7 +138,7 @@
       const cm = int(1, 16) / 2;   // 0.5cm きざみ
       const m = cm * S / 100;
       return { kind: 'num', stem: `${sn}の地形図で、地図上の長さが <b>${cm}cm</b>。実際の距離は何m？`, fields: [{ exact: m, dp: 0, unit: 'm' }], key: 'sk:' + S,
-        hint: '実際の距離 ＝ 地図上の長さ × 縮尺の分母。cm を m にするには 100 でわる。', steps: [`${cm}cm × ${S} ＝ ${cm * S}cm ＝ ${m}m`], short: `${sn}で${cm}cm`, chk: { t: 'm', S, cm } };
+        hint: '実際の距離 ＝ 地図上の長さ × 縮尺の分母。cm を m にするには 100 で割る。', steps: [`${cm}cm × ${S} ＝ ${cm * S}cm ＝ ${m}m`], short: `${sn}で${cm}cm`, chk: { t: 'm', S, cm } };
     }
     const cm = int(1, 16) / 2, m = cm * S / 100;
     return { kind: 'num', stem: `実際の距離が <b>${m >= 1000 ? (m / 1000) + 'km' : m + 'm'}</b> のとき、${sn}の地形図では何cm？`, fields: [{ exact: cm, dp: 1, unit: 'cm' }], key: 'sk:' + S,
@@ -147,6 +147,7 @@
 
   // ================================================================ 公民：三権
   const BR = ['国会', '内閣', '裁判所'];
+  const disp = x => x.replace('もとづいて', '基づいて').replace('あたえる', '与える').replace('ふくめて', '含めて').replace('使われはじめた', '使われ始めた');   // WORK の文と NUMS の問いは記録のキーなので、見た目だけ変える
   const WORK = [
     ['法律を制定する', 0], ['予算を議決する', 0], ['内閣総理大臣を指名する', 0], ['条約を承認する', 0], ['弾劾裁判所を設置する', 0], ['憲法改正を発議する', 0], ['国政調査権を使って政治を調べる', 0],
     ['法律にもとづいて政治を行う（行政）', 1], ['予算を作成して国会に出す', 1], ['外国と条約を締結する', 1], ['最高裁判所の長官を指名する', 1], ['最高裁判所の長官以外の裁判官を任命する', 1], ['政令を定める', 1], ['天皇の国事行為に助言と承認をあたえる', 1],
@@ -155,8 +156,8 @@
   function qSanken(ctx) {
     const x = ctx.pickItem(WORK, x => 'sw:' + x.w);
     const cs = BR.slice();
-    return { kind: 'choice', stem: `「<b>${x.w}</b>」のは、どこ？`, choices: cs, ans: x.b, key: 'sw:' + x.w,
-      hint: '国会＝法律をつくる（立法）、内閣＝法律にもとづいて行う（行政）、裁判所＝裁く（司法）。「指名」「承認」「議決」は国会が多い。', steps: [`${x.w} → ${BR[x.b]}`], short: x.w, chk: { t: 'sw', w: x.w } };
+    return { kind: 'choice', stem: `「<b>${disp(x.w)}</b>」のは、どこ？`, choices: cs, ans: x.b, key: 'sw:' + x.w,
+      hint: '国会＝法律をつくる（立法）、内閣＝法律に基づいて行う（行政）、裁判所＝裁く（司法）。「指名」「承認」「議決」は国会が多い。', steps: [`${disp(x.w)} → ${BR[x.b]}`], short: disp(x.w), chk: { t: 'sw', w: x.w } };
   }
   // おさえあい：[から, へ, 内容]（国民も入れる）
   const ARROW = [['国会', '内閣', '内閣不信任の決議'], ['内閣', '国会', '衆議院の解散'], ['国会', '裁判所', '弾劾裁判（裁判官をやめさせるかの裁判）'], ['裁判所', '国会', '違憲立法審査（法律が憲法に違反していないかの審査）'],
@@ -166,7 +167,7 @@
     const arrow = a => `${a[0]} → ${a[1]}`;
     if (Math.random() < 0.5) return choiceQ(`三権分立の図で、<b>${arrow(x)}</b> の矢印にあてはまるのは？`, x[2], ARROW.filter(y => y !== x).map(y => y[2]), { key: 'ar:' + x[0] + x[1],
       hint: '「どこが、どこに、何をする」で考える。国会は内閣を信任しない、内閣は衆議院を解散できる…', steps: [`${arrow(x)}：${x[2]}`], short: arrow(x), chk: { t: 'ar', i: ARROW.indexOf(x) } });
-    return choiceQ(`「<b>${x[2]}</b>」は、どこからどこへのはたらきかけ？`, arrow(x), ARROW.filter(y => y !== x).map(arrow), { key: 'ar:' + x[0] + x[1],
+    return choiceQ(`「<b>${x[2]}</b>」は、どこからどこへの働きかけ？`, arrow(x), ARROW.filter(y => y !== x).map(arrow), { key: 'ar:' + x[0] + x[1],
       hint: '「どこが、どこに、何をする」で考える。', steps: [`${x[2]}：${arrow(x)}`], short: x[2], chk: { t: 'ar', i: ARROW.indexOf(x) } });
   }
   // 数で覚える政治のしくみ [問い, 答え, 単位, 説明]
@@ -187,7 +188,7 @@
   ].map(([q, a, u, why]) => ({ q, a, u, why }));
   function qSuji(ctx) {
     const x = ctx.pickItem(NUMS, x => 'nm:' + x.q);
-    return { kind: 'num', stem: x.q, fields: [{ exact: x.a, dp: 0, unit: x.u }], key: 'nm:' + x.q, hint: '数字は組で覚えると楽：衆4・参6・半数3、解散40・特別会30、予算30・首相指名10。', steps: [x.why], short: x.q.replace(/（.*?）/g, '').slice(0, 30), chk: { t: 'nm', q: x.q } };
+    return { kind: 'num', stem: disp(x.q), fields: [{ exact: x.a, dp: 0, unit: x.u }], key: 'nm:' + x.q, hint: '数字は組で覚えると楽：衆4・参6・半数3、解散40・特別会30、予算30・首相指名10。', steps: [x.why.includes(String(x.a)) ? x.why : `${x.a}${x.u}。${x.why}`], short: (t => t.length > 34 ? t.slice(0, 33) + '…' : t)(disp(x.q).replace(/（.*?）/g, '')), chk: { t: 'nm', q: x.q } };
   }
   // 基本的人権
   const RIGHTS = [
@@ -232,7 +233,7 @@
       const table = `<table class="htable"><tr><th></th>${votes.map((_, i) => `<th>${PARTY[i]}</th>`).join('')}</tr><tr><td>得票数</td>${votes.map(v => `<td>${v.toLocaleString('ja-JP')}</td>`).join('')}</tr></table>`;
       const rows = [1, 2, 3].map(k => `÷${k}：${votes.map((v, i) => `${PARTY[i]} ${Math.round(v / k * 10) / 10}`).join('、')}`);
       return { kind: 'num', stem: `比例代表で定数 <b>${seats}人</b>。ドント式で議席を分けると、<b>${PARTY[ask]}</b>は何議席？${table}`, fields: [{ exact: r.out[ask], dp: 0, unit: '議席' }], key: 'dh:' + seats,
-        hint: '各党の得票数を 1・2・3…でわり、大きい数から順に定数の数だけ議席をあたえる。', steps: [...rows, `大きい順に${seats}つ → ${PARTY.slice(0, np).map((p, i) => `${p} ${r.out[i]}`).join('、')}`], short: `ドント式（定数${seats}）`, chk: { t: 'dh', votes, seats, ask } };
+        hint: '各党の得票数を 1・2・3…で割り、大きい数から順に定数の数だけ議席を与える。', steps: [...rows, `大きい順に${seats}つ → ${PARTY.slice(0, np).map((p, i) => `${p} ${r.out[i]}`).join('、')}`], short: `ドント式（定数${seats}）`, chk: { t: 'dh', votes, seats, ask } };
     }
     return null;
   }
@@ -262,20 +263,20 @@
   }
 
   P.groups.push(
-    { id: 'chiri', name: '地理', icon: '🗺', feature: 'chiri', note: '時差・都道府県と地方・雨温図（日本の気候と世界の気候帯）・地形図の縮尺',
+    { id: 'chiri', name: '地理の基本', icon: '🗺', feature: 'chiri', note: '時差・都道府県と地方・雨温図（日本の気候と世界の気候帯）・地形図の縮尺',
       sections: [{ name: '時差', topics: ['jisa', 'jikoku'] }, { name: '日本の都道府県', topics: ['kencho', 'chiho'] }, { name: '気候（雨温図）', topics: ['uon', 'sekai'] }, { name: '地形図', topics: ['shuku'] }],
       topics: [
         T('jisa', '時差は何時間？', qJisa, '経度15度で1時間'), T('jikoku', '時差で時刻を求める', qJikoku, `${CITIES.length - 1}の都市`),
-        T('kencho', '県庁所在地', qKencho, `県名とちがう${DIFF.length}`), T('chiho', '7地方区分', qChiho, '46都府県'),
+        T('kencho', '県庁所在地', qKencho, `県名と違う${DIFF.length}`), T('chiho', '7地方区分', qChiho, '46都府県'),
         T('uon', '日本の気候（雨温図）', qUon, '6つの気候'), T('sekai', '世界の気候帯（雨温図）', qSekai, '熱帯〜寒帯'),
         T('shuku', '縮尺と等高線', qShuku, '2万5千分の1・5万分の1')
       ] },
     { id: 'koumin', name: '公民', icon: '🏛', feature: 'koumin', note: '三権分立・数で覚える政治のしくみ・基本的人権・選挙（ドント式）・為替',
       sections: [{ name: '政治のしくみ', topics: ['sanken', 'yokusei', 'suji'] }, { name: '人権', topics: ['jinken'] }, { name: '選挙・経済', topics: ['donto', 'kawase'] }],
       topics: [
-        T('sanken', '三権のしごと', qSanken, `${WORK.length}のしごと`), T('yokusei', '三権のおさえあい', qYokusei, '国民もふくめて9本の矢印'), T('suji', '数で覚える政治のしくみ', qSuji, `${NUMS.length}問`),
+        T('sanken', '三権の仕事', qSanken, `${WORK.length}の仕事`), T('yokusei', '三権の抑え合い', qYokusei, '国民も含めて9本の矢印'), T('suji', '数で覚える政治のしくみ', qSuji, `${NUMS.length}問`),
         T('jinken', '基本的人権の分類', qJinken, `${RIGHTS.length}の権利`), T('donto', 'ドント式', qDonto, '議席の分け方'), T('kawase', '為替（円高・円安）', qKawase, '円高・円安と計算')
       ] }
   );
-  window.SHAKAI_MORE = { version: '1.0.0', CITIES, PREF, DIFF, REG, JCLIM, WCLIM, WORK, BR, ARROW, NUMS, RIGHTS, RCLS, dhondt };
+  window.SHAKAI_MORE = { version: '1.1.0', CITIES, PREF, DIFF, REG, JCLIM, WCLIM, WORK, BR, ARROW, NUMS, RIGHTS, RCLS, dhondt, disp };
 })();

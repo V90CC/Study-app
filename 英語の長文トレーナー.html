@@ -576,7 +576,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
 <script src="tts.js"></script>
-<script src="sync.js?v=1.11.0" data-app="chobun"></script>
+<script src="sync.js?v=1.13.1" data-app="chobun"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -951,7 +951,63 @@ function normWord(s) {
   return String(s || '').normalize('NFKC').replace(/[’‘`]/g, "'").replace(/〜/g, '~').replace(/\s+/g, ' ').trim();
 }
 function wordKey(w) { return normWord(w).toLowerCase(); }
-const WORD_RE = /^[A-Za-z~][A-Za-z0-9 '.,\-~()!?\/&]*$/;
+/**
+ * v1.9.1 見出しの書き方：「(be) rich in A」「get sick [ill]」「have no idea + wh~」「what is 比較級」のような熟語集の書き方も見出しとして読む。
+ *  ok … 見出しとして読めるか ／ tidy … [ ] の前後の空白をそろえる ／ wide … v1.9.0 までの版が読めない書き方か
+ *  say … 読み上げる形（( ) は中身も読み、[ ] の言いかえは読まない） ／ forms … つづり・検索で受け付ける書き方
+ */
+const HeadKit = (() => {
+  const OLD = /^[A-Za-z~][A-Za-z0-9 '.,\-~()!?\/&]*$/;
+  const NEW = /^[A-Za-z~(][A-Za-z0-9 '.,\-~()\[\]+!?\/&]*$/;
+  // 熟語集の型に出てくる文法の言葉（この言葉のほかの日本語は、今までどおり見出しにしない）
+  const LABEL = /比較級|最上級|原級|理由|名詞|動詞|形容詞|副詞|[名動形副]/g;
+  const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const squeeze = s => s.replace(/\s+/g, ' ').trim();
+  function balanced(w) { let d = 0; for (const c of w) { if (c === '[') d++; else if (c === ']' && --d < 0) return false; } return d === 0; }
+  function ok(w) {
+    if (OLD.test(w)) return true;
+    const i = w.search(JA);
+    if (i >= 0 && !/[A-Za-z]/.test(w.slice(0, i))) return false;    // 日本語が英語より先にある
+    const t = squeeze(w.replace(LABEL, ''));
+    return NEW.test(t) && /[A-Za-z]/.test(t) && balanced(t);
+  }
+  function wide(w) { return !OLD.test(w); }
+  function tidy(w) { return /\[/.test(w) ? squeeze(w.replace(/([^\s(\[])\[/g, '$1 [').replace(/\](?=[A-Za-z0-9~(\[])/g, '] ')) : w; }
+  const drop = s => squeeze(s.replace(LABEL, ' ').replace(/[+\[\]]/g, ' '));
+  function say(w) {
+    if (!/[()\[\]+]/.test(w) && !JA.test(w)) return w;
+    return squeeze(drop(String(w).replace(/^\([SO]\)\s+(?=be )/, '').replace(/\s*\[[^\[\]]*\]/g, '')).replace(/[()]/g, ' ')) || w;
+  }
+  function forms(w) {
+    // [ ] の言いかえ：前の同じ語数と入れかえた形と、[ ] を外した形（つづりは、どちらでも正解にする）
+    let list = [tidy(String(w))];
+    for (let n = 0; n < 6 && list.some(s => /\[[^\[\]]*\]/.test(s)); n++) {
+      const next = [];
+      for (const s of list) {
+        const m = s.match(/^(.*?)\[([^\[\]]*)\](.*)$/);
+        if (!m) { next.push(s); continue; }
+        next.push(m[1] + m[3]);
+        for (const alt of m[2].split(/[,\/]/).map(x => x.trim()).filter(Boolean)) {
+          let head = m[1].trimEnd(), k = alt.split(/\s+/).length;
+          const plural = k === 1 && /s$/.test(alt) && /(^|\s)an?\s+[A-Za-z]+$/.test(head);   // take a chance [chances] → take chances
+          if (plural) k = 2;
+          let open = '';
+          for (; k > 0 && head; k--) {
+            const g = head.match(/\s*(\([^()\s]*\)|[^\s]+)$/); if (!g) break;
+            const o = /^\([^()]*$/.test(g[1]) ? '(' : '';       // (be [lie]) の「(」は残す
+            head = head.slice(0, head.length - g[0].length); if (o) { open = o; break; }
+          }
+          next.push(squeeze(head + ' ' + open + alt + m[3]));
+          if (/^\?$/.test(m[3]) && /\s/.test(alt)) next.push(squeeze(m[1] + alt + m[3]));       // Is A there [in B]? は足す形も
+        }
+      }
+      list = [...new Set(next)].slice(0, 60);
+    }
+    const all = list.flatMap(s => [s, s.replace(/\([^()]*\)/g, ' '), s.replace(/[()]/g, '')]).concat(say(w)).map(s => drop(s).replace(/\s+([,!?])/g, '$1'));
+    return [...new Set(all.concat(all.map(s => s.replace(/[\s,.!?~]+$/, ''))).filter(s => /[A-Za-z]/.test(s)))];   // 終わりの「, ...」「?」は、書かなくてもよい
+  }
+  return { ok, wide, tidy, say, forms };
+})();
 
 
 function parseMeaningString(str, defaultPos) {
@@ -3204,13 +3260,13 @@ harvest|名 収穫` }
 // =========================================================================
 // 英語の長文トレーナー（姉妹アプリ「英語の土台トレーナー」と教材パックを共用）
 // =========================================================================
-const APP_VERSION = '1.5.1'; // v1.5.1：本物のブラウザで全部の画面を見て直した（並べ替えの答えの「null」、スマホの横はみ出し、せまい空欄、色のこさ、折り返し、ひらがな）。v1.5.0：英語の読み上げ（tts.js。本文を聞く・1文ずつ🔊・かたまりを開くと読む・単語のポップアップ・カード・テスト。保存キー・形式は変更なし） ／ v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.5.3'; // v1.5.3：「(be) rich in A」「get sick [ill]」のように ( や [ ] の入った見出しも読む（新しいキー wide は数だけ） ／ v1.5.2：単語の意味を3つで切らない（土台と同じ30こまで） ／ v1.5.1：本物のブラウザで全部の画面を見て直した（並べ替えの答えの「null」、スマホの横はみ出し、せまい空欄、色のこさ、折り返し、ひらがな）。v1.5.0：英語の読み上げ（tts.js。本文を聞く・1文ずつ🔊・かたまりを開くと読む・単語のポップアップ・カード・テスト。保存キー・形式は変更なし） ／ v1.4.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const APP_NAME = '英語の長文トレーナー';
 const PACK_FORMAT = 'dokugaku-eigo-pack';
 const BACKUP_FORMAT = 'dokugaku-chobun-backup';
 const STORE_PREFIX = 'dokugaku-chobun:v1:';
-const KEYS = { passages: 'passages', vocab: 'vocab', extra: 'extra', rec: 'rec', unknown: 'unknown', settings: 'settings', history: 'history', undo: 'undo', wrong: 'wrong' };
-const LIMITS = { name: 40, word: 60, ja: 40 };
+const KEYS = { passages: 'passages', vocab: 'vocab', extra: 'extra', rec: 'rec', unknown: 'unknown', settings: 'settings', history: 'history', undo: 'undo', wrong: 'wrong', wide: 'wide' };
+const LIMITS = { name: 40, word: 60, ja: 40, meanings: 30 };
 const DAY_START_HOUR = 3;
 const IDLE_MS = 90 * 1000;
 const TODAY_GOAL_MIN = 10;
@@ -3313,7 +3369,13 @@ function levelOf(p) { return LEVELS.includes(p.level) ? p.level : ''; }
 // ---- 保存と読み込み ----
 function saveSettings() { Store.setJSON(KEYS.settings, state.settings); }
 function saveUser() { return Store.setJSON(KEYS.passages, state.user); }
-function saveVocab() { Store.setJSON(KEYS.vocab, state.vocab); }
+function saveVocab() { if (Store.setJSON(KEYS.vocab, state.vocab) !== false) saveWide(); }
+/** v1.5.3 前の版が読めない見出しの数 { n }（土台と同じ。sync.js が見て、前の版が読み飛ばした語を「消した語」にしない） */
+function wideCount() { return new Set(state.vocab.filter(w => HeadKit.wide(w.word)).map(w => [wordKey(w.word), w.book, w.unit].join('\u0001'))).size; }
+function saveWide() {
+  const n = wideCount() + (state.wideLost || 0), r = Store.getJSON(KEYS.wide), cur = r.ok && r.value && typeof r.value.n === 'number' ? r.value.n : null;
+  if (cur === null ? n > 0 : cur !== n) Store.setJSON(KEYS.wide, { n });
+}
 function saveExtra() { Store.setJSON(KEYS.extra, state.extra); }
 function saveRec() { Store.setJSON(KEYS.rec, state.rec); }
 function saveUnknown() { Store.setJSON(KEYS.unknown, state.unknown); }
@@ -3392,8 +3454,8 @@ function sanitizeVocab(raw) {
 }
 function cleanVocabWord(w, book, unit) {
   if (!w || typeof w !== 'object') return null;
-  const word = normWord(toStr(w.word) || '');
-  if (!word || word.length > LIMITS.word || !WORD_RE.test(word)) return null;
+  const word = HeadKit.tidy(normWord(toStr(w.word) || ''));
+  if (!word || word.length > LIMITS.word || !HeadKit.ok(word)) return null;
   let ms = [];
   if (Array.isArray(w.meanings)) {
     for (const m of w.meanings) {
@@ -3401,7 +3463,7 @@ function cleanVocabWord(w, book, unit) {
       else if (m && typeof m === 'object' && toStr(m.ja)) ms.push({ pos: normPos(toStr(m.pos) || '') || '', ja: String(m.ja).trim().slice(0, LIMITS.ja) });
     }
   } else if (typeof w.meanings === 'string') ms = parseMeaningString(w.meanings, '');
-  ms = ms.filter(m => m.ja).slice(0, 3);
+  ms = ms.filter(m => m.ja).slice(0, LIMITS.meanings);
   if (!ms.length) return null;
   const out = { word, meanings: ms, book: cleanName(book, '自分の教材'), unit: cleanName(unit, '単元なし') };
   if (typeof w.example === 'string' && w.example.trim()) { out.example = w.example.trim().slice(0, 300); out.exampleJa = String(w.exampleJa || '').trim().slice(0, 300); }
@@ -3425,11 +3487,11 @@ function sanitizeUnknown(raw) {
   for (const u of Array.isArray(raw) ? raw.slice(0, 5000) : []) {
     if (!u || typeof u !== 'object') continue;
     const word = normWord(toStr(u.word) || '');
-    if (!word || !WORD_RE.test(word)) continue;
+    if (!word || !HeadKit.ok(word)) continue;
     const key = word.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    const ms = (Array.isArray(u.meanings) ? u.meanings : []).filter(m => m && typeof m.ja === 'string' && m.ja.trim()).map(m => ({ pos: normPos(m.pos || '') || '', ja: m.ja.trim().slice(0, LIMITS.ja) })).slice(0, 3);
+    const ms = (Array.isArray(u.meanings) ? u.meanings : []).filter(m => m && typeof m.ja === 'string' && m.ja.trim()).map(m => ({ pos: normPos(m.pos || '') || '', ja: m.ja.trim().slice(0, LIMITS.ja) })).slice(0, LIMITS.meanings);
     out.push({ key, word, meanings: ms, from: typeof u.from === 'string' ? u.from.slice(0, 40) : '', title: cleanLine(u.title, 80), d: Number(u.d) || 0, sent: !!u.sent, ex: cleanLine(u.ex, 240), ok: Math.max(0, Math.min(9, Number(u.ok) || 0)), rv: Number(u.rv) || 0 });
   }
   return out;
@@ -3462,6 +3524,7 @@ function loadAll() {
   }
   state.user = sanitizeUserList(get(KEYS.passages));
   state.vocab = sanitizeVocab(get(KEYS.vocab));
+  { const wd = get(KEYS.wide); state.wideLost = Math.max(0, (wd && Number(wd.n) || 0) - wideCount()); } // v1.5.3
   state.extra = sanitizeExtra(get(KEYS.extra));
   state.rec = sanitizeRec(get(KEYS.rec));
   state.unknown = sanitizeUnknown(get(KEYS.unknown));
@@ -4307,7 +4370,7 @@ function addWordForm() {
   const m = h('input', { type: 'text', placeholder: '意味（空なら辞書から）', 'aria-label': '意味', style: 'width:12em' });
   const add = () => {
     const word = normWord(w.value || '');
-    if (!word || !WORD_RE.test(word)) { toast('英単語を入れてください'); return; }
+    if (!word || !HeadKit.ok(word)) { toast('英単語を入れてください'); return; }
     let meanings = m.value.trim() ? parseMeaningString(m.value.trim(), '') : [];
     let lemma = word;
     if (!meanings.length) { const r = lookupWord(word, null); if (r && !r.missing) { meanings = r.meanings; lemma = r.lemma; } }
@@ -4453,7 +4516,7 @@ function practicePrompt(book, unit, kind, withGrammar) {
 # words（単語）
 - ${R.words}"word" は見出し語（動詞は原形、名詞は単数形）。
 - "pos" は次のどれか1文字：名 動 形 副 前 接 代 助 冠 間 熟
-- 意味は1語につき最大3つ、短く（15字以内）。"example" はあなたが新しく作った短い英文にする。
+- 教材に載っている違う意味は全部書く（多くて8つ）。1つの意味は短く（15字以内）。"example" はあなたが新しく作った短い英文にする。
 
 # grammar（文法）
 ${withGrammar ? `- ${R.grammar}（ないときは "grammar": []）
@@ -4618,7 +4681,7 @@ function planPackData(raw, bookOverride, unitOverride) {
   // 単語は同じ語なら上書きなので一覧には出さない。新しい語があるかだけ数える
   if (Array.isArray(raw.words) && raw.words.length) {
     const have = new Set(state.vocab.filter(x => x.book === book).map(x => x.word.toLowerCase()));
-    if (raw.words.some(w => w && typeof w.word === 'string' && !have.has(w.word.trim().toLowerCase()))) res.clean++; else res.same++;
+    if (raw.words.some(w => w && typeof w.word === 'string' && !have.has(HeadKit.tidy(normWord(w.word)).toLowerCase()))) res.clean++; else res.same++;
   }
   return res;
 }

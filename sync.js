@@ -1,5 +1,11 @@
 // =========================================================================
-// Study Hub 同期（sync.js）v1.12.0  2026-12-25
+// Study Hub 同期（sync.js）v1.13.1  2026-12-25
+//  v1.13.1：前の版の土台・長文は「(be) rich in A」「get sick [ill]」のような見出しを読み飛ばして保存するので、その端末から届いた
+//           「消した」印は使わない（ほかの端末の語と記録が消えないように）。新しい版で本当に消した時は、delw の印をいっしょに送る。
+//           端末に残した数（キー wide）と合わない時も、消したことにしない。ほかの合わせ方・保存キーは変えていない
+//  v1.13.0：英単語の意味。2台で別々に足した意味・単元は、どちらも残す（前は新しい方の語だけが残り、もう片方で足した分が消えた）。
+//           前の版（意味は3つまで）の端末が4つ目からを切って送ってきても、こちらの意味を残す（手で減らした語は med の印で見分ける）。
+//           増えた意味の記録（dokugaku-eigo:v1:newm）も送る。意味ごとに「確かめた」が残るように合わせる。ほかの合わせ方・保存キーは変えていない
 //  v1.12.0：おうちの人の画面で、息子用の棚の英文法・長文（本文・記録・マイ単語帳）・数学のもっと練習・穴埋めの単元ごとの時間・機能のオンオフも読む
 //           （peek だけ。どれも前から送っている記録。合わせ方・保存キー・送る中身は変えていない）
 //  v1.11.0：学習を続けている間も記録を送る（前は「最後の保存から30秒」を毎回かけ直していたので、手が止まるまで一度も送られなかった）。
@@ -46,7 +52,7 @@
   'use strict';
   if (window.TsubasaSync) return;
 
-  const VERSION = '1.12.0';
+  const VERSION = '1.13.1';
   const CP = 'tsubasa-common:v1:';
   const CONF_KEY = CP + 'sync:conf';
   const STATE_KEY = CP + 'sync:state';
@@ -255,8 +261,8 @@
   // 端末の記録を読む（ホームは全部。アプリの画面ではそのアプリの分と共通の分だけ）
   // ---------------------------------------------------------------------
   const LS_KEYS = {
-    eigo: ['words', 'stats', 'sort', 'deck', 'grammar', 'history', 'settings', 'plan', 'passages'].map(k => E + k),
-    chobun: ['passages', 'rec', 'unknown', 'wrong', 'history', 'settings', 'vocab', 'extra'].map(k => C + k),
+    eigo: ['words', 'stats', 'sort', 'deck', 'grammar', 'history', 'settings', 'plan', 'passages', 'newm', 'wide'].map(k => E + k),
+    chobun: ['passages', 'rec', 'unknown', 'wrong', 'history', 'settings', 'vocab', 'extra', 'wide'].map(k => C + k),
     math: ['sec', 'practice', 'history', 'settings'].map(k => MA + k),
     common: [CP + 'subjects', CP + 'hub', CP + 'features']
   };
@@ -415,14 +421,31 @@
   }
   const deckProgress = v => { const c = v && v.cur; let p = 0; if (c) { p += (c.sets || []).filter(s => s && s.ph === 'done').length * 10 + num(c.old && c.old.i); } if (v && v.gate) p += num(v.gate.i) + (v.gate.ph === 'done' ? 1000 : 0); return p; };
 
+  // v1.13.0 単語の意味：a の順のまま、b だけにある意味を後ろに足す
+  const jaKey = m => String(m && m.ja || '').normalize('NFKC');
+  function joinMeanings(a, b) {
+    const out = [], seen = new Set();
+    for (const m of [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : [])) { const k = jaKey(m); if (!k || seen.has(k)) continue; seen.add(k); out.push(m); }
+    return out.slice(0, 30);
+  }
+  /** 片方が、もう片方の「はじめの3つ」だけになっているか（前の版の土台は、読むだけで4つ目からを捨てる） */
+  function meaningsCut(a, b) {
+    const x = Array.isArray(a.meanings) ? a.meanings : [], y = Array.isArray(b.meanings) ? b.meanings : [];
+    const cut = (s, l, sv) => s.length === 3 && l.length > 3 && !sv.med && s.every((m, i) => jaKey(m) === jaKey(l[i]));
+    return cut(x, y, a) || cut(y, x, b);
+  }
   function newWordId() { return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function newPid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
+  // v1.13.1 前の版の土台（v1.9.0 まで）・長文（v1.5.2 まで）が読めない見出し。項目の名前（key）は「見出し」か「見出し＋教材＋単元」
+  const HEAD_OLD = /^[A-Za-z~][A-Za-z0-9 '.,\-~()!?\/&]*$/;
+  const wideHead = k => !HEAD_OLD.test(String(k).split('\u0001')[0]);
   const COLLS = [
     // ===== 教材（先に合わせて、増えた語・本文の記録も同じ回に入るようにする） =====
-    { id: 'eigo.words', mid: 'eigo.words@2', shelf: 'me', app: 'eigo', key: E + 'words', del: true,
+    { id: 'eigo.words', mid: 'eigo.words@2', shelf: 'me', app: 'eigo', key: E + 'words', del: true, wide: E + 'wide',
       score: r => [Array.isArray(r.units) ? r.units.length : 0, r.example ? 1 : 0, Array.isArray(r.meanings) ? r.meanings.length : 0],
-      combine: (a, b) => { const units = [], seen = new Set(); for (const u of [].concat(a.units || [], b.units || [])) { const k = u && u.book + '\u0001' + u.unit; if (!u || seen.has(k)) continue; seen.add(k); units.push(u); } const r = Object.assign({}, a, { units: units.slice(0, 20) }); for (const f of ['example', 'exampleJa', 'phonetic', 'hook', 'kind']) if (!r[f] && b[f]) r[f] = b[f]; return r; },
+      cutBy: meaningsCut,
+      combine: (a, b) => { const units = [], seen = new Set(); for (const u of [].concat(a.units || [], b.units || [])) { const k = u && u.book + '\u0001' + u.unit; if (!u || seen.has(k)) continue; seen.add(k); units.push(u); } const r = Object.assign({}, a, { units: units.slice(0, 20), meanings: joinMeanings(a.meanings, b.meanings) }); for (const f of ['example', 'exampleJa', 'phonetic', 'hook', 'kind']) if (!r[f] && b[f]) r[f] = b[f]; return r; },
       read(x) { return arrRead(x, E + 'words', it => typeof it.word === 'string' ? wordKey(it.word) : '', it => tidy(it, ['id'])); },
       write(x, w, win, dels) {
         const cur = Array.isArray(x.val[E + 'words']) ? x.val[E + 'words'].length : 0;
@@ -447,7 +470,7 @@
         buildPassMaps(x, w[C + 'passages']);
         return done;
       } },
-    { id: 'chobun.vocab', shelf: 'me', app: 'chobun', key: C + 'vocab', del: true, score: sizeScore,
+    { id: 'chobun.vocab', shelf: 'me', app: 'chobun', key: C + 'vocab', del: true, wide: C + 'wide', score: sizeScore,
       read(x) { return arrRead(x, C + 'vocab', it => typeof it.word === 'string' ? wordKey(it.word) + '\u0001' + it.book + '\u0001' + it.unit : '', it => tidy(it)); },
       write(x, w, win, dels) { return arrWrite(x, w, C + 'vocab', it => typeof it.word === 'string' ? wordKey(it.word) + '\u0001' + it.book + '\u0001' + it.unit : '', win, dels, v => clone(v), 20000); } },
     { id: 'chobun.extra', shelf: 'me', app: 'chobun', key: C + 'extra', del: true, score: r => [Array.isArray(r.l) ? r.l.length : 0],
@@ -483,6 +506,11 @@
     { id: 'eigo.deck', shelf: 'me', app: 'eigo', key: E + 'deck', score: r => [num(r && r.ok) + num(r && r.ng), r && r.s === 'p' ? 1 : 0, num(r && r.a)],
       read(x) { return byWordRead.call(this, x, (obj(x.val[E + 'deck']) || {}).words); },
       write(x, w, win) { return byWordWrite(x, w, win, E + 'deck', 'words', () => ({ v: 1 })); } },
+    // v1.13.0 覚えた後で増えた意味（語ごと。意味ごとに 0＝まだ、日＝確かめた）。どちらかで確かめていれば「確かめた」
+    { id: 'eigo.newm', shelf: 'me', app: 'eigo', key: E + 'newm', score: r => [num(r && r.t)],
+      join: (a, b) => { const m = Object.assign({}, obj(a.m)); for (const [k, v] of Object.entries(obj(b.m) || {})) m[k] = Math.max(num(m[k]), num(v)); return { t: Math.max(num(a.t), num(b.t)), m }; },
+      read(x) { return byWordRead.call(this, x, (obj(x.val[E + 'newm']) || {}).words); },
+      write(x, w, win) { return byWordWrite(x, w, win, E + 'newm', 'words', () => ({ v: 1 })); } },
     { id: 'eigo.gitem', shelf: 'me', app: 'eigo', key: E + 'grammar', score: r => [r && r.done ? 1 : 0, num(r && r.best), r && r.read ? 1 : 0],
       read(x) { const g = obj(x.val[E + 'grammar']); return Object.assign({}, obj(g && g.items) || {}); },
       write(x, w, win) { return plainWrite(x, w, E + 'grammar', 'items', win); } },
@@ -654,21 +682,26 @@
       const R = obj(doc.maps[mid]) || {};
       const D = s.del ? (obj(doc.del[mid]) || {}) : null;
       if (D) for (const k of Object.keys(D)) if (typeof D[k] !== 'number' || now - D[k] > TOMB_MS) delete D[k];
+      const DW = s.wide ? Object.assign({}, obj(obj(doc.delw) && doc.delw[mid])) : null;   // 新しい版で本当に消した印
+      if (DW) for (const k of Object.keys(D)) if (wideHead(k) && DW[k] !== D[k]) delete D[k];
       const L = keysOf(s).some(k => unread(x, k)) ? null : s.read(x);
       if (L === null) { nm.maps[mid] = M; if (D) doc.del[mid] = D; continue; }   // 読めない・壊れている：触らない
       // この端末で消した教材（前回あったのに今は無い）→ 消した印をつける。一度にたくさん消えていたら伝えない（事故よけ）
       if (D && !collFirst) {
-        const gone = Object.keys(M).filter(k => !(k in L) && Array.isArray(R[k]) && !(num(R[k][0]) > parseInt(String(M[k]).split('.')[1], 36)));
+        const noted = s.wide && obj(x.val[s.wide]);
+        const kept = s.wide && !(noted && num(noted.n) === Object.keys(L).filter(wideHead).length);   // 前の版が読み飛ばして保存した後
+        const gone = Object.keys(M).filter(k => !(k in L) && !(kept && wideHead(k)) && Array.isArray(R[k]) && !(num(R[k][0]) > parseInt(String(M[k]).split('.')[1], 36)));
         if (gone.length > Math.max(20, Object.keys(M).length * 0.3)) stat.delBlocked += gone.length;
-        else for (const k of gone) { D[k] = now; stat.delSent++; if (s.id === 'an.src') imgDel.push(k); }
+        else for (const k of gone) { D[k] = now; if (DW && wideHead(k)) DW[k] = now; stat.delSent++; if (s.id === 'an.src') imgDel.push(k); }
       }
       const out = {}, win = {}, mm = {}, cand = {}, dels = new Set();
       for (const k of new Set([...Object.keys(L), ...Object.keys(R)])) {
-        let lc = null, rc = null;
+        let lc = null, rc = null, base = null;   // base：前に合わせた時の { h: 中身, t: 時刻 }
         if (k in L) {
           const cs = canon(L[k]), h = fnv(cs), m = typeof M[k] === 'string' ? M[k].split('.') : null;
           const t = (m && m[0] === h) ? parseInt(m[1], 36) : (collFirst ? 1 : now);
           lc = { t, v: L[k], c: cs, h };
+          if (m && !collFirst) base = { h: m[0], t: parseInt(m[1], 36) };
         }
         if (D && k in D) {
           if (lc && lc.t > 1 && lc.t > D[k]) delete D[k];          // 消されたあとで、この端末で直した・入れ直した → 残す
@@ -679,19 +712,39 @@
         let win1 = pick(lc, rc, s.score);
         if (!win1) continue;
         // 初めて合わせるとき（どちらかの時刻が不明）は、両方の良いところを合わせる（例：同じ語の単元。NT1 と NT2）
-        if (s.combine && lc && rc && lc.c !== rc.c && !(lc.t > 1 && rc.t > 1)) {
+        // v1.13.0 前に合わせたことがある語：片方だけが変わったならそちら、両方が変わったなら合わせる。前の版が意味を切ったときも合わせる
+        let mix = false;
+        if (s.combine && lc && rc && lc.c !== rc.c) {
+          const mine = base && base.h !== lc.h, theirs = base && base.h !== rc.h && rc.t >= base.t;
+          mix = !base || (mine && theirs) || !!(s.cutBy && s.cutBy(lc.v, rc.v));
+          if (!mix && mine) win1 = lc; else if (!mix && theirs) win1 = rc;
+        }
+        if (mix) {
           const v = s.combine(win1.v, win1 === lc ? rc.v : lc.v), cs = canon(v);
           if (cs !== win1.c) win1 = { t: now, v, c: cs, h: fnv(cs) };
+        }
+        if (s.join && lc && rc && lc.c !== rc.c) {
+          const v = s.join(lc.v, rc.v), cs = canon(v);
+          win1 = cs === lc.c ? lc : cs === rc.c ? rc : { t: now, v, c: cs, h: fnv(cs) };
         }
         out[k] = [win1.t, win1.v];
         if (lc) mm[k] = lc.h + '.' + lc.t.toString(36);
         if (win1 !== lc && (!lc || win1.c !== lc.c)) { win[k] = win1.v; cand[k] = win1; }
       }
       doc.maps[mid] = out; if (D) doc.del[mid] = D;
+      if (DW) {
+        for (const k of Object.keys(DW)) if (DW[k] !== D[k]) delete DW[k];
+        const all = obj(doc.delw) || {}; delete all[mid]; if (Object.keys(DW).length) all[mid] = DW;
+        if (Object.keys(all).length) doc.delw = all; else delete doc.delw;
+      }
       if ((Object.keys(win).length || dels.size) && canW(s.app)) {
         const done = s.write(x, w, win, dels);
         for (const k of done) { mm[k] = cand[k].h + '.' + cand[k].t.toString(36); stat.got++; }
         for (const k of dels) { delete mm[k]; stat.got++; stat.delGot++; }
+      }
+      if (s.wide && canW(s.app)) {   // 合わせた後の数にそろえる
+        const n = Object.keys(s.key in w ? s.read({ val: { [s.key]: w[s.key] } }) || {} : L).filter(wideHead).length, was = obj(x.val[s.wide]);
+        if (was ? num(was.n) !== n : n > 0) w[s.wide] = { n };
       }
       nm.maps[mid] = mm;
     }

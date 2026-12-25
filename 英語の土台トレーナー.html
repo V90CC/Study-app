@@ -356,6 +356,16 @@
   .q-hint summary::-webkit-details-marker { display: none; }
   .q-hint summary::after { content: ' ▾'; } .q-hint[open] summary::after { content: ' ▴'; }
   .q-hint-word { display: inline-block; font-weight: 700; color: var(--text, #1e293b); }
+  /* ---- v1.9.0：意味が多い語・増えた意味 ---- */
+  .m-more { max-width: 560px; margin: -2px auto 10px; padding-top: 6px; border-top: 1px dashed #cbd5e1; color: #475569; font-size: .95rem; line-height: 1.8; text-align: left; }
+  .m-more-h { font-size: .76rem; font-weight: 700; color: var(--muted); margin-right: 8px; }
+  .m-g { margin-right: 10px; } .m-g .pos { font-size: .72rem; min-width: 1.6em; margin-right: 4px; }
+  li.m-new { background: #fef9c3; border-radius: 8px; padding: 2px 8px; margin-left: -8px; }
+  .m-new-tag { display: inline-block; margin-left: 8px; font-size: .74rem; font-weight: 700; color: #854d0e; white-space: nowrap; }
+  .deck-table td.deck-en.deck-long { white-space: normal; width: 52%; line-height: 1.4; } /* v1.9.1 */
+  .deck-read .deck-table { min-width: 0; } .deck-ja .m-more-in { margin: 2px 0 0; line-height: 1.7; }
+  .m-more-in { color: #475569; font-size: .92em; margin-left: 10px; }
+  .tag.again { background: #fef9c3; color: #854d0e; } .again-hint { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -679,6 +689,7 @@
             <option value="NEW">未出題</option>
             <option value="LEARN">学習中</option>
             <option value="GRAD">卒業</option>
+            <option value="AGAIN">意味が増えた語</option>
           </select>
         </div>
       </div>
@@ -776,7 +787,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="wordPop" class="word-pop" role="dialog" aria-label="単語の意味" hidden></div>
 <script src="tts.js"></script>
-<script src="sync.js?v=1.11.0" data-app="eigo"></script>
+<script src="sync.js?v=1.13.1" data-app="eigo"></script>
 <script>
 // =========================================================================
 // 翼の学習アプリ 共通（ホームと共有する小さな部品）— common v1（2026-12-07）
@@ -806,12 +817,12 @@ const TsubasaCommon = (() => {
 // 英語の土台トレーナー  Created by dokugaku_labo
 // 単一HTML・通信なし・保存はブラウザ（localStorage）のみ
 // =========================================================================
-const APP_VERSION = '1.8.2'; // v1.8.2：文法の穴埋めのヒントを折りたたんだ（押した時だけ出る。「2語」などの数だけは出しておく） ／ v1.8.1：本物のブラウザで全部の画面を見て直した（文法の「null」、せまい空欄、色のこさ、折り返し、ひらがな）。v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
+const APP_VERSION = '1.9.1'; // v1.9.1：「(be) rich in A」「get sick [ill]」のように ( や [ ] の入った見出しも取り込める（読み上げ・つづり・検索・見出しの一致も。新しいキー wide は数だけ） ／ v1.9.0：違う意味を全部残す（前は3つまで）。書き方だけ違う意味はまとめる。覚えた語に新しい意味が足されたら、もう一度出す（新しいキー newm だけ。ほかの記録の形は変更なし） ／ v1.8.2：文法の穴埋めのヒントを折りたたんだ（押した時だけ出る。「2語」などの数だけは出しておく） ／ v1.8.1：本物のブラウザで全部の画面を見て直した（文法の「null」、せまい空欄、色のこさ、折り返し、ひらがな）。v1.8.0：仕分け・100語の範囲を続けて選べる（折りたたみが閉じない）、仕分けの範囲より先の単元を仕分けなしで100語に出せる（新出の順番）。保存キー・記録の形は変更なし ／ v1.7.0：英語の読み上げを共通部品 tts.js に（自動読み上げ ON/OFF・速さ・声を3アプリで共有、仕分け・100語テスト・例文・文法の答え・単語のポップアップも読む。保存キー・形式は変更なし） ／ v1.6.3：単語帳をCSVでも取り込める（ファイル・貼り付け・AIへの頼み方。保存キー・形式は変更なし） ／ v1.6.2：端末どうしの同期（sync.js を読みこむだけ。保存キー・形式は変更なし） ／ v1.6.1：タブを使う順に（はじめに→仕分け→今日の100語→自由練習）・「今日の単語」を「🔁 自由練習」に改名・タブの数字は「今日の100語の残り」・開いたときの画面を選べる ／ v1.6.0：💯 今日の100語（2秒流し見→新出20語を10語ずつ→既出80語の高速テスト→新出が100語たまったら関門）・今日の単語の「引き直す」（範囲を変えたら自動）・a.m. と am を別の語として扱う ／ v1.5.1：「＋ 取り込む」を整理（選んだカードの中身だけ出す）・JSONファイルをいくつでもまとめて取り込む ／ v1.5.0：🗂 仕分けチェック（抜け漏れ探し。答えを開くまでの秒数で「もう知ってる／これから覚える」に分ける）・単語の kind（word/phrase）を保存 ／ v1.4.1：教材・単元の並びを数字の自然順に ／ v1.4.0：単語に🔊読み上げ・発音記号・覚え方・△迷った・苦手だけ・自動めくり ／ v1.3.0：ホームへ戻る「🏠 ホーム」・最近開いた記録（共通部品 TsubasaCommon）
 const WORD_FORMAT = 'dokugaku-eigo-words';
 const BACKUP_FORMAT = 'dokugaku-eigo-backup';
 const STORE_PREFIX = 'dokugaku-eigo:v1:';
-const KEYS = { words: 'words', stats: 'stats', settings: 'settings', plan: 'plan', history: 'history', undo: 'undo', grammar: 'grammar', passages: 'passages', sort: 'sort', deck: 'deck' };
-const LIMITS = { word: 60, ja: 40, example: 300, name: 40, words: 20000, meanings: 3, importOnce: 5000 };
+const KEYS = { words: 'words', stats: 'stats', settings: 'settings', plan: 'plan', history: 'history', undo: 'undo', grammar: 'grammar', passages: 'passages', sort: 'sort', deck: 'deck', newm: 'newm', wide: 'wide' };
+const LIMITS = { word: 60, ja: 40, example: 300, name: 40, words: 20000, meanings: 30, importOnce: 5000 };
 const INTERVALS = [1, 3, 7, 14, 30];   // 正解するたびにのびる間隔（日）
 const GRAD_INTERVAL = 60;             // 卒業後の確認間隔（日）
 const DAY_START_HOUR = 3;             // 1日の区切り（朝3時）
@@ -1031,7 +1042,63 @@ function normWord(s) {
   return String(s || '').normalize('NFKC').replace(/[’‘`]/g, "'").replace(/〜/g, '~').replace(/\s+/g, ' ').trim();
 }
 function wordKey(w) { return normWord(w).toLowerCase(); }
-const WORD_RE = /^[A-Za-z~][A-Za-z0-9 '.,\-~()!?\/&]*$/;
+/**
+ * v1.9.1 見出しの書き方：「(be) rich in A」「get sick [ill]」「have no idea + wh~」「what is 比較級」のような熟語集の書き方も見出しとして読む。
+ *  ok … 見出しとして読めるか ／ tidy … [ ] の前後の空白をそろえる ／ wide … v1.9.0 までの版が読めない書き方か
+ *  say … 読み上げる形（( ) は中身も読み、[ ] の言いかえは読まない） ／ forms … つづり・検索で受け付ける書き方
+ */
+const HeadKit = (() => {
+  const OLD = /^[A-Za-z~][A-Za-z0-9 '.,\-~()!?\/&]*$/;
+  const NEW = /^[A-Za-z~(][A-Za-z0-9 '.,\-~()\[\]+!?\/&]*$/;
+  // 熟語集の型に出てくる文法の言葉（この言葉のほかの日本語は、今までどおり見出しにしない）
+  const LABEL = /比較級|最上級|原級|理由|名詞|動詞|形容詞|副詞|[名動形副]/g;
+  const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
+  const squeeze = s => s.replace(/\s+/g, ' ').trim();
+  function balanced(w) { let d = 0; for (const c of w) { if (c === '[') d++; else if (c === ']' && --d < 0) return false; } return d === 0; }
+  function ok(w) {
+    if (OLD.test(w)) return true;
+    const i = w.search(JA);
+    if (i >= 0 && !/[A-Za-z]/.test(w.slice(0, i))) return false;    // 日本語が英語より先にある
+    const t = squeeze(w.replace(LABEL, ''));
+    return NEW.test(t) && /[A-Za-z]/.test(t) && balanced(t);
+  }
+  function wide(w) { return !OLD.test(w); }
+  function tidy(w) { return /\[/.test(w) ? squeeze(w.replace(/([^\s(\[])\[/g, '$1 [').replace(/\](?=[A-Za-z0-9~(\[])/g, '] ')) : w; }
+  const drop = s => squeeze(s.replace(LABEL, ' ').replace(/[+\[\]]/g, ' '));
+  function say(w) {
+    if (!/[()\[\]+]/.test(w) && !JA.test(w)) return w;
+    return squeeze(drop(String(w).replace(/^\([SO]\)\s+(?=be )/, '').replace(/\s*\[[^\[\]]*\]/g, '')).replace(/[()]/g, ' ')) || w;
+  }
+  function forms(w) {
+    // [ ] の言いかえ：前の同じ語数と入れかえた形と、[ ] を外した形（つづりは、どちらでも正解にする）
+    let list = [tidy(String(w))];
+    for (let n = 0; n < 6 && list.some(s => /\[[^\[\]]*\]/.test(s)); n++) {
+      const next = [];
+      for (const s of list) {
+        const m = s.match(/^(.*?)\[([^\[\]]*)\](.*)$/);
+        if (!m) { next.push(s); continue; }
+        next.push(m[1] + m[3]);
+        for (const alt of m[2].split(/[,\/]/).map(x => x.trim()).filter(Boolean)) {
+          let head = m[1].trimEnd(), k = alt.split(/\s+/).length;
+          const plural = k === 1 && /s$/.test(alt) && /(^|\s)an?\s+[A-Za-z]+$/.test(head);   // take a chance [chances] → take chances
+          if (plural) k = 2;
+          let open = '';
+          for (; k > 0 && head; k--) {
+            const g = head.match(/\s*(\([^()\s]*\)|[^\s]+)$/); if (!g) break;
+            const o = /^\([^()]*$/.test(g[1]) ? '(' : '';       // (be [lie]) の「(」は残す
+            head = head.slice(0, head.length - g[0].length); if (o) { open = o; break; }
+          }
+          next.push(squeeze(head + ' ' + open + alt + m[3]));
+          if (/^\?$/.test(m[3]) && /\s/.test(alt)) next.push(squeeze(m[1] + alt + m[3]));       // Is A there [in B]? は足す形も
+        }
+      }
+      list = [...new Set(next)].slice(0, 60);
+    }
+    const all = list.flatMap(s => [s, s.replace(/\([^()]*\)/g, ' '), s.replace(/[()]/g, '')]).concat(say(w)).map(s => drop(s).replace(/\s+([,!?])/g, '$1'));
+    return [...new Set(all.concat(all.map(s => s.replace(/[\s,.!?~]+$/, ''))).filter(s => /[A-Za-z]/.test(s)))];   // 終わりの「, ...」「?」は、書かなくてもよい
+  }
+  return { ok, wide, tidy, say, forms };
+})();
 
 /** 「名 光／形 軽い」「【名】光; 【形】軽い」のような文字の意味を分解する */
 function parseMeaningString(str, defaultPos) {
@@ -1052,12 +1119,12 @@ function validateWord(raw, index, defaults, keepId) {
   const errors = [], warnings = [];
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { errors: [`${no}：単語が { } で囲まれた形になっていません。`], warnings };
   const w0 = toStr(raw.word);
-  const word = w0 === null ? '' : normWord(w0);
+  const word = w0 === null ? '' : HeadKit.tidy(normWord(w0));
   const label = word ? `${no}（${word.slice(0, 24)}）` : no;
   if (w0 === null) errors.push(`${label}：「word」は文字で書いてください。`);
   else if (!word) errors.push(`${label}：見出し語「word」がありません。`);
   else if (word.length > LIMITS.word) errors.push(`${label}：見出し語が長すぎます（${LIMITS.word}文字まで）。`);
-  else if (!WORD_RE.test(word)) errors.push(`${label}：見出し語が英語ではないようです（日本語や記号が入っています）。`);
+  else if (!HeadKit.ok(word)) errors.push(`${label}：見出し語が英語ではないようです（日本語や記号が入っています）。`);
 
   let meanings = [];
   if (Array.isArray(raw.meanings)) {
@@ -1109,6 +1176,7 @@ function validateWord(raw, index, defaults, keepId) {
   const phonetic = opt(raw.phonetic, 60), hook = opt(raw.hook, 120);
   if (phonetic) clean2.phonetic = phonetic;
   if (hook) clean2.hook = hook;
+  if (keepId && typeof raw.med === 'number' && raw.med > 0) clean2.med = Math.floor(raw.med); // v1.9.0 意味を手で減らした日（同期で、前の版が切った3つと見分ける）
   if (raw.kind === 'word' || raw.kind === 'phrase') clean2.kind = raw.kind; // v1.5.0 仕分けの秒数に使う（無くてもよい）
   return { errors: [], warnings, clean: clean2 };
 }
@@ -1272,6 +1340,7 @@ const state = {
   sortSess: null,      // v1.5.0 いま回している仕分け（保存しない）
   deck: null,          // v1.6.0 今日の100語の記録（sanitizeDeck の形）
   deckSess: null,      // v1.6.0 いま回している100語（保存しない）
+  newm: { v: 1, words: {} }, // v1.9.0 覚えた後で増えた意味（sanitizeNewm の形）
   addMode: 'file',     // v1.5.1 「＋ 取り込む」で選んでいる入れ方（保存しない）
   gView: { item: null, tab: 'explain', session: null, page: null, editing: false },
   gOpen: {}
@@ -1322,6 +1391,7 @@ function loadAll() {
     if (wr.ok && wr.value === null) Store.setJSON(KEYS.words, words);
   }
   state.words = words;
+  { const wd = Store.getJSON(KEYS.wide); state.wideLost = Math.max(0, (wd.ok && wd.value && Number(wd.value.n) || 0) - wideCount()); } // v1.9.1
   // 記録
   const sr = Store.getJSON(KEYS.stats);
   if (!sr.ok) reportCorrupt('学習記録', sr.raw);
@@ -1343,6 +1413,9 @@ function loadAll() {
   const dk = Store.getJSON(KEYS.deck);
   if (!dk.ok) reportCorrupt('100語の記録', dk.raw);
   state.deck = sanitizeDeck(dk.ok ? dk.value : null, words.map(w => w.id));
+  // v1.9.0 増えた意味の記録（無ければ空）
+  const nm = Store.getJSON(KEYS.newm);
+  state.newm = sanitizeNewm(nm.ok ? nm.value : null, words.map(w => w.id));
 }
 function sanitizePlan(p) {
   if (!p || typeof p !== 'object' || typeof p.day !== 'number') return null;
@@ -1364,7 +1437,13 @@ function reportCorrupt(what, raw) {
   showAlert('error', `保存されていた${what}が壊れていたため読み込めませんでした。アプリはサンプル（または空の状態）で起動しています。壊れたデータは次に保存するときに上書きされるので、必要なら先に下のボタンで書き出してください。`, null,
     [h('button', { type: 'button', class: 'btn small', onclick: () => downloadText(filename, raw || '', 'text/plain') }, '壊れたデータを書き出す')]);
 }
-function saveWords() { return Store.setJSON(KEYS.words, state.words); }
+function saveWords() { const ok = Store.setJSON(KEYS.words, state.words); if (ok) saveWide(); return ok; }
+/** v1.9.1 前の版（v1.9.0 まで）が読めない見出しの数 { n }。数が合わない時は、前の版がその語を読み飛ばして保存した後（sync.js が見て、消した語とみなさない） */
+function wideCount() { return new Set(state.words.filter(w => HeadKit.wide(w.word)).map(w => wordKey(w.word))).size; }
+function saveWide() {
+  const n = wideCount() + (state.wideLost || 0), r = Store.getJSON(KEYS.wide), cur = r.ok && r.value && typeof r.value.n === 'number' ? r.value.n : null;
+  if (cur === null ? n > 0 : cur !== n) Store.setJSON(KEYS.wide, { n });
+}
 function saveStats() { return Store.setJSON(KEYS.stats, state.stats); }
 function saveSettings() { Store.setJSON(KEYS.settings, state.settings); }
 function savePlan() { Store.setJSON(KEYS.plan, state.plan); }
@@ -1372,6 +1451,61 @@ function saveHistory() { Store.setJSON(KEYS.history, state.history); }
 function snapshotUndo(reason) {
   Store.setJSON(KEYS.undo, { reason, at: Date.now(), words: state.words, stats: state.stats });
 }
+// ---- v1.9.0 覚えた後で増えた意味 ----
+//   newm = { v:1, words:{ 語id:{ t:足した日, m:{ 意味の文字: 0（まだ）| 確かめた日 } } } }
+//   仕分け・100語・自由練習で一度でも答えた語に、本当に新しい意味が足された時だけ入る。○にしたら確かめた日が入る。
+//   語の記録（回数・正解数・段階）は変えない。意味を消した・直した時は、文字が合わなくなるので自然に対象から外れる。
+const AGAIN_DECK = 20;   // 100語の既出（80語の時）に、1日に入れる数の上限
+const AGAIN_FREE = 10;   // 自由練習に、1日に入れる数の上限
+function sanitizeNewm(raw, ids) {
+  const o = (raw && typeof raw === 'object' && raw.words && typeof raw.words === 'object' && !Array.isArray(raw.words)) ? raw.words : {};
+  const ok = ids ? new Set(ids) : null, day = (x) => (typeof x === 'number' && isFinite(x) && x > 0) ? Math.floor(x) : 0, words = {};
+  for (const [id, e] of Object.entries(o)) {
+    if ((ok && !ok.has(id)) || !e || typeof e !== 'object' || !e.m || typeof e.m !== 'object' || Array.isArray(e.m)) continue;
+    const m = {};
+    for (const [ja, d] of Object.entries(e.m).slice(0, 60)) if (ja && ja.length <= 200) m[ja] = day(d);
+    if (Object.keys(m).length) words[id] = { t: day(e.t), m };
+  }
+  return { v: 1, words };
+}
+function saveNewm() { return Store.setJSON(KEYS.newm, state.newm); }
+/** その語で覚えた記録があるか（100語の既出・今週の新出、仕分けの「もう知ってる」、自由練習で出た語） */
+function learnedWord(id) { const s = deckStateOf(id); return s === 'p' || s === 'w' || peekStat(id).seen; }
+/** 覚えた後で増えて、まだ確かめていない意味（元の文字のリスト）。無ければ空 */
+function againOf(w) {
+  const e = w && state.newm.words[w.id];
+  if (!e || !learnedWord(w.id)) return [];
+  return w.meanings.filter(m => e.m[m.ja] === 0).map(m => m.ja);
+}
+function againWords() { return Object.keys(state.newm.words).length ? state.words.filter(w => againOf(w).length) : []; }
+/** 取り込みで増えた意味を記録する。返り値：もう一度出す語の数 */
+function againAdd(list) {
+  let n = 0;
+  for (const { w, jas } of list) {
+    const id = w.id;
+    if (!(state.sort && state.sort.words[id]) && !(state.deck && state.deck.words[id]) && !peekStat(id).attempts) continue; // まだ習っていない語は、はじめから全部の意味で覚える
+    const e = state.newm.words[id] || (state.newm.words[id] = { t: 0, m: {} });
+    e.t = today(); for (const ja of jas) e.m[ja] = 0;
+    if (againOf(w).length) n++;
+  }
+  if (list.length) saveNewm();
+  return n;
+}
+/** ○にした：増えた意味を確かめたことにする */
+function againDone(id) {
+  const e = state.newm.words[id]; if (!e) return false;
+  let ch = false;
+  for (const ja of Object.keys(e.m)) if (!e.m[ja]) { e.m[ja] = Math.max(1, today()); ch = true; }
+  if (ch) saveNewm();
+  return ch;
+}
+function againSnap(ids) { return ids.map(id => [id, state.newm.words[id] ? JSON.stringify(state.newm.words[id]) : null]); }
+function againRestore(snap) {
+  let ch = false;
+  for (const [id, j] of snap || []) { const now = state.newm.words[id] ? JSON.stringify(state.newm.words[id]) : null; if (now === j) continue; ch = true; if (j) state.newm.words[id] = JSON.parse(j); else delete state.newm.words[id]; }
+  if (ch) saveNewm();
+}
+
 function getStat(id) { if (!state.stats[id]) state.stats[id] = sanitizeStat(null); return state.stats[id]; }
 function peekStat(id) { return state.stats[id] || sanitizeStat(null); }
 function wordById(id) { return state.words.find(w => w.id === id) || null; }
@@ -1469,10 +1603,11 @@ function buildPlan() {
   const room = () => s.dailyTarget - answered - queue.length; // 間違え待ちの語は answered に含まれている
   const push = (w) => { if (room() > 0 && !used.has(w.id)) { queue.push(w.id); used.add(w.id); } };
 
-  const due = [], wrong = [], grads = [], fresh = [];
+  const due = [], wrong = [], grads = [], fresh = [], again = [];
   for (const w of state.words) {
     const st = peekStat(w.id);
     if (!st.seen) { if (inRange(w, s.range)) fresh.push(w); continue; }
+    if (againOf(w).length && !(s.rangeOnly && !inRange(w, s.range))) again.push(w); // v1.9.0
     if (st.due === null || st.due > t) continue;
     if (s.rangeOnly && !inRange(w, s.range)) continue; // 「復習も範囲内だけ」のときは範囲外の復習は待たせる
     if (st.grad) grads.push(w);
@@ -1482,6 +1617,8 @@ function buildPlan() {
   const byDue = (a, b) => peekStat(a.id).due - peekStat(b.id).due;
   wrong.sort(byDue).forEach(push);
   due.sort(byDue).forEach(push);
+  let againRoom = Math.max(0, AGAIN_FREE - Object.keys(first).concat(queue).filter(id => againOf(wordById(id)).length).length);
+  for (const w of again) { if (againRoom <= 0) break; if (!used.has(w.id)) { push(w); againRoom--; } }
   let newRoom = Math.max(0, s.newPerDay - newCount);
   for (const w of fresh) { if (newRoom <= 0 || room() <= 0) break; if (!used.has(w.id)) { push(w); newRoom--; } }
   grads.sort(byDue).slice(0, GRAD_SLOTS).forEach(push);
@@ -1562,12 +1699,15 @@ function answer(ok) {
   state.answerUndo = { id, stat: state.stats[id] ? Object.assign({}, state.stats[id]) : null, plan: JSON.parse(JSON.stringify(p)), hist: Object.assign({}, hist, { ww: (hist.ww || []).slice() }), histKey: dayKey(today()) };
   const st = getStat(id);
   const fz = ok === 'fuzzy';
-  st.attempts += 1;
-  if (ok === true) st.correct += 1;
+  // v1.9.0 意味が増えた語の × △ は、まだ知らない意味があっただけなので、まちがいに数えず、段階も下げない（明日もう一度）
+  const soft = ok !== true && st.seen && againOf(wordById(id)).length > 0;
+  state.answerUndo.newm = againSnap([id]);
+  if (!soft) st.attempts += 1;
+  if (ok === true) { st.correct += 1; againDone(id); }
   if (!(id in p.first)) {
     p.first[id] = ok === true;
     if (!st.seen) { p.newCount += 1; if (!p.newIds) p.newIds = []; p.newIds.push(id); }
-    schedule(st, ok, today());
+    if (soft) { st.due = today() + 1; st.lastDay = today(); } else schedule(st, ok, today());
     hist.n += 1;
     if (ok === true) hist.c += 1;
   }
@@ -1578,7 +1718,7 @@ function answer(ok) {
     const pos = Math.min(p.queue.length, 8 + Math.floor(Math.random() * 6));
     p.queue.splice(pos, 0, id);
   } else if (!ok) {
-    logWrong('ww', id);
+    if (!soft) logWrong('ww', id);
     // すぐではなく5〜10語あとにもう一度
     const pos = Math.min(p.queue.length, 5 + Math.floor(Math.random() * 6));
     p.queue.splice(pos, 0, id);
@@ -1593,6 +1733,7 @@ function undoAnswer() {
   const u = state.answerUndo;
   if (!u) return;
   if (u.stat) state.stats[u.id] = u.stat; else delete state.stats[u.id];
+  againRestore(u.newm);
   state.plan = u.plan;
   const curH = state.history[u.histKey];
   state.history[u.histKey] = Object.assign({}, u.hist, curH ? { t: curH.t, gs: curH.gs, gr: curH.gr, gc: curH.gc, gw: curH.gw, fl: curH.fl, dk: curH.dk } : {});
@@ -1638,7 +1779,7 @@ function sayBtn(text, title) {
   return h('button', { type: 'button', class: 'say-btn', title: title || '読み上げ', 'aria-label': title || '読み上げ', onclick: (e) => { e.stopPropagation(); speak(text); } }, '🔊');
 }
 function headwordEl(w) {
-  return [h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(w.word, '単語を読み上げ')),
+  return [h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(HeadKit.say(w.word), '単語を読み上げ')),
           w.phonetic ? h('div', { class: 'phonetic' }, w.phonetic) : null].filter(Boolean);
 }
 function hookBox(w) { return w.hook ? h('div', { class: 'hook' }, '💡 ', w.hook) : null; }
@@ -1651,9 +1792,41 @@ function autoSay(key, text) {
 }
 
 function posTag(pos) { return pos ? h('span', { class: 'pos p-' + pos, title: POS_NAMES[pos] || '' }, pos) : null; }
-function meaningList(w, big) {
-  return h('ul', { class: 'meanings' + (big ? ' big' : '') }, w.meanings.map(m => h('li', null, posTag(m.pos), m.ja)));
+/**
+ * v1.9.0 画面に出す意味：書き方だけ違うものはまとめ、多い時は「はじめの3つ」「増えた意味」「ほかの意味」に分ける。
+ * 返り値 { main, added, more }（どれも { pos, ja } のリスト。added は、まだ確かめていない増えた意味）
+ */
+const MEANING_MAIN = 3;
+function meaningParts(w) {
+  const all = MeaningKit.compact(w.meanings), nw = new Set(againOf(w));
+  const added = all.filter(m => nw.has(m.src)), rest = all.filter(m => !nw.has(m.src));
+  const n = rest.length === MEANING_MAIN + 1 ? MEANING_MAIN + 1 : MEANING_MAIN;
+  return { main: rest.slice(0, n), added, more: rest.slice(n) };
 }
+/** 小さい字の並び：品詞ごとに「動 a／b　名 c」 */
+function meaningGroups(list) {
+  const by = new Map();
+  for (const m of list) { if (!by.has(m.pos)) by.set(m.pos, []); by.get(m.pos).push(m.ja); }
+  return [...by].map(([pos, jas]) => h('span', { class: 'm-g' }, posTag(pos), jas.join('／')));
+}
+function meaningList(w, big) {
+  const p = meaningParts(w);
+  const ul = h('ul', { class: 'meanings' + (big ? ' big' : '') }, p.main.map(m => h('li', null, posTag(m.pos), m.ja)),
+    p.added.map(m => h('li', { class: 'm-new' }, posTag(m.pos), m.ja, h('span', { class: 'm-new-tag' }, '🆕 増えた意味'))));
+  if (!p.more.length) return ul;
+  return h('div', { class: 'm-wrap' }, ul, h('div', { class: 'm-more' }, h('span', { class: 'm-more-h' }, 'ほかの意味'), meaningGroups(p.more)));
+}
+/** 表の中：1行に続けて全部 */
+function meaningCell(w) {
+  const p = meaningParts(w), one = (m, i) => h('span', null, i ? '　' : '', posTag(m.pos), m.ja);
+  return [...p.main.concat(p.added).map((m, i) => p.added.includes(m) ? h('span', { class: 'm-new' }, one(m, i), h('span', { class: 'm-new-tag' }, '🆕')) : one(m, i)), p.more.length ? h('span', { class: 'm-more-in' }, meaningGroups(p.more)) : null].filter(Boolean);
+}
+/** 品詞なしの1行。short なら3つまでにして「ほか2つ」 */
+function meaningLine(w, short, noMore) {
+  const p = meaningParts(w), l = (short || noMore ? p.main.concat(p.added) : p.main.concat(p.added, p.more)).map(m => m.ja);
+  return l.join('、') + (short && p.more.length ? `（ほか${p.more.length}つ）` : '');
+}
+function againTag(w) { const n = againOf(w).length; return n ? h('span', { class: 'tag again' }, `🆕 意味が${n}つ増えた語`) : null; }
 function exampleBox(w) {
   if (!w.example) return null;
   return h('div', { class: 'example' }, h('div', { class: 'en' }, w.example, sayBtn(w.example, '例文を読み上げ')), w.exampleJa ? h('div', { class: 'ja' }, w.exampleJa) : null);
@@ -1669,6 +1842,7 @@ function wordTags(w, id) {
   else if (st.fuzzy) tags.push(h('span', { class: 'tag weak' }, '前回 △'));
   else tags.push(h('span', { class: 'tag review' }, `復習 ${st.stage}/5`));
   const u = w.units[0];
+  const ag = againTag(w); if (ag) tags.push(ag); // v1.9.0
   if (u) tags.push(h('span', { class: 'tag unit' }, `${u.book} ／ ${u.unit}`));
   return h('div', { class: 'tags' }, tags);
 }
@@ -1722,13 +1896,14 @@ function todayIds() {
   return [...new Set([...Object.keys(p.first), ...p.queue])].filter(id => wordById(id));
 }
 function wordTools() {
-  const weak = weakIds().length, todayN = todayIds().length;
+  const weak = weakIds().length, todayN = todayIds().length, againN = againWords().length;
   const set = (k, v) => { state.settings[k] = v; saveSettings(); };
   const rate = h('select', { 'aria-label': '読み上げの速さ', onchange: (e) => setTtsRate(Number(e.target.value)) },
     [[0.6, 'ゆっくり'], [0.75, 'やや遅い'], [0.9, 'ふつう'], [1, '速い']].map(([v, t]) => h('option', { value: String(v), selected: ttsRateNow() === v }, t)));
   const auto = h('input', { type: 'checkbox', checked: ttsOn(), onchange: (e) => setTtsOn(e.target.checked) });
   return h('div', { class: 'word-tools' },
     h('button', { type: 'button', class: 'btn small', id: 'btnWeak', disabled: !weak, onclick: () => startPractice('weak') }, `😣 苦手だけ（${weak}）`),
+    againN ? h('button', { type: 'button', class: 'btn small', id: 'btnAgain', title: '前に覚えた語のうち、後から意味が増えた語だけを見ます', onclick: () => startPractice('again') }, `🆕 意味が増えた語（${againN}）`) : null,
     h('button', { type: 'button', class: 'btn small', id: 'btnFlash', disabled: !todayN, onclick: () => startPractice('flash') }, '▶ 自動めくり'),
     h('button', { type: 'button', class: 'btn small', id: 'btnReroll', title: '今の範囲で、まだ答えていない分を作り直します（答えた記録は消えません）', onclick: () => { state.answerUndo = null; rerollPlan(); renderWords(); updateBadges(); toast(`🔄 今日の分を「${rangeLabel(state.settings.range)}」で引き直しました`); } }, '🔄 引き直す'),
     canSpeak() ? h('label', null, auto, '🔊 自動で読む（3アプリ共通）') : null,
@@ -1740,7 +1915,7 @@ function shuffled(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 let flashTimer = null;
 function stopFlash() { if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; } }
 function startPractice(kind) {
-  const ids = kind === 'weak' ? weakIds() : todayIds();
+  const ids = kind === 'weak' ? weakIds() : kind === 'again' ? againWords().map(w => w.id) : todayIds();
   if (!ids.length) return;
   stopFlash();
   state.practice = { kind, queue: shuffled(ids), total: ids.length, done: 0, revealed: false, paused: false };
@@ -1751,6 +1926,7 @@ function endPractice() { stopFlash(); state.practice = null; if (canSpeak()) win
 function practiceAnswer(kind) {
   const pr = state.practice;
   const id = pr.queue.shift();
+  if (kind === 'ok' && pr.kind === 'again') { againDone(id); updateBadges(); } // v1.9.0
   if (kind === 'ok') pr.done += 1;
   else pr.queue.splice(Math.min(pr.queue.length, kind === 'ng' ? 3 : 5), 0, id); // × は3語あと、△ は5語あと
   pr.revealed = false;
@@ -1758,10 +1934,11 @@ function practiceAnswer(kind) {
 }
 function renderPractice(panel) {
   const pr = state.practice;
-  if (pr.kind === 'weak' && !pr.queue.length) {
+  const ag = pr.kind === 'again';
+  if ((pr.kind === 'weak' || ag) && !pr.queue.length) {
     panel.appendChild(h('div', { class: 'empty-state' }, h('div', { class: 'done-emoji' }, '💪'),
-      h('div', { class: 'big' }, `苦手 ${pr.total} 語、ぜんぶ ○ にできました！`),
-      h('div', { class: 'small-muted' }, 'この練習は記録に入りません。次の復習の日に、もう一度確かめます。'),
+      h('div', { class: 'big' }, ag ? `意味が増えた ${pr.total} 語、全部 ○ にできました！` : `苦手 ${pr.total} 語、ぜんぶ ○ にできました！`),
+      h('div', { class: 'small-muted' }, ag ? 'もう一度出す分は終わりです。これからは、前と同じ復習の日に出ます。' : 'この練習は記録に入りません。次の復習の日に、もう一度確かめます。'),
       h('div', { class: 'control-group' }, h('button', { type: 'button', class: 'btn primary', onclick: endPractice }, '自由練習に戻る'))));
     return;
   }
@@ -1769,12 +1946,12 @@ function renderPractice(panel) {
   const w = wordById(id);
   if (!w) { pr.queue.shift(); if (!pr.queue.length) { endPractice(); return; } renderWords(); return; }
   const card = h('div', { class: 'word-card' });
-  const title = pr.kind === 'weak' ? `😣 苦手だけ　${pr.done} / ${pr.total} 語 ○` : `▶ 自動めくり（${state.settings.flashSec}秒）　今日の分 ${pr.total} 語`;
+  const title = ag ? `🆕 意味が増えた語　${pr.done} / ${pr.total} 語 ○` : pr.kind === 'weak' ? `😣 苦手だけ　${pr.done} / ${pr.total} 語 ○` : `▶ 自動めくり（${state.settings.flashSec}秒）　今日の分 ${pr.total} 語`;
   card.appendChild(h('div', { class: 'practice-head' }, h('span', null, title),
     h('button', { type: 'button', class: 'btn small', id: 'btnEndPractice', onclick: endPractice }, '✕ やめる')));
   headwordEl(w).forEach(e => card.appendChild(e));
-  if (!pr.revealed) autoSay('p:' + id + ':' + pr.done + ':' + pr.queue.length, w.word);
-  if (pr.kind === 'weak') {
+  if (!pr.revealed) autoSay('p:' + id + ':' + pr.done + ':' + pr.queue.length, HeadKit.say(w.word));
+  if (pr.kind === 'weak' || ag) {
     if (!pr.revealed) {
       card.appendChild(h('button', { type: 'button', class: 'btn primary reveal-btn', id: 'btnReveal', onclick: () => { pr.revealed = true; renderWords(); } }, '答えを見る'));
     } else {
@@ -1783,7 +1960,7 @@ function renderPractice(panel) {
       const ex = exampleBox(w); if (ex) card.appendChild(ex);
       card.appendChild(judgeButtons(() => practiceAnswer('ng'), () => practiceAnswer('fz'), () => practiceAnswer('ok')));
     }
-    card.appendChild(h('div', { class: 'key-hint' }, 'この練習は記録に入りません'));
+    card.appendChild(h('div', { class: 'key-hint' }, ag ? '増えた意味も言えたら ○。○ にした語は、もう一度出す分から外れます（回数や正解数は変わりません）' : 'この練習は記録に入りません'));
   } else {
     if (pr.revealed) {
       card.appendChild(meaningList(w, true));
@@ -1829,7 +2006,7 @@ function cardFoot() {
 function renderE2J(card, w) {
   headwordEl(w).forEach(e => card.appendChild(e));
   if (!state.revealed) {
-    autoSay('d:' + w.id + ':' + (state.plan ? state.plan.queue.length : 0), w.word);
+    autoSay('d:' + w.id + ':' + (state.plan ? state.plan.queue.length : 0), HeadKit.say(w.word));
     card.appendChild(h('button', { type: 'button', class: 'btn primary reveal-btn', id: 'btnReveal', onclick: () => { state.revealed = true; renderWords(); } }, '意味を思い浮かべてから　答えを見る'));
     card.appendChild(h('div', { class: 'key-hint' }, 'キーボード：スペースキーで答えを見る'));
     return;
@@ -1851,6 +2028,7 @@ function spellAnswers(w) {
   // 「look for ~」「(be) famous for」のような書き方も受け付ける
   alts.add(normalizeSpell(w.word.replace(/\([^)]*\)/g, ' ')));
   alts.add(normalizeSpell(w.word.replace(/[()]/g, '')));
+  if (HeadKit.wide(w.word)) for (const f of HeadKit.forms(w.word)) alts.add(normalizeSpell(f)); // v1.9.1 [ ] の言いかえは、どちらでも正解
   return [...alts].filter(Boolean);
 }
 function normalizeSpell(s) {
@@ -1860,7 +2038,7 @@ function normalizeSpell(s) {
 function renderJ2E(card, w) {
   card.appendChild(meaningList(w, true));
   const hint = h('div', { class: 'small-muted', style: 'margin-bottom:6px; min-height:1.4em' },
-    state.hintShown ? `ヒント：${w.word.charAt(0)}…（${w.word.replace(/[^A-Za-z]/g, '').length}文字）` : '');
+    state.hintShown ? `ヒント：${HeadKit.say(w.word).charAt(0)}…（${HeadKit.say(w.word).replace(/[^A-Za-z]/g, '').length}文字）` : '');
   card.appendChild(hint);
   const input = h('input', { type: 'text', class: 'spell-input', id: 'spellInput', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'en', 'aria-label': '英単語を入力' });
   card.appendChild(input);
@@ -1891,7 +2069,7 @@ function renderSpellResult(panel) {
   const card = h('div', { class: 'word-card' });
   card.appendChild(meaningList(w));
   headwordEl(w).forEach(e => card.appendChild(e));
-  autoSay('r:' + w.id + ':' + (state.plan ? state.plan.queue.length : 0), w.word);
+  autoSay('r:' + w.id + ':' + (state.plan ? state.plan.queue.length : 0), HeadKit.say(w.word));
   card.appendChild(h('div', { class: 'result-banner ' + (r.ok ? 'ok' : 'ng') },
     r.ok ? '⭕ 正解！' : (r.input ? `❌ あなたの答え：${r.input}` : '❌ もう一度あとで出ます')));
   const ex = exampleBox(w);
@@ -2058,8 +2236,9 @@ function renderWordList() {
   const range = $('wordFilterUnit').value || 'ALL';
   const status = $('wordFilterStatus').value;
   let ws = state.words.filter(w => inRange(w, range));
-  if (q) ws = ws.filter(w => w.word.toLowerCase().includes(q) || w.meanings.some(m => m.ja.includes(q)));
+  if (q) ws = ws.filter(w => w.word.toLowerCase().includes(q) || (HeadKit.wide(w.word) && HeadKit.forms(w.word).some(f => f.toLowerCase().includes(q))) || w.meanings.some(m => m.ja.includes(q)));
   if (status === 'WEAK') ws = ws.filter(w => peekStat(w.id).attempts > peekStat(w.id).correct).sort((a, b) => { const sa = peekStat(a.id), sb = peekStat(b.id); return (sb.attempts - sb.correct) - (sa.attempts - sa.correct); });
+  else if (status === 'AGAIN') ws = ws.filter(w => againOf(w).length); // v1.9.0
   else if (status !== 'ALL') ws = ws.filter(w => statusOf(peekStat(w.id)).key === status);
   const body = $('wordBody'); clear(body);
   const shown = ws.slice(0, 300);
@@ -2067,7 +2246,7 @@ function renderWordList() {
     const s = peekStat(w.id), stt = statusOf(s);
     body.appendChild(h('tr', null,
       h('td', { lang: 'en', style: 'font-weight:700' }, w.word),
-      h('td', null, w.meanings.map((m, i) => h('span', null, i ? '　' : '', posTag(m.pos), m.ja))),
+      h('td', null, meaningCell(w)),
       h('td', null, h('span', { class: 'tag ' + stt.cls }, stt.label)),
       h('td', null, s.seen && s.due !== null ? dayLabel(s.due) : '-'),
       h('td', { class: 'num' }, s.attempts ? `${s.correct}/${s.attempts}` : '-'),
@@ -2082,13 +2261,14 @@ function renderWordList() {
 function editWord(id) {
   const w = wordById(id);
   if (!w) return;
-  const cur = w.meanings.map(m => (m.pos ? m.pos + ' ' : '') + m.ja).join(' ／ ');
+  const cur = MeaningKit.compact(w.meanings).map(m => (m.pos ? m.pos + ' ' : '') + m.ja).join(' ／ ');
   let v;
-  try { v = window.prompt(`「${w.word}」の意味を直します。\n品詞は 名・動・形・副・前・接・代・助・冠・間・熟 のどれかを先頭に。意味が複数あるときは ／ で区切ります（最大3つ）。`, cur); } catch (e) { v = null; }
+  try { v = window.prompt(`「${w.word}」の意味を直します。\n品詞は 名・動・形・副・前・接・代・助・冠・間・熟 のどれかを先頭に。意味が複数あるときは ／ で区切ります（${LIMITS.meanings}こまで）。`, cur); } catch (e) { v = null; }
   if (v === null || v === undefined) return;
   const r = validateWord({ word: w.word, meanings: v, units: w.units }, 0, { book: '未分類', unit: '単元なし' }, false);
   if (r.errors.length) { showAlert('error', r.errors.join(' ')); return; }
   w.meanings = r.clean.meanings;
+  w.med = Math.max(1, today()); // v1.9.0 手で直した印
   saveWords();
   if (r.warnings.length) toast(r.warnings[0]); else toast('意味を直しました');
   renderWordList();
@@ -2180,23 +2360,138 @@ function setRange(v) {
 // =========================================================================
 // 9. 取り込み（JSON・表）
 // =========================================================================
-/** 取り込み：同じ単語は1語にまとめ、意味は重ならないものだけ足す（最大3つ） */
+// ---- v1.9.0 意味をくらべる部品 ----
+// 同じ語を何冊もの単語帳から入れると、「要求する／〜を要求する／を要求する」のように書き方だけ違う意味が重なる。
+//  ・key  … 書き方だけの違い（カッコの注・〜を・Aに・記号・漢字とかな）を外した形。同じなら同じ意味として1つにまとめる
+//  ・near … 言いかえらしいか（形が含まれる・同じ漢字を使う）。言いかえは意味として足すが、「意味が増えた」とは数えない
+//  保存の形は変えない（くらべるための文字列はその場で作るだけ）。似ているかは文字だけで見るので、漢字の違う言いかえは新しい意味に数える
+const MeaningKit = (() => {
+  const OPEN = '(（[［〔〈《【<＜{｛', CLOSE = ')）]］〕〉》】>＞}｝';
+  const BR = /\([^()]*\)|\[[^\[\]]*\]|〔[^〔〕]*〕|〈[^〈〉]*〉|《[^《》]*》|【[^【】]*】|<[^<>]*>|\{[^{}]*\}/g;
+  const BR1 = /[()\[\]〔〕〈〉《》【】<>{}]/g;
+  const KJ = '\\u3400-\\u9fff々', KT = 'ァ-ヶー';
+  const HEAD_MARK = /^(?:[A-Za-z]|~)+(?:に対して|を|に|が|は|と|で|へ|から|の)?/;
+  const HEAD_PART = new RegExp(`^(?:に|が|と|で|へ|から|の)(?=[${KJ}${KT}])`), HEAD_VERB = /^(?:に|と)(?=(?:なる|する|いう|よる|ある))/;
+  const TAIL = new RegExp(`([${KJ}${KT}])(?:している|していた|されている|された|されて|させる|される|すること|である|であった|した|して|する|だ|な|の|に|で|と|こと|もの|的な|的に|的)$`);
+  const TAIL1 = new RegExp(`([${KJ}${KT}])(?:している|して|した|する|な|の|だ|に)$`);
+  const HAN = new RegExp(`[${KJ}]`, 'g'), HARD = new RegExp(`[${KJ}${KT}]`);
+  // 漢字でもかなでも書く語（同じ書き方にそろえてからくらべる）
+  const KANA = ('素晴らし=すばらし 妨げ=さまたげ 褒め=ほめ 誉め=ほめ 惨め=みじめ 捧げ=ささげ 見なす=みなす 噛=か 育む=はぐくむ 曖昧=あいまい 全くの=まったくの 全く=まったく 素っ気な=そっけな 優しい=やさしい 狙=ねら 著し=いちじるし '
+    + '委ね=ゆだね かき立て=かきたて 絞る=しぼる 搾る=しぼる 些細=ささい 眉=まゆ 稼=かせ 捕らえ=とらえ 捉え=とらえ 挨拶=あいさつ 拭く=ふく 這う=はう 素早=すばや 跳ね=はね 嫌がらせ=いやがらせ 目まい=めまい 虐げ=しいたげ '
+    + '歪め=ゆがめ 歪ん=ゆがん 辺ぴ=へんぴ 匂い=におい 脅す=おどす 麻痺=まひ 小遣い=こづかい 吠え=ほえ 叱=しか 醜=みにく 訴え=うったえ 漉す=こす 証し=あかし ごちゃ混ぜ=ごちゃまぜ 仕掛け=しかけ ずる賢=ずるがしこ 滑稽=こっけい '
+    + '分かり=わかり 分から=わから 分かる=わかる いら立=いらだ 苛立=いらだ でっち上げ=でっちあげ 緩い=ゆるい 緩む=ゆるむ 緩んだ=ゆるんだ 良く=よく 例え=たとえ 喩え=たとえ 従って=したがって 滑らか=なめらか 嫉妬=しっと 優れ=すぐれ 勝る=まさる '
+    + '誤って=あやまって 膨らむ=ふくらむ 独り=ひとり 一人き=ひとりき 漏らす=もらす 塞ぐ=ふさぐ 逸らす=そらす うつ伏せ=うつぶせ 捻挫=ねんざ ぼう然=ぼうぜん 呆然=ぼうぜん 釣り合=つりあ 遮=さえぎ 何とか=なんとか 真っすぐ=まっすぐ 真っ直ぐ=まっすぐ '
+    + '際立=きわだ 綺麗=きれい 贅沢=ぜいたく 憂鬱=ゆううつ 憂うつ=ゆううつ 陰鬱=いんうつ 陰うつ=いんうつ 厄介=やっかい 罵=ののし 嘲=あざけ 宥め=なだめ 穏やか=おだやか 真似=まね 手掛かり=てがかり 手がかり=てがかり 引っぱ=ひっぱ 引っ張=ひっぱ '
+    + '付き合=つきあ つき合=つきあ つきあ=つきあ 済ませ=すませ 使い尽=つかいつ 使いつく=つかいつく 使い果=つかいは 酷い=ひどい 蹴=け 殴=なぐ 叩=たた 撫で=なで 舐め=なめ 騙=だま 掴=つか 溢れ=あふれ 潰=つぶ 繋=つな 纏=まと 纏め=まとめ 覗=のぞ '
+    + '我が儘=わがまま 気紛れ=きまぐれ 気まぐれ=きまぐれ 煩わし=わずらわし 夥し=おびただし 頑な=かたくな 殆ど=ほとんど 沢山=たくさん 時々=ときどき 直ぐ=すぐ 即ち=すなわち 皆=みな 言う=いう 事=こと 物=もの 時=とき').split(' ').map(p => p.split('='))
+    .filter(p => !['事', '物', '時', '皆'].includes(p[0])).sort((a, b) => b[0].length - a[0].length);
+  // どんな語にもよく出る漢字（これだけが同じでも、言いかえとは見ない）
+  const WEAK = new Set('的人物者事性化大小行出取入上下付合方気手見立来作分不無意中自一場所時間体生心言引打回持切'.split(''));
+
+  const norm = s => String(s || '').normalize('NFKC').replace(/[〜∼˜]/g, '~');
+  /** カッコの外の「、」などで分ける（「(交通・場所などの)混雑」は1つのまま） */
+  function split(ja) {
+    const out = []; let d = 0, cur = '';
+    for (const ch of String(ja || '')) {
+      if (OPEN.includes(ch)) d++; else if (CLOSE.includes(ch)) d = Math.max(0, d - 1);
+      if (d === 0 && /[、,，;；／]/.test(ch)) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur);
+    return out.map(x => x.trim()).filter(Boolean);
+  }
+  function key(atom) {
+    const n = norm(atom).replace(/※.*$/, '');
+    let s = n, p; do { p = s; s = s.replace(BR, ''); } while (s !== p);
+    const clean = x => x.replace(BR1, '').replace(/\.{2,}|…|‥/g, '~').replace(/[\s.!?"'「」『』:]/g, '');
+    s = clean(s); if (!s.replace(/~/g, '')) s = clean(n);     // カッコの中だけの意味は、中身でくらべる
+    for (const [a, b] of KANA) if (s.includes(a)) s = s.split(a).join(b);
+    let t = s.replace(HEAD_MARK, '');
+    if (t === s) t = /^を./.test(s) ? s.slice(1) : s.replace(HEAD_PART, '').replace(HEAD_VERB, '');
+    t = t.replace(/~/g, '');
+    return (t || s).toLowerCase();
+  }
+  function core(k) { let p = k; for (let i = 0; i < 3; i++) { const q = p.replace(TAIL, '$1'); if (q === p || !q) break; p = q; } return p; }
+  const cache = new Map();
+  function atom(t) {
+    let a = cache.get(t);
+    if (!a) { const k = key(t), c = core(k); a = { t, k, f: k.replace(TAIL1, '$1') || k, c, h: [...new Set(c.match(HAN) || [])] }; if (cache.size > 60000) cache.clear(); cache.set(t, a); }
+    return a;
+  }
+  const atoms = ja => split(ja).map(atom).filter(a => a.k);
+  /** 書き方だけの違いか（「親切な」と「親切」は、品詞が同じなら同じ） */
+  const same = (a, b) => a.k === b.k || (a.f === b.f && (!a.p || !b.p || a.p === b.p));
+  /** 言いかえらしいか */
+  function near(a, b) {
+    if (a.k === b.k || a.c === b.c) return true;
+    const inc = (x, y) => x.length >= 2 && (HARD.test(x) || x.length >= 4) && y.includes(x);
+    if (inc(a.c, b.c) || inc(b.c, a.c)) return true;
+    return a.h.some(x => b.h.includes(x) && !WEAK.has(x));
+  }
+  const withPos = (m) => atoms(m.ja).map(a => Object.assign({}, a, { p: m.pos || '' }));
+  /**
+   * 今ある意味 have に、新しい意味 list を足す。返り値 [{ pos, ja, novel }]：足すものだけ（もうある分は除く）。
+   *  novel … 本当に新しい意味か。commaIsNear（その教材の「、」が近い意味をつなぐだけ）なら、「、」の仲間に今ある意味が1つでもあれば言いかえと見る
+   */
+  function add(have, list, commaIsNear) {
+    const cur = have.flatMap(withPos), out = [];
+    for (const m of list) {
+      const as = withPos(m);
+      if (m.force || !as.length) { if (!have.concat(out).some(x => norm(x.ja) === norm(m.ja))) { out.push({ pos: m.pos, ja: m.ja, novel: false }); cur.push(...as); } continue; }
+      const fresh = []; let known = false;
+      for (const a of as) {
+        if (cur.some(x => same(a, x)) || fresh.some(x => same(a, x))) { known = known || cur.some(x => same(a, x)); continue; }
+        a.near = cur.some(x => near(a, x)); fresh.push(a);
+      }
+      if (!fresh.length) continue;
+      const novel = fresh.some(a => !a.near) && !(commaIsNear && (known || fresh.some(a => a.near)));
+      out.push({ pos: m.pos, ja: fresh.length === as.length ? m.ja : fresh.map(a => a.t).join('、'), novel });
+      cur.push(...fresh);
+    }
+    return out;
+  }
+  /** この教材は、違う意味も「、」でつないでいるか（意味を「／」でほとんど分けていない単語帳）。少ない語数では決めない */
+  function commaIsNear(words) {
+    if (words.length < 50) return true;
+    return words.filter(w => w.meanings.some((m, i) => i && m.pos === w.meanings[i - 1].pos)).length >= words.length * 0.02;
+  }
+  /** 画面に出す意味：書き方だけ違う意味を1つにまとめる。src＝元の意味（保存してある形） */
+  const shown = new WeakMap();
+  function compact(list) {
+    let r = shown.get(list);
+    if (r && r.n === list.length) return r.v;
+    const cur = [], v = [];
+    for (const m of list) {
+      const as = withPos(m), fresh = [];
+      for (const a of as) if (!cur.some(x => same(a, x))) { cur.push(a); fresh.push(a); }
+      if (as.length && !fresh.length) continue;
+      v.push({ pos: m.pos, ja: fresh.length === as.length ? m.ja : fresh.map(a => a.t).join('、'), src: m.ja });
+    }
+    shown.set(list, { n: list.length, v });
+    return v;
+  }
+  return { split, key, atoms, same, near, add, commaIsNear, compact };
+})();
+
+/**
+ * 取り込み：同じ単語は1語にまとめ、違う意味は全部足す（v1.9.0。書き方だけ違う意味は足さない）。
+ *  novel … 前からあった語に、本当に新しい意味が足されたもの [{ w, jas }]。cut … 上限をこえて入れなかった意味の数
+ */
 function mergeWords(incoming, overwrite) {
   const base = overwrite ? [] : state.words.map(w => Object.assign({}, w, { meanings: w.meanings.slice(), units: w.units.slice() }));
   const map = new Map(base.map(w => [wordKey(w.word), w]));
-  let added = 0, merged = 0, addedMeanings = 0, changed = 0;
-  const firstUnits = [];
+  let added = 0, merged = 0, addedMeanings = 0, changed = 0, cut = 0;
+  const firstUnits = [], old = new Set(base), novel = new Map(), near = MeaningKit.commaIsNear(incoming);
   for (const w of incoming) {
     const k = wordKey(w.word);
     const ex = map.get(k);
-    if (!ex) { const nw = Object.assign({}, w); base.push(nw); map.set(k, nw); added++; if (!firstUnits.length) firstUnits.push(w.units[0]); continue; }
+    if (!ex) { const nw = Object.assign({}, w, { meanings: w.meanings.map(m => ({ pos: m.pos, ja: m.ja })) }); base.push(nw); map.set(k, nw); added++; if (!firstUnits.length) firstUnits.push(w.units[0]); continue; }
     merged++;
     let ch = false; // v1.5.1 何か足したか（更新した語の数）
     for (const u of w.units) if (!ex.units.some(x => x.book === u.book && x.unit === u.unit)) { ex.units.push(u); ch = true; }
-    for (const m of w.meanings) {
-      if (ex.meanings.length >= LIMITS.meanings) break;
-      const kk = m.ja.normalize('NFKC');
-      if (!ex.meanings.some(x => x.ja.normalize('NFKC') === kk)) { ex.meanings.push(m); addedMeanings++; ch = true; }
+    for (const m of MeaningKit.add(ex.meanings, w.meanings, near)) {
+      if (ex.meanings.length >= LIMITS.meanings) { cut++; continue; }
+      ex.meanings.push({ pos: m.pos, ja: m.ja }); addedMeanings++; ch = true; delete ex.med;
+      if (m.novel && old.has(ex)) { if (!novel.has(ex)) novel.set(ex, []); novel.get(ex).push(m.ja); }
     }
     if (!ex.example && w.example) { ex.example = w.example; ex.exampleJa = w.exampleJa; ch = true; }
     if (!ex.phonetic && w.phonetic) { ex.phonetic = w.phonetic; ch = true; }
@@ -2204,7 +2499,7 @@ function mergeWords(incoming, overwrite) {
     if (!ex.kind && w.kind) { ex.kind = w.kind; ch = true; }
     if (ch) changed++;
   }
-  return { words: base, added, merged, changed, addedMeanings, firstUnit: firstUnits[0] || (incoming[0] && incoming[0].units[0]) };
+  return { words: base, added, merged, changed, addedMeanings, cut, novel: [...novel].map(([w, jas]) => ({ w, jas })), firstUnit: firstUnits[0] || (incoming[0] && incoming[0].units[0]) };
 }
 
 function applyImport(valid, mode, sourceLabel) {
@@ -2213,8 +2508,9 @@ function applyImport(valid, mode, sourceLabel) {
   }
   if (!batchImporting) snapshotUndo(mode === 'overwrite' ? '上書き' : '追記');
   const r = mergeWords(valid, mode === 'overwrite');
-  if (mode === 'overwrite') { state.stats = {}; state.plan = null; }
+  if (mode === 'overwrite') { state.stats = {}; state.plan = null; state.newm = sanitizeNewm(null, null); saveNewm(); }
   state.words = r.words;
+  r.again = againAdd(r.novel); // v1.9.0 覚えた語に意味が増えた → もう一度出す
   if (state.words.length > LIMITS.words) {
     showAlert('warn', `登録できる単語は${LIMITS.words}語までです。古い教材を削除してから取り込んでください。`);
   }
@@ -2224,9 +2520,12 @@ function applyImport(valid, mode, sourceLabel) {
   return Object.assign(r, { saved: ok });
 }
 
+function againNote(n) { return `前に覚えた語のうち ${n} 語は意味が増えたので、もう一度出します（今日の100語に1日${AGAIN_DECK}語まで。記録は消えません）。`; }
 function importDoneMessage(r, mode) {
   const parts = [`✅ ${mode === 'overwrite' ? '上書きで' : ''}新しく ${r.added} 語を取り込みました。`];
   if (r.merged) parts.push(`すでにあった ${r.merged} 語は1語にまとめました${r.addedMeanings ? `（意味を ${r.addedMeanings} 個追加）` : ''}。`);
+  if (r.again) parts.push(againNote(r.again));
+  if (r.cut) parts.push(`1語に${LIMITS.meanings}こをこえる意味 ${r.cut}個は入れていません。`);
   if (!r.saved) parts.push('（ただし保存に失敗しています。上の警告を確認してください）');
   const u = r.firstUnit;
   return h('div', { class: 'alert info' }, parts.join(''),
@@ -2440,8 +2739,10 @@ function planWordDups(valid) {
     const loose = ex.meanings.map(m => DupCheck.meaningKey(m.ja));
     w.meanings.forEach((m, j) => {
       if (have.includes(m.ja.normalize('NFKC'))) return;
-      if (ex.meanings.length >= LIMITS.meanings) return; // どうせ足されない
-      const k = loose.indexOf(DupCheck.meaningKey(m.ja));
+      let k = loose.indexOf(DupCheck.meaningKey(m.ja));
+      if (!(k >= 0 && loose[k]) && !MeaningKit.add(ex.meanings, [m]).length) { // v1.9.0 「〜を」や漢字・かなだけの違いも
+        const a = MeaningKit.atoms(m.ja)[0]; k = Math.max(0, ex.meanings.findIndex(x => a && MeaningKit.atoms(x.ja).some(b => MeaningKit.same(a, b)))); loose[k] = loose[k] || '-';
+      }
       if (k >= 0 && loose[k]) near.push({ type: 'meaning', i, j, other: ex, kind: '意味', why: '意味の書き方だけ違う',
         newText: `${w.word}：${m.ja}`, oldText: `${ex.word}：${ex.meanings[k].ja}`, keepLabel: '別の意味として足す' });
       else realNew++;
@@ -2455,7 +2756,7 @@ function applyWordChoices(valid, near, picked) {
   const out = valid.map(w => Object.assign({}, w, { meanings: w.meanings.slice() }));
   const drop = new Map();
   near.forEach((n, k) => {
-    if (picked[k]) return;
+    if (picked[k]) { if (n.type === 'meaning') out[n.i].meanings[n.j] = Object.assign({}, out[n.i].meanings[n.j], { force: true }); return; }
     if (n.type === 'word') out[n.i].word = n.other.word;
     else { if (!drop.has(n.i)) drop.set(n.i, new Set()); drop.get(n.i).add(n.j); }
   });
@@ -2479,7 +2780,7 @@ function mergeWordsChecked(valid, out, stale, done) {
 //   #book=教材名        … 無くてもよい（ファイルならファイル名、貼り付けなら画面の名前欄）
 //   #unit=単元名        … 途中に書くと、そこから下の単元が変わる
 //   no,word,pos,ja,unit,phonetic,example,exampleJa,hook,kind
-//   word と ja（意味）は必須。ja は「／」で3つまで、品詞がちがう意味は「形:軽い」。unit が空なら上の行と同じ単元。
+//   word と ja（意味）は必須。ja は「／」で区切る（v1.9.0 からは全部入る）、品詞がちがう意味は「形:軽い」。unit が空なら上の行と同じ単元。
 // 引用符 " で囲んだセルの中はカンマ・改行を書ける（"" は " 1つ）。BOM・Excel の Shift_JIS・タブ区切りも読む。
 // 保存の形は変えない（作るのは dokugaku-eigo-pack と同じ { book, unit, words:[...] }）。
 const WordCSV = (() => {
@@ -2573,7 +2874,7 @@ const WordCSV = (() => {
   const JA = /[\u3040-\u30ff\u3400-\u9fff\uff01-\uff5e、。]/;
   const CHECK = {
     no: v => !v || /^[0-9][0-9\-–]*[A-Za-z]?$/.test(v),
-    word: v => !!v && !JA.test(v),
+    word: v => !!v && (!JA.test(v) || HeadKit.ok(normWord(v))),
     pos: v => !v || v.split(/[／\/・,，;；\s]+/).filter(Boolean).every(x => normPos(x)),
     ja: v => JA.test(v),
     phonetic: v => !v || /^[\[\/]/.test(v),
@@ -2798,7 +3099,7 @@ function buildPrompt() {
 4. 範囲：${range}
 5. "word" は見出し語（動詞は原形、名詞は単数形）。熟語は "look for" のようにそのまま書く。「〜」や「A」「B」などの記号は書かない。
 6. "pos" は次のどれか1文字：名（名詞） 動（動詞） 形（形容詞） 副（副詞） 前（前置詞） 接（接続詞） 代（代名詞） 助（助動詞） 冠（冠詞） 間（間投詞） 熟（熟語）
-7. 意味は1語につき最大3つ。教材に載っている意味を優先し、よく使う順に並べる。"ja" は短く（15字以内）。同じ品詞で近い意味は「、」で区切って1つにまとめる。
+7. 教材に載っている違う意味は、全部書く（多くて8つ）。よく使う順に並べる。教材に無い意味は足さない。"ja" は短く（15字以内）。同じ品詞で近い意味は「、」で区切って1つにまとめる。
 8. ${exRule}
 9. 文字の中でダブルクォーテーション " を使うときは \\" と書く。
 10. "book" と "unit" は上に書いたとおりにする。
@@ -2836,7 +3137,7 @@ ${row(ex2)}
 - no：教材に載っている単語の番号。番号が無ければ空にする。
 - word：見出し語（動詞は原形、名詞は単数形）。熟語は "look for ~" のようにそのまま書き、「〜」は半角の ~ にする。
 - pos：最初の意味の品詞を1文字で。名（名詞） 動（動詞） 形（形容詞） 副（副詞） 前（前置詞） 接（接続詞） 代（代名詞） 助（助動詞） 冠（冠詞） 間（間投詞） 熟（熟語）
-- ja：意味。1語につき最大3つ、よく使う順に「／」（全角）で区切る。教材に載っている意味を優先する。同じ品詞の近い意味は「、」でつないで1つにする。品詞が pos と違う意味は「形:軽い」のように頭に品詞1文字と「:」を付ける。1つの意味は15字以内。
+- ja：意味。教材に載っている違う意味は全部（多くて8つ）、よく使う順に「／」（全角）で区切る。教材に無い意味は足さない。同じ品詞の近い意味は「、」でつないで1つにする。品詞が pos と違う意味は「形:軽い」のように頭に品詞1文字と「:」を付ける。1つの意味は15字以内。
 - unit：単元が変わった行にだけ、その単元名（例：Lesson 4）を書く。同じ単元が続くあいだは空にする。${withPhon ? `
 - phonetic：教材に載っている発音記号を [ ] ごとそのまま写す。載っていなければ空にする。` : ''}${withEx ? `
 - example：その単語を使った短い英文（10語程度まで）をあなたが新しく作る。教材の英文はそのまま写さない。中学生が習う範囲の語と文法で書く。
@@ -2900,7 +3201,7 @@ function addPack(pack) {
 
 // ---- バックアップ ----
 function abBackupText() {
-  const payload = { format: BACKUP_FORMAT, version: 1, app: APP_VERSION, exportedAt: new Date().toISOString(), words: state.words, stats: state.stats, history: state.history, plan: state.plan, settings: state.settings, grammar: state.grammar, passages: state.passages, sort: state.sort, deck: state.deck };
+  const payload = { format: BACKUP_FORMAT, version: 1, app: APP_VERSION, exportedAt: new Date().toISOString(), words: state.words, stats: state.stats, history: state.history, plan: state.plan, settings: state.settings, grammar: state.grammar, passages: state.passages, sort: state.sort, deck: state.deck, newm: state.newm };
   return JSON.stringify(payload, null, 1);
 }
 function exportAll() {
@@ -2920,7 +3221,7 @@ function exportCSV() {
   const rows = [['教材', '単元', '単語', '意味', '例文', '状態', '次に出る日', '回答数', '正解数']];
   for (const w of state.words) {
     const s = peekStat(w.id);
-    rows.push([w.units.map(u => u.book).join(' / '), w.units.map(u => u.unit).join(' / '), w.word, w.meanings.map(m => (m.pos ? m.pos + ' ' : '') + m.ja).join('／'), w.example || '', statusOf(s).label, s.seen && s.due !== null ? dayKey(s.due) : '', s.attempts, s.correct]);
+    rows.push([w.units.map(u => u.book).join(' / '), w.units.map(u => u.unit).join(' / '), w.word, MeaningKit.compact(w.meanings).map(m => (m.pos ? m.pos + ' ' : '') + m.ja).join('／'), w.example || '', statusOf(s).label, s.seen && s.due !== null ? dayKey(s.due) : '', s.attempts, s.correct]);
   }
   const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
   saveTextFile(`英語の土台_単語の記録_${stamp()}.csv`, csv, '単語の記録（CSV）', null, 'text/csv');
@@ -2958,6 +3259,7 @@ function importText(text) {
       // v1.6.0 今日の100語：バックアップにあればそれに置きかえ、無い（v1.5.1 以前の）バックアップなら今の記録を残す
       state.deck = sanitizeDeck(b.deck && typeof b.deck === 'object' ? b.deck : state.deck, v.valid.map(w => w.id));
       state.deckSess = null; deckStopTimer(); deckStopSkim(); saveDeck();
+      state.newm = sanitizeNewm(b.newm && typeof b.newm === 'object' ? b.newm : state.newm, v.valid.map(w => w.id)); saveNewm(); // v1.9.0
       if (b.settings && typeof b.settings === 'object') {
         for (const k of ['dailyTarget', 'newPerDay']) if (typeof b.settings[k] === 'number') state.settings[k] = b.settings[k];
         if (typeof b.settings.range === 'string') state.settings.range = b.settings.range;
@@ -2981,6 +3283,10 @@ function undoLast() {
   const when = new Date(r.value.at || Date.now()).toLocaleString('ja-JP');
   if (!confirmAsk(`「${r.value.reason || '変更'}」の前の状態（${when}・単語${v.valid.length}語）に戻しますか？`)) return;
   const current = { reason: '元に戻す', at: Date.now(), words: state.words, stats: state.stats };
+  { // v1.9.0 戻して意味が減る語には印をつける（同期で、減らした分がほかの端末から戻らないように）
+    const now = new Map(state.words.map(w => [w.id, w]));
+    for (const w of v.valid) { const c = now.get(w.id); if (c && c.meanings.length > w.meanings.length) w.med = Math.max(1, today()); }
+  }
   state.words = v.valid;
   state.stats = sanitizeStats(r.value.stats, v.valid.map(w => w.id));
   saveWords(); saveStats();
@@ -2991,7 +3297,7 @@ function undoLast() {
 function resetStats() {
   if (!confirmAsk('単語と文法の学習記録（復習の予定・正解数・カレンダー・文法の進み具合）をリセットしますか？\n単語や、自分用に書き換えた文法の解説は消えません。')) return;
   snapshotUndo('記録リセット');
-  state.stats = {}; state.history = {}; state.plan = null; state.answerUndo = null;
+  state.stats = {}; state.history = {}; state.plan = null; state.answerUndo = null; state.newm = sanitizeNewm(null, null); saveNewm();
   for (const g of Object.values(state.grammar.items)) { g.read = false; g.done = false; g.best = null; g.last = null; g.parsed = false; }
   state.grammar.q = {}; saveGrammar();
   saveStats(); saveHistory();
@@ -3004,6 +3310,7 @@ function restoreSamples() {
   state.words = sampleWords(); state.stats = {}; state.history = {}; state.plan = null; state.answerUndo = null;
   state.grammar = sanitizeGrammar(null); saveGrammar();
   state.passages = []; savePassages();
+  state.newm = sanitizeNewm(null, null); saveNewm();
   state.sort = sanitizeSort({ cfg: state.sort.cfg }, null); state.sortSess = null; sortStopTimer(); saveSort();
   state.deck = sanitizeDeck({ cfg: state.deck.cfg }, null); state.deckSess = null; deckStopTimer(); deckStopSkim(); saveDeck();
   state.settings.range = 'ALL';
@@ -5257,13 +5564,13 @@ function renderWordTest(root) {
     panel.appendChild(h('button', { type: 'button', class: 'btn primary reveal-btn', id: 'rvShow', onclick: () => { wt.shown = true; renderReview(); } }, '意味を見る'));
     return;
   }
-  panel.appendChild(h('div', { style: 'text-align:center; margin-bottom:12px' }, w.meanings.map(m => h('div', null, posTag(m.pos), ' ', m.ja))));
+  panel.appendChild(h('div', { style: 'text-align:center; margin-bottom:12px' }, meaningList(w)));
   const next = (ok) => {
     if (ok) wt.ok += 1;
     else {
       wt.wrong.push(w.id);
       const st = getStat(w.id);
-      if (st.lastDay !== today()) { schedule(st, false, today()); saveStats(); }
+      if (st.lastDay !== today() && !againOf(w).length) { schedule(st, false, today()); saveStats(); }
     }
     wt.idx += 1; wt.shown = false; renderReview();
   };
@@ -5427,7 +5734,7 @@ function packPrompt(book, unit, kind) {
 # words（単語）
 - ${R.words}"word" は見出し語（動詞は原形、名詞は単数形）。
 - "pos" は次のどれか1文字：名 動 形 副 前 接 代 助 冠 間 熟
-- 意味は1語につき最大3つ、短く（15字以内）。"example" はあなたが新しく作った短い英文にする。
+- 教材に載っている違う意味は全部書く（多くて8つ）。1つの意味は短く（15字以内）。"example" はあなたが新しく作った短い英文にする。
 
 # grammar（文法）
 - ${R.grammar}（ないときは "grammar": []）
@@ -5569,6 +5876,7 @@ function renderPackPanel() {
     if (r.words) parts.push(`単語 ${r.words.added} 語${r.words.merged ? `（${r.words.merged} 語は既存の語にまとめました）` : ''}`);
     if (r.gAdded || r.gUpdated) parts.push(`文法 ${r.gAdded} 項目${r.gUpdated ? `（${r.gUpdated} 項目は上書き）` : ''}`);
     if (r.passages) parts.push(`本文 ${r.passages} 件`);
+    if (r.words && r.words.again) result.appendChild(h('div', { class: 'alert info' }, againNote(r.words.again)));
     result.appendChild(h('div', { class: 'alert info' }, `✅「${r.book}${r.unit ? ' ／ ' + r.unit : ''}」を取り込みました：${parts.join('、')}。`,
       r.words && r.words.firstUnit ? h('div', { class: 'alert-actions' }, h('button', { type: 'button', class: 'btn small primary', onclick: () => { setRange(r.unit ? rangeValue(r.book, r.unit) : rangeValue(r.book)); setView('words'); } }, r.unit ? 'この単元の単語を今日から覚える' : 'この教材の単語を今日から覚える')) : null));
     const warn = [...r.wordErrors.slice(0, 10), ...r.gMsgs];
@@ -5730,13 +6038,13 @@ function batchPlan(files) {
 }
 /** 1つのパックを取り込む。書き方だけちがう重複は、確かめ画面の初めの状態（はじく＝今あるものにまとめる）で入れる */
 function batchCommitItem(it) {
-  const out = { name: it.name, added: 0, changed: 0, same: 0, meanings: 0, gAdded: 0, gUpdated: 0, passages: 0, nearW: 0, nearGP: 0, errs: [] };
+  const out = { name: it.name, added: 0, changed: 0, same: 0, meanings: 0, again: 0, cut: 0, gAdded: 0, gUpdated: 0, passages: 0, nearW: 0, nearGP: 0, errs: [] };
   if (it.route === 'words') {
     const plan = planWordDups(it.valid);
     out.nearW = plan.near.length;
     const list = plan.near.length ? applyWordChoices(it.valid, plan.near, plan.near.map(() => false)) : it.valid;
     const r = list.length ? applyImport(list, 'append') : null;
-    if (r) { out.added = r.added; out.changed = r.changed; out.same = r.merged - r.changed; out.meanings = r.addedMeanings; out.firstUnit = r.firstUnit; }
+    if (r) { out.added = r.added; out.changed = r.changed; out.same = r.merged - r.changed; out.meanings = r.addedMeanings; out.again = r.again || 0; out.cut = r.cut; out.firstUnit = r.firstUnit; }
     out.errs = it.errors.slice();
     return out;
   }
@@ -5746,7 +6054,7 @@ function batchCommitItem(it) {
   out.nearGP = near.length - out.nearW;
   const r = importPack(it.raw, '', '', undefined, near.length ? packChoices(plan, near.map(() => false)) : undefined);
   if (r.error && !r.words) { out.errs = [r.error, ...(r.wordErrors || [])]; return out; }
-  if (r.words) { out.added = r.words.added; out.changed = r.words.changed; out.same = r.words.merged - r.words.changed; out.meanings = r.words.addedMeanings; out.firstUnit = r.words.firstUnit; }
+  if (r.words) { out.added = r.words.added; out.changed = r.words.changed; out.same = r.words.merged - r.words.changed; out.meanings = r.words.addedMeanings; out.again = r.words.again || 0; out.cut = r.words.cut; out.firstUnit = r.words.firstUnit; }
   out.gAdded = r.gAdded; out.gUpdated = r.gUpdated; out.passages = r.passages;
   out.errs = [...r.wordErrors, ...r.gMsgs];
   out.book = r.book;
@@ -5847,6 +6155,8 @@ function renderBatchResult(res, plan) {
     h('div', { class: 'alert info' }, h('strong', null, `✅ ${res.length}つのファイルを取り込みました。`),
       h('div', null, `新しく入った語 ${sum('added')}語・更新した語 ${sum('changed')}語（単元や意味を足した）・もう同じ内容で入っていた語 ${sum('same')}語`
         + (sum('gAdded') + sum('gUpdated') ? `・文法 ${sum('gAdded') + sum('gUpdated')}項目` : '') + (sum('passages') ? `・本文 ${sum('passages')}件` : '') + '。'),
+      sum('meanings') ? h('div', null, `今ある語に足した意味 ${sum('meanings')}個。`, againWords().length && sum('again') ? againNote(againWords().length) : '') : null, // v1.9.0
+      sum('cut') ? h('div', null, `1語に${LIMITS.meanings}こをこえる意味 ${sum('cut')}個は入れていません。`) : null,
       plan.bad ? h('div', null, `取り込めなかったファイル ${plan.bad}つは、そのままにしてあります。`) : null,
       h('div', { class: 'small-muted' }, '間違えて入れたときは、すぐなら下の「↩ 直前の状態に戻す」で単語を元に戻せます。'),
       first ? h('div', { class: 'alert-actions' }, h('button', { type: 'button', class: 'btn small primary', onclick: () => { setRange(rangeValue(first.firstUnit.book)); setView('words'); } }, `「${first.firstUnit.book}」の単語を今日から覚える`)) : null),
@@ -6117,7 +6427,7 @@ function showPopup(el) {
   if (r.form && r.form !== r.lemma.toLowerCase() && !r.missing) head.appendChild(h('span', { class: 'small-muted' }, `（${r.form} の元の形）`));
   pop.appendChild(head);
   if (r.missing) pop.appendChild(h('div', { class: 'small-muted' }, 'この単語は辞書にありません。'));
-  else pop.appendChild(h('ul', { class: 'meanings', style: 'font-size:0.95rem; margin:2px 0 6px' }, r.meanings.map(m => h('li', null, posTag(m.pos), m.ja))));
+  else pop.appendChild(h('ul', { class: 'meanings', style: 'font-size:0.95rem; margin:2px 0 6px' }, MeaningKit.compact(r.meanings).map(m => h('li', null, posTag(m.pos), m.ja))));
   const acts = h('div', { class: 'control-group' });
   if (r.mine) acts.appendChild(h('span', { class: 'small-muted' }, '✓ 単語帳に入っています'));
   else if (!r.missing) acts.appendChild(h('button', { type: 'button', class: 'btn small primary', onclick: () => addFromPopup(r) }, '＋ 単語帳に追加'));
@@ -6741,7 +7051,8 @@ function sortAnswer(ok) {
   state.sort.words[w.id] = e;
   const d = sortDay();
   d.n++; d[r]++; s.n++; s[r]++;
-  s.undo.push({ id: w.id, prev, r, day: dayKey(today()) });
+  s.undo.push({ id: w.id, prev, r, day: dayKey(today()), newm: againSnap([w.id]) });
+  if (r === 'k') againDone(w.id); // v1.9.0
   if (s.undo.length > 30) s.undo.shift();
   s.prev = { id: w.id, r, ms, ok: e.ok === true, slow: ok === true && s.revealed && r === 'l' };
   s.i++;
@@ -6756,6 +7067,7 @@ function sortUndo() {
   if (!s || !s.undo.length) return false;
   const u = s.undo.pop();
   if (u.prev) state.sort.words[u.id] = u.prev; else delete state.sort.words[u.id];
+  againRestore(u.newm);
   const d = state.sort.days[u.day];
   if (d) { d.n = Math.max(0, d.n - 1); d[u.r] = Math.max(0, d[u.r] - 1); }
   s.n = Math.max(0, s.n - 1); s[u.r] = Math.max(0, s[u.r] - 1);
@@ -6846,8 +7158,8 @@ function renderSortCard(root, s) {
     h('span', { class: 'sort-clock' + (s.timeUp ? ' up' : ''), id: 'sortClock' }, s.timeUp ? '⏰ この語で終わり' : `⏱ 残り ${mmss(sortRemainSec())}`),
     h('button', { type: 'button', class: 'btn small', onclick: sortStop }, '■ 今日はここまで')));
   if (isPhrase(w)) card.appendChild(h('div', { class: 'tags' }, h('span', { class: 'tag' }, `熟語（${lim}秒）`)));
-  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(w.word, '読み上げ')));
-  if (!s.revealed) autoSay('s:' + w.id + ':' + s.i + ':' + s.undo.length, w.word); // v1.7.0
+  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(HeadKit.say(w.word), '読み上げ')));
+  if (!s.revealed) autoSay('s:' + w.id + ':' + s.i + ':' + s.undo.length, HeadKit.say(w.word)); // v1.7.0
   if (!s.revealed) {
     const bar = h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` }));
     card.appendChild(bar);
@@ -6867,7 +7179,7 @@ function renderSortCard(root, s) {
   }
   const p = s.prev && wordById(s.prev.id);
   card.appendChild(h('div', { class: 'card-foot' },
-    p ? h('span', null, `ひとつ前：${p.word} ＝ ${p.meanings.map(m => m.ja).join('、')}　→ `, h('strong', null, s.prev.r === 'k' ? 'もう知ってる' : 'これから覚える')) : h('span', null, '覚えなくて大丈夫。分かるかどうかを見るだけです'),
+    p ? h('span', null, `ひとつ前：${p.word} ＝ ${meaningLine(p, true)}　→ `, h('strong', null, s.prev.r === 'k' ? 'もう知ってる' : 'これから覚える')) : h('span', null, '覚えなくて大丈夫。分かるかどうかを見るだけです'),
     h('button', { type: 'button', class: 'btn small', id: 'sortUndoBtn', disabled: !s.undo.length, onclick: sortUndo }, '↩ ひとつ戻す')));
   root.appendChild(card);
   if (typeof document !== 'undefined' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -6981,7 +7293,7 @@ function renderSortSetup(root) {
     const tb = h('tbody');
     for (const w of ll.slice(0, 500)) {
       const e = state.sort.words[w.id];
-      tb.appendChild(h('tr', null, h('td', { lang: 'en' }, w.word), h('td', null, w.meanings.map(m => m.ja).join('、')),
+      tb.appendChild(h('tr', null, h('td', { lang: 'en' }, w.word), h('td', null, meaningLine(w)),
         h('td', { class: 'small-muted' }, e.ms === undefined ? '分からない' : (e.ok ? `○ ${(e.ms / 1000).toFixed(1)}秒` : `× ${(e.ms / 1000).toFixed(1)}秒`))));
     }
     lp.appendChild(h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, h('tr', null, h('th', null, '英語'), h('th', null, '意味'), h('th', null, 'そのとき'))), tb)));
@@ -7167,17 +7479,18 @@ function deckWeekIds() { return state.words.filter(w => deckStateOf(w.id) === 'w
  *  どちらも「出す日が来た語（期日の古い順）」から選ぶ。足りなければもう一方、最後は期日前の語を前倒しで足す。
  */
 function deckOldCandidates(exclude, t) {
-  const A = [], B = [];
+  const A = [], B = [], G = []; // G：v1.9.0 意味が増えた語（A・B にも入る）
   for (const w of state.words) {
     if (exclude.has(w.id)) continue;
     const e = deckInfo(w.id);
     if (!e) continue;
     const x = { id: w.id, due: e.s === 'w' ? Math.min(e.due, t) : e.due, lv: e.s === 'w' ? -1 : e.lv };
+    if (e.s === 'p' && againOf(w).length) { x.g = state.newm.words[w.id].t; G.push(x); }
     if (deckShallow(e, t)) A.push(x); else B.push(x);
   }
   const byDue = (a, b) => (a.due - b.due) || (a.lv - b.lv);
-  A.sort(byDue); B.sort(byDue);
-  return { A, B };
+  A.sort(byDue); B.sort(byDue); G.sort((a, b) => (a.g - b.g) || byDue(a, b));
+  return { A, B, G };
 }
 function deckPickOld(cand, n, t) {
   const dueA = cand.A.filter(x => x.due <= t), dueB = cand.B.filter(x => x.due <= t);
@@ -7185,6 +7498,7 @@ function deckPickOld(cand, n, t) {
   const out = [], used = new Set();
   const take = (list, k) => { for (const x of list) { if (k <= 0 || out.length >= n) break; if (!used.has(x.id)) { out.push(x.id); used.add(x.id); k--; } } };
   const aN = Math.round(n * DECK_SHALLOW_N / 80);
+  take(cand.G, Math.max(1, Math.round(n * AGAIN_DECK / 80))); // v1.9.0 意味が増えた語を先に（多すぎないように上限つき）
   take(dueA, aN); take(dueB, n - out.length); take(dueA, n - out.length);
   // 期日前の語を前倒し（浅い語→古い語、期日の近い順）
   const later = laterA.concat(laterB).sort((a, b) => (a.due - b.due) || (a.lv - b.lv));
@@ -7352,6 +7666,7 @@ function deckPushUndo(snap, ids) {
   const s = state.deckSess;
   if (!s) return;
   // 答えで変わりうる語（新出はセットの全部、それ以外はその語だけ）の記録を控える
+  snap.newm = againSnap(ids);
   snap.words = ids.map(x => [x, state.deck.words[x] ? Object.assign({}, state.deck.words[x]) : null]);
   s.undo.push(snap);
   if (s.undo.length > 20) s.undo.shift();
@@ -7363,6 +7678,7 @@ function deckUndo() {
   state.deck.cur = JSON.parse(u.cur);
   state.deck.gate = JSON.parse(u.gate);
   for (const [x, e] of u.words) { if (e) state.deck.words[x] = e; else delete state.deck.words[x]; }
+  againRestore(u.newm);
   state.deck.days[u.dayKey] = Object.assign(JSON.parse(u.day), { sec: (state.deck.days[u.dayKey] || {}).sec || 0, extra: (state.deck.days[u.dayKey] || {}).extra || 0 });
   const hist = todayHist(); hist.dk = u.hist; saveHistory();
   s.revealed = false; s.ms = null; s.prev = null;
@@ -7376,15 +7692,19 @@ function deckUndo() {
 }
 /** 既出枠・関門で答えた結果を語の記録に入れる */
 function deckGradeOld(id, pass, t) {
+  const again = againOf(wordById(id)).length > 0; // v1.9.0
   const base = deckInfo(id);
   if (!base) return;
   const e = { s: base.s, a: base.a, lv: base.lv, due: base.due, ok: base.ok, ng: base.ng };
   if (e.s === 'w') {
     // 今週の新出：関門まで毎日出す
-    if (pass) e.ok++; else e.ng++;
+    if (pass) e.ok++; else if (!again) e.ng++;
     e.due = t + 1;
   } else if (pass) {
     e.ok++; e.lv = Math.min(e.lv + 1, DECK_IV.length - 1); e.due = t + DECK_IV[e.lv];
+  } else if (again) {
+    // v1.9.0 増えた意味をまだ知らなかっただけ：段階も回数もそのまま、明日もう一度
+    e.due = t + 1;
   } else {
     // 忘れていた語：間隔をリセットして、高頻度の層へ（明日もう一度）
     e.ng++; e.lv = 0; e.due = t + 1;
@@ -7536,23 +7856,24 @@ function deckAnswer(ok) {
     set.q.shift();
     if (!pass) set.miss.push(id);
     if (!set.q.length) {
-      if (!set.miss.length) { set.ph = 'done'; deckMarkWeek(set.ids, t); s.setDone = { round: set.round }; }
+      if (!set.miss.length) { set.ph = 'done'; deckMarkWeek(set.ids, t); set.ids.forEach(againDone); s.setDone = { round: set.round }; }
       else { set.round++; set.q = set.miss.slice(); set.miss = []; set.ph = 'read'; }
     }
   } else if (s.mode === 'old') {
     const cur = state.deck.cur;
     deckGradeOld(id, pass, t);
+    if (pass) againDone(id);
     if (!pass) cur.old.ng.push(id);
     cur.old.i++;
   } else if (s.mode === 'gate') {
     const g = state.deck.gate;
-    if (pass) { g.ok++; deckPromote(id, t, g.ok); } else { g.ng.push(id); deckKeepWeek(id, t); }
+    if (pass) { g.ok++; deckPromote(id, t, g.ok); againDone(id); } else { g.ng.push(id); deckKeepWeek(id, t); }
     g.i++;
     if (g.i >= g.ids.length) g.ph = g.ng.length ? 'read' : 'done';
   } else if (s.mode === 'gateRedo') {
     const g = state.deck.gate;
     g.redo.q.shift();
-    if (!pass) g.redo.miss.push(id);
+    if (!pass) g.redo.miss.push(id); else againDone(id);
     if (!g.redo.q.length) {
       if (!g.redo.miss.length) g.ph = 'done';
       else { g.redo.round++; g.redo.q = g.redo.miss.slice(); g.redo.miss = []; g.ph = 'read'; }
@@ -7644,7 +7965,7 @@ function renderDeck() {
   else if (s && (s.mode === 'gate' || s.mode === 'gateRedo')) renderDeckGate(root, s);
   else renderDeckMenu(root);
 }
-function deckWordLine(w) { return w.meanings.map(m => m.ja).join('、'); }
+function deckWordLine(w, short) { return meaningLine(w, short); }
 function deckHead(left, s) {
   return h('div', { class: 'sort-head' },
     h('span', null, left),
@@ -7667,7 +7988,7 @@ function renderDeckSkim(root, s) {
     h('button', { type: 'button', class: 'btn small', id: 'deckSkimPause', onclick: () => { s.paused = !s.paused; renderDeck(); deckSkimSchedule(); } }, s.paused ? '▶ 再開' : '⏸ 一時停止')));
   card.appendChild(h('div', { class: 'key-hint' }, '見るだけでOK。覚えようとしなくて大丈夫です（記録には入りません）'));
   root.appendChild(card);
-  if (s.skimPhase === 'en' && ttsOn()) { if (TTS()) TTS().auto('dodai:sk:' + cur.skim.i + ':' + id, w.word); else setTimeout(() => speak(w.word), 30); }
+  if (s.skimPhase === 'en' && ttsOn()) { if (TTS()) TTS().auto('dodai:sk:' + cur.skim.i + ':' + id, HeadKit.say(w.word)); else setTimeout(() => speak(HeadKit.say(w.word)), 30); }
   if (!s.paused && typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => { const f = document.getElementById('deckSkimFill'); if (f) { f.style.transition = 'none'; f.style.width = '0'; requestAnimationFrame(() => { f.style.transition = `width ${ms}ms linear`; f.style.width = '100%'; }); } });
 }
 /** 音読の一覧（新出セット・関門の補習で共通） */
@@ -7679,7 +8000,7 @@ function deckReadList(ids, title, sub, goLabel, onGo, s) {
   for (const id of ids) {
     const w = wordById(id);
     if (!w) continue;
-    tb.appendChild(h('tr', null, h('td', { class: 'deck-en', lang: 'en' }, w.word, sayBtn(w.word, '読み上げ')), h('td', null, deckWordLine(w))));
+    tb.appendChild(h('tr', null, h('td', { class: 'deck-en' + (/\s/.test(w.word) && w.word.length > 14 ? ' deck-long' : ''), lang: 'en' }, w.word, sayBtn(HeadKit.say(w.word), '読み上げ')), h('td', { class: 'deck-ja' }, meaningLine(w, false, true), meaningParts(w).more.length ? h('div', { class: 'm-more-in' }, meaningGroups(meaningParts(w).more)) : null)));
   }
   card.appendChild(h('div', { class: 'table-wrap' }, h('table', { class: 'deck-table' }, tb)));
   const btns = h('div', { class: 'control-group', style: 'justify-content:center;margin-top:12px' });
@@ -7690,13 +8011,13 @@ function deckReadList(ids, title, sub, goLabel, onGo, s) {
   return card;
 }
 function deckSayAll(ids) {
-  if (TTS()) { TTS().say(ids.map(id => (wordById(id) || {}).word).filter(Boolean)); return; }
+  if (TTS()) { TTS().say(ids.map(wordById).filter(Boolean).map(w => HeadKit.say(w.word))); return; }
   if (!canSpeak()) return;
   try {
     window.speechSynthesis.cancel();
     for (const id of ids) {
       const w = wordById(id); if (!w) continue;
-      const u = new SpeechSynthesisUtterance(String(w.word).replace(/[~〜]/g, ' '));
+      const u = new SpeechSynthesisUtterance(HeadKit.say(w.word).replace(/[~〜]/g, ' '));
       u.lang = 'en-US'; u.rate = state.settings.ttsRate || 0.9;
       window.speechSynthesis.speak(u);
     }
@@ -7735,9 +8056,10 @@ function renderDeckTest(root, s, label) {
   const st = deckStateOf(id);
   if (s.mode === 'old') tags.push(h('span', { class: 'tag ' + (st === 'w' ? 'new' : 'review') }, st === 'w' ? '今週の新出' : '既出'));
   if (isPhrase(w)) tags.push(h('span', { class: 'tag' }, `熟語（${lim}秒）`));
+  const ag = againTag(w); if (ag) tags.push(ag); // v1.9.0
   if (tags.length) card.appendChild(h('div', { class: 'tags' }, tags));
-  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(w.word, '読み上げ')));
-  if (!s.revealed) autoSay('k:' + s.mode + ':' + id + ':' + (s.prev ? s.prev.id + ':' + s.prev.pass : '') + ':' + s.undo.length + ':' + (state.deck.cur && state.deck.cur.old ? state.deck.cur.old.i : ''), w.word); // v1.7.0
+  card.appendChild(h('div', { class: 'headword', lang: 'en' }, w.word, sayBtn(HeadKit.say(w.word), '読み上げ')));
+  if (!s.revealed) autoSay('k:' + s.mode + ':' + id + ':' + (s.prev ? s.prev.id + ':' + s.prev.pass : '') + ':' + s.undo.length + ':' + (state.deck.cur && state.deck.cur.old ? state.deck.cur.old.i : ''), HeadKit.say(w.word)); // v1.7.0
   if (!s.revealed) {
     card.appendChild(h('div', { class: 'sort-time' }, h('div', { style: `animation-duration:${lim}s` })));
     card.appendChild(h('div', { class: 'judge' },
@@ -7753,11 +8075,12 @@ function renderDeckTest(root, s, label) {
     card.appendChild(h('div', { class: 'judge' },
       h('button', { type: 'button', class: 'ng', id: 'deckNG', onclick: () => deckAnswer(false) }, '× 違った・迷った'),
       h('button', { type: 'button', class: 'ok', id: 'deckOK', onclick: () => deckAnswer(true) }, '○ 合ってた')));
+    if (ag && s.mode === 'old') card.appendChild(h('div', { class: 'small-muted again-hint' }, '前に覚えた語です。増えた意味も浮かんでいたら ○、知らなかったら ×。× にしても前の記録はそのままで、明日また出ます'));
     card.appendChild(h('div', { class: 'key-hint' }, '迷ったら × でOK（すぐまた出ます）。キー：← ＝ ×　／　→ ＝ ○　／　Backspace＝ひとつ戻す'));
   }
   const p = s.prev && wordById(s.prev.id);
   card.appendChild(h('div', { class: 'card-foot' },
-    p ? h('span', null, `ひとつ前：${p.word} ＝ ${deckWordLine(p)}　→ `, h('strong', null, s.prev.pass ? '○' : 'もう一回')) : h('span', null, s.mode === 'old' ? 'できなかった語は、明日また出ます' : '間違えても大丈夫。できるまで繰り返します'),
+    p ? h('span', null, `ひとつ前：${p.word} ＝ ${deckWordLine(p, true)}　→ `, h('strong', null, s.prev.pass ? '○' : 'もう一回')) : h('span', null, s.mode === 'old' ? 'できなかった語は、明日また出ます' : '間違えても大丈夫。できるまで繰り返します'),
     h('button', { type: 'button', class: 'btn small', id: 'deckUndoBtn', disabled: !s.undo.length, onclick: deckUndo }, '↩ ひとつ戻す')));
   root.appendChild(card);
   if (typeof document !== 'undefined' && document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -7820,6 +8143,8 @@ function renderDeckMenu(root) {
     top.appendChild(h('p', { class: 'small-muted', id: 'deckAheadNote', style: 'margin:4px 0' }, `今日の新出 ${pr.newAll}語のうち、`,
       ah ? `仕分けをしていない先の単元の語 ${ah}語（${names.slice(0, 3).join('、')}${names.length > 3 ? ' ほか' : ''}）` : '', ah && rest ? '、' : '', rest ? `範囲の中のまだ仕分けていない語 ${rest}語` : '', '。'));
   }
+  const againN = againWords().length; // v1.9.0
+  if (againN) top.appendChild(h('p', { class: 'small-muted', id: 'deckAgainNote', style: 'margin:4px 0' }, `🆕 前に覚えた語のうち ${againN}語は、後から意味が増えました。既出のチェックに1日${AGAIN_DECK}語までまぜて、もう一度出します。`));
   if (cur.short) top.appendChild(h('p', { class: 'small-muted', style: 'margin:4px 0' }, `今日は ${pr.all}語です（範囲の中に出せる語が足りないため）。範囲を広げると増やせます。`));
   // 進み具合
   const pct = pr.all ? Math.round(pr.done / pr.all * 100) : 100;
@@ -7975,6 +8300,7 @@ function boot() {
     state.words = sampleWords(); state.stats = {}; state.history = {}; state.plan = null;
     if (!state.sort) state.sort = sanitizeSort(null, null);
     if (!state.deck) state.deck = sanitizeDeck(null, null);
+    if (!state.newm) state.newm = sanitizeNewm(null, null);
   }
   if (!rangeExists(state.settings.range)) state.settings.range = 'ALL';
   bindEvents();

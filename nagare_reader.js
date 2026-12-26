@@ -1,5 +1,5 @@
 // =========================================================================
-// nagare_reader.js v1.7.0（2026-12-25 公共・公民を足した）／v1.6.0（2026-12-25 本物のブラウザで全単元を見て直した：地図の点と字を画面の幅に合わせて読める大きさに・点の重なりをずらす・小さい図は「📊 図」で大きく・問いの答えの印・戻る文がこの段にない時・かっこの折り返し・漢字）／v1.5.1（2026-12-23 カードの「式・単位・例」に出ていた内部の印を消した）／v1.5.0（2026-12-22 理科は物理・化学・生物・地学の大分類で単元を選ぶ）／v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
+// nagare_reader.js v1.11.0（2026-12-26 用語カードに、説明を確かめた資料の名と場所を出す）／v1.10.0（2026-12-26 世界史の「出典」で、資料で確かめた年を出す）／v1.9.0（2026-12-26 政治・経済を足した）／v1.8.0（2026-12-26 倫理を足した）／v1.7.0（2026-12-25 公共・公民を足した）／v1.6.0（2026-12-25 本物のブラウザで全単元を見て直した：地図の点と字を画面の幅に合わせて読める大きさに・点の重なりをずらす・小さい図は「📊 図」で大きく・問いの答えの印・戻る文がこの段にない時・かっこの折り返し・漢字）／v1.5.1（2026-12-23 カードの「式・単位・例」に出ていた内部の印を消した）／v1.5.0（2026-12-22 理科は物理・化学・生物・地学の大分類で単元を選ぶ）／v1.4.0（2026-12-22 図を関係の深い文のそばに：広い画面は本文の右に見えたまま、狭い画面は文のすぐ後＋右下の「📊 図」・図の中の語を押すとカード）／v1.3.0（2026-12-21 出典の確認を画面の注に書く）／v1.2.0（2026-12-21 まぎらわしい語もカードへのリンク・どこからでも開ける地図）／v1.0.0（2026-12-20）— 「流れで読む」の画面（流れで読む.html から読む。nagare.js が先）
 //  ・見た目と動きは、確認用の画面（日本史・世界史・地理・歴史総合・理科）と同じ型：流れの文 → 段つきの用語 → カード、なぜ？の箱、地図・図、問題
 //  ・画面の段（中学／高校／難関まで）は Nagare.setView（同期される設定）。開いていた科目・単元・タブはこの端末だけ（tsubasa-local:v1:nagare）
 //  ・この画面は記録を書かない。練習と記録は社会トレーナー・理科トレーナー（#topic=<単元の記録ID> で、その単元がすぐ始まる）
@@ -13,7 +13,7 @@
   const IDX = N.index(), esc = N.esc, plain = N.plain;
   const LKEY = 'tsubasa-local:v1:nagare';
   const LVF = { A: '中学の土台', B: '共通テスト', C: '難関私大' }, LVS = { B: '共テ', C: '難関' };
-  const SUBJ_OF = { J: '日本史', W: '世界史', G: '地理', S: '歴史総合', R: '理科', P: '公共' };
+  const SUBJ_OF = { J: '日本史', W: '世界史', G: '地理', S: '歴史総合', R: '理科', P: '公共', E: '倫理', K: '政治・経済' };
   const MAPKEY = { J: 'J', W: 'W', S: 'W', G: 'G' };
   const DK = { '背景': 1, '原因': 2, '結果': 3, '比べる': 4, '説が分かれる': 5 };
   const META = {}; IDX.units.forEach(m => { META[m.id] = m; });
@@ -30,7 +30,7 @@
     const O = IDX.orders;
     return view() === 'chu'
       ? [{ id: 'rekishi', name: '📜 歴史', list: O.chu.rekishi, grp: m => (m.s === 'W' ? '' : '') + m.e.replace('原始', '古代').split('〜')[0] }, { id: 'chiri', name: '🗺 地理', list: O.chu.chiri, grp: m => /日本/.test(m.e) ? '日本の地理（中2）' : '世界の地理（中1）' }, ...(O.chu.koumin ? [{ id: 'koumin', name: '🏛 公民', list: O.chu.koumin, grp: m => m.e }] : []), { id: 'rika', name: '🔬 理科', list: O.chu.rika, grp: m => m.e }]
-      : [{ id: 'J', name: '📜 日本史', list: O.ko.J, grp: m => m.e.split('〜')[0] }, { id: 'W', name: '🌐 世界史', list: O.ko.W, grp: m => m.e.split('〜')[0] }, { id: 'G', name: '🗺 地理', list: O.ko.G, grp: m => /日本/.test(m.e) ? '日本の地理' : '世界の地理' }, { id: 'S', name: '🔗 歴史総合', list: O.ko.S, grp: m => m.e }, ...(O.ko.P ? [{ id: 'P', name: '🏛 公共', list: O.ko.P, grp: m => m.e }] : []), { id: 'R', name: '🔬 理科', list: O.ko.R, grp: m => m.e }];
+      : [{ id: 'J', name: '📜 日本史', list: O.ko.J, grp: m => m.e.split('〜')[0] }, { id: 'W', name: '🌐 世界史', list: O.ko.W, grp: m => m.e.split('〜')[0] }, { id: 'G', name: '🗺 地理', list: O.ko.G, grp: m => /日本/.test(m.e) ? '日本の地理' : '世界の地理' }, { id: 'S', name: '🔗 歴史総合', list: O.ko.S, grp: m => m.e }, ...(O.ko.P ? [{ id: 'P', name: '🏛 公共', list: O.ko.P, grp: m => m.e }] : []), ...(O.ko.E ? [{ id: 'E', name: '🧭 倫理', list: O.ko.E, grp: m => m.e }] : []), ...(O.ko.K ? [{ id: 'K', name: '📈 政治・経済', list: O.ko.K, grp: m => m.e }] : []), { id: 'R', name: '🔬 理科', list: O.ko.R, grp: m => m.e }];
   }
   const curSubj = () => { const ss = subjects(); return ss.find(s => s.id === st.subj) || ss[0]; };
   // v1.5 理科の大分類（物理・化学・生物・地学。単元の表の y）。st.bun が '' なら学年順にぜんぶ
@@ -164,6 +164,7 @@
       ${view() !== 'chu' && u.s === 'J' ? `<dt>共通テストで字面通り出た回</dt><dd>${u.kc === false ? 'まだ調べていない' : t.kh && t.kh.length ? esc(t.kh.map(exName).join('、')) : 'なし（言い換えや因果で問われることがある）'}</dd>` : ''}
       ${lnk ? `<dt>外のページ（押すと別のタブで開く）</dt><dd class="lnk">${lnk.map(([ty, url, ti]) => `<div><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(ti || url)}</a> <small style="color:var(--sub)">${esc(ty === 'wikipedia' ? 'Wikipedia' : ty === 'emuseum' ? 'e国宝' : ty)}</small></div>`).join('')}</dd>` : ''}
       ${back ? `<dt>流れの文</dt><dd>${rich(back.h, u)}</dd>` : ''}
+      ${t.sr && t.sr.length ? `<dt>説明を確かめた資料（押すと別のタブで開く）</dt><dd class="lnk" style="font-size:14px">${t.sr.filter(x => /^https:\/\//.test(x[1])).map(([n, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`).join('、')}</dd>` : ''}
       ${mini ? `<dt></dt><dd style="color:var(--sub);font-size:13px">${esc(SUBJ_OF[m.s] || '')}の用語集から写した短いカードです。</dd>` : ''}</dl>
       <div class="bar" style="margin-bottom:0">${backBtn()}${other ? `<button data-unit="${esc(homeU)}" data-then="${esc(t.id)}">${esc(homeU)}の単元を開く</button>` : mapsOf(u, t).map(x => `<button data-go="${esc(x.id)}">地図：${esc(x.name)}</button>`).join('')}<button data-close>閉じる</button></div>`;
   }
@@ -179,7 +180,7 @@
       .catch(() => { if (cur !== id) return; if (r) showCard(cardHtml(r.t, r.u, true)); else showCard('<p>この語の単元のファイルが読み込めませんでした（nagare フォルダを確かめてください）。</p><div class="bar"><button data-close>閉じる</button></div>'); });
   }
   function closeCard() { card.classList.remove('on'); hist = []; cur = ''; }
-  function statHtml(u, i) { const x = u.stats[i]; return `<div class="bar"><button data-close>閉じる</button></div><h3>${u.s === 'P' ? '確かめた内容' : '統計'}：${esc(x.what)}</h3><dl><dt>文に書いた言い方</dt><dd>${esc(x.value)}</dd><dt>資料の値</dt><dd>${esc(x.fig)}</dd><dt>${u.s === 'P' ? 'いつのもの' : '年'}</dt><dd>${esc(x.year)}</dd><dt>出典</dt><dd>${esc(x.src)}</dd>${x.check === '報道' ? '<dt>確かめ方</dt><dd>報道の記事で確かめた（公式の資料はまだ読んでいない）</dd>' : ''}${x.url ? `<dt>資料の場所</dt><dd class="lnk">${/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : esc(x.url)}</dd>` : ''}</dl><p style="font-size:13px;color:var(--sub);margin:8px 0 0">${esc(u.stnote || '出典の表を開いて読んだ値です（2026年12月20日）。順位は資料の年のもので、年によって入れ替わることがあります。')}</p>`; }
+  function statHtml(u, i) { const x = u.stats[i]; return `<div class="bar"><button data-close>閉じる</button></div><h3>${'PEKW'.includes(u.s) ? '確かめた内容' : '統計'}：${esc(x.what)}</h3><dl><dt>${'EKW'.includes(u.s) ? '資料で読んだこと' : '文に書いた言い方'}</dt><dd>${esc(x.value)}</dd>${x.fig ? `<dt>資料の値</dt><dd>${esc(x.fig)}</dd>` : ''}${x.year ? `<dt>${'PK'.includes(u.s) ? 'いつのもの' : '年'}</dt><dd>${esc(x.year)}</dd>` : ''}<dt>出典</dt><dd>${esc(x.src)}</dd>${x.check === '報道' ? '<dt>確かめ方</dt><dd>報道の記事で確かめた（公式の資料はまだ読んでいない）</dd>' : ''}${x.url ? `<dt>資料の場所</dt><dd class="lnk">${/^https:\/\//.test(x.url) ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url)}</a>` : esc(x.url)}</dd>` : ''}</dl><p style="font-size:13px;color:var(--sub);margin:8px 0 0">${esc(u.stnote || '出典の表を開いて読んだ値です（2026年12月20日）。順位は資料の年のもので、年によって入れ替わることがあります。')}</p>`; }
   function constHtml(u, i) { const c = u.consts[i]; return `<div class="bar"><button data-close>閉じる</button></div><h3>数値：${esc(c.name)}</h3><dl><dt>文で使う値</dt><dd>${esc(c.use)}</dd><dt>出典の値</dt><dd>${esc(c.value)}</dd><dt>出典</dt><dd class="lnk">${/^https:\/\//.test(c.url) ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.src)}</a>` : esc(c.src)}</dd></dl>`; }
 
   // ---------------------------------------------------------------- カード練習・問題

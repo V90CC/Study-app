@@ -176,15 +176,15 @@ details summary{cursor:pointer;margin:4px 0}
 <script src="shakai_pack.js?v=1.3.0"></script>
 <script src="shakai_more.js?v=1.2.0"></script>
 <script src="yougo_pack.js?v=1.1.0"></script>
-<script src="nagare.js?v=1.6.0"></script>
-<script src="nagare/index.js?v=2026.12.25b"></script>
+<script src="nagare.js?v=1.9.0"></script>
+<script src="nagare/index.js?v=2026.12.26e"></script>
 <script>
-// 社会トレーナー v1.5.0（2026-12-25 流れで覚えるに公民（中学）・公共（高校）の20単元、「公民」のタブは「公民の基本」に）／v1.4.0（2026-12-25 本物のブラウザで確認して直した）：教材は shakai_pack.js（歴史）と shakai_more.js（地理・公民。なくても歴史は動く）。画面・記録・復習は study_kit.js
+// 社会トレーナー v1.8.1（2026-12-26 社会の「通説」の語を資料で確かめ、公共の浦和事件と三位一体の改革の年を直した）／v1.8.0（2026-12-26 世界史探究の残り W19〜W48 を足し、日本史・世界史・地理・歴史総合・理科の問題の正解の位置を散らした）／v1.7.1（2026-12-26 公共と倫理の問題の正解の位置を散らし、公共の国民負担率を直した）／v1.7.0（2026-12-26 流れで覚えるに政治・経済の24単元）／v1.6.0（2026-12-26 流れで覚えるに倫理の22単元）／v1.5.0（2026-12-25 流れで覚えるに公民（中学）・公共（高校）の20単元、「公民」のタブは「公民の基本」に）／v1.4.0（2026-12-25 本物のブラウザで確認して直した）：教材は shakai_pack.js（歴史）と shakai_more.js（地理・公民。なくても歴史は動く）。画面・記録・復習は study_kit.js
 (function () {
   if (!window.StudyKit || !window.SHAKAI_PACK) { document.getElementById('app').innerHTML = '<div class="card">study_kit.js か shakai_pack.js が読みこめませんでした。同じフォルダに置いてください。</div>'; return; }
   if (window.Nagare) Nagare.attach(SHAKAI_PACK, 'shakai');   // 流れで覚える（nagare.js・nagare/、機能 'nagare'）
   window.__kitApp = StudyKit.start({
-    app: 'shakai', title: '社会トレーナー', icon: '🌏', version: '1.5.0', len: 5, testLen: 10,
+    app: 'shakai', title: '社会トレーナー', icon: '🌏', version: '1.8.1', len: 5, testLen: 10,
     groups: SHAKAI_PACK.groups,
     help: '<ul><li>📜歴史（中学）・🗺地理（中学）など「流れで覚える」のタブは、⚙「新しい機能」の「📖 流れで覚える」をオンにすると出ます。上の「画面の段」で 中学／高校／難関まで を切り替えます。間違えたら「📖 流れの文とカードで読む」で読み返せます。</li><li>上のタブで ⏳歴史の順番・🗺地理の基本・🏛公民・📚歴史の用語 を切り替えます（⚙「新しい機能」でオンにしたものだけ出ます）。</li><li>歴史：できごとを古い順に並べる練習です。組み合わせは毎回違います。</li><li>古いものから順に押します。間違えて押したら、下に並んだものを押すと戻せます。</li><li>💡ヒントには、それぞれ何時代のできごとかが出ます。</li><li>年は教科書でよく使う年です（「〜が始まる」は始まった年）。</li><li>地理：時差は数を入れて答えます（日本は東経135度）。雨温図は棒が降水量、線が気温です。雨温図の数は、気候の特徴が分かるように作った形です。</li><li>公民：議員の数や年齢は2026年12月の制度です。ドント式は表の数を割り算して考えます。</li></ul>'
   });

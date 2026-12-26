@@ -2,6 +2,11 @@
  * parent.js — おうちの人の画面（Study Hub の追加機能）
  *   v1.0.0 (2026-12-16) はじめての版。
  *   v1.1.0 (2026-12-16) 社会の地理・公民（shakai_more.js）の単元名も出す。
+ *   v1.5.6 (2026-12-26) 用語データの版を 2026.12.26e にした（社会の「通説」の語を資料で確かめ、公共の浦和事件と三位一体の改革の年を直した）。
+ *   v1.5.5 (2026-12-26) 流れで覚えるの用語に、世界史探究の残り（W19〜W48）を足した。
+ *   v1.5.4 (2026-12-26) 用語データの版を 2026.12.26c にした（公共と倫理の問題の正解の位置を散らし、公共の国民負担率を直した）。
+ *   v1.5.3 (2026-12-26) 流れで覚えるの用語に「政治・経済」を足した。
+ *   v1.5.2 (2026-12-26) 流れで覚えるの用語に「倫理」を足した。
  *   v1.5.1 (2026-12-25) 流れで覚えるの用語に「公共」（中学公民・高校公共）を足した。
  *   v1.5.0 (2026-12-25) 今日の勉強時間をいちばん上に。息子の画面で見られる記録を全部の教科で足した
  *                      （英文法・長文・数学の節・理科／国語／社会の単元・穴埋めの単元と問題・単語の一覧・続けた日）。
@@ -33,7 +38,7 @@
 (function () {
   'use strict';
   if (window.TsubasaParent) return;
-  const VERSION = '1.5.1';
+  const VERSION = '1.5.6';
   const LKEY = 'tsubasa-local:v1:parent';
   const E = 'dokugaku-eigo:v1:', C = 'dokugaku-chobun:v1:', MA = 'tsubasa-math:v1:', CP = 'tsubasa-common:v1:', KP = id => 'tsubasa-' + id + ':v1:';
   const KITS = [['rika', '理科'], ['kokugo', '国語'], ['shakai', '社会']];
@@ -218,7 +223,7 @@
     ['SHAKAI_PACK', 'shakai_pack.js'], ['SHAKAI_MORE', 'shakai_more.js', 'SHAKAI_PACK'], ['YOUGO_PACK', 'yougo_pack.js', 'SHAKAI_PACK'],
     ['Nagare', 'nagare.js'], [null, 'nagare/index.js', 'Nagare']];   // 流れで覚える：単元の名前だけ（単元の中身は読まない）
   // v1.3.1 古いファイルがブラウザに残らないように、版の変わったものは ?v= をつけて読む
-  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.3.0', 'nagare.js': '1.6.0', 'nagare/index.js': '2026.12.25b', 'shakai_more.js': '1.2.0' };
+  const VQ = { 'math_units.js': '2026.12.22', 'rika_pack.js': '1.3.0', 'nagare.js': '1.9.0', 'nagare/index.js': '2026.12.26e', 'shakai_more.js': '1.2.0' };
   let loading = null;
   function loadNames() {
     if (loading) return loading;
@@ -308,7 +313,7 @@
       const u = units[t.u] = units[t.u] || Object.assign(blank(), { id: t.u, s: m.s, t: m.t });
       u[t.lv][0]++; if (s2) u[t.lv][1]++; if (s2 === 2) u[t.lv][2]++;
     }
-    const subj = ['J', 'W', 'G', 'S', 'P', 'R'].map(s => {
+    const subj = ['J', 'W', 'G', 'S', 'P', 'E', 'K', 'R'].map(s => {
       const list = I.units.filter(m => m.s === s && units[m.id]).map(m => units[m.id]);
       const o = Object.assign(blank(), { s, name: (I.subj && I.subj[s]) || s, units: list });
       for (const u of list) for (const l of ['A', 'B', 'C']) for (let i = 0; i < 3; i++) o[l][i] += u[l][i];
@@ -606,7 +611,7 @@
     for (const [id, lab] of KITS) if (P[id] && P[id].used) L.push(`${lab}の単元: ${P[id].n}単元のうち OK ${P[id].ok}・復習 ${P[id].review}・まだ ${P[id].todo}`);
     if (P.ana && P.ana.used) L.push(`穴埋め: ${P.ana.n}問のうち定着 ${P.ana.mastered}・要復習 ${P.ana.weak}・まだ ${P.ana.untried}`);
     if (P.kotan) L.push(`古典単語315: 出た ${P.kotan.tot.seen}語・覚えた ${P.kotan.tot.ok}語`);
-    if (P.nagare && P.nagare.used) for (const x of P.nagare.subj) { const a = lvSum(x, ['A']), c = lvSum(x, ['A', 'B', 'C']); if (c[1]) L.push(`${x.name}の用語: 中学の語 ${a[0]}語のうち覚えた ${a[2]}・難関まで ${c[0]}語のうち覚えた ${c[2]}（出た ${c[1]}）`); }
+    if (P.nagare && P.nagare.used) for (const x of P.nagare.subj) { const a = lvSum(x, ['A']), c = lvSum(x, ['A', 'B', 'C']); if (c[1]) L.push(`${x.name}の用語: ${a[0] ? `中学の語 ${a[0]}語のうち覚えた ${a[2]}・` : ''}難関まで ${c[0]}語のうち覚えた ${c[2]}（出た ${c[1]}）`); }
     const due = [['英文法', P.gram ? P.gram.dueToday : 0, '問'], ['数学', st.math.plan.today, '節'], ...KITS.map(([id, lab]) => [lab, st[id].plan.today, '単元']), ['穴埋め', st.anaume.plan.today, '問']].filter(x => x[1] > 0);
     L.push(`今日の復習の予定: ${due.length ? due.map(x => `${x[0]} ${x[1]}${x[2]}`).join('、') : 'なし'}`);
     return L.join('\n');
@@ -836,9 +841,9 @@
     return cardOf('terms', '📚 覚える用語の進み具合（国語・社会・理科）', `
         <div class="par-leg"><span><i class="par-k"></i>覚えた（日をあけて2回続けて正解）</span><span><i class="par-l"></i>出た</span><span><i class="par-o"></i>まだ</span></div>
         ${K && K.tot.seen ? fold('kotan', '📖 古典単語315', ibar([K.tot.n, K.tot.seen, K.tot.ok]), ict([K.tot.n, K.tot.seen, K.tot.ok]), K.parts.map(g => `<div class="par-u"><span class="nm">${esc(g.name)}</span>${ibar([g.n, g.seen, g.ok])}<span class="ct">${ict([g.n, g.seen, g.ok])}</span></div>`).join('')) : ''}
-        ${NG && NG.used ? NG.subj.map(x => { const c = lvSum(x, ['A', 'B', 'C']); return c[1] || x.s !== 'S' ? fold('terms:' + x.s, `📖 ${x.name}（流れで覚える）`, ibar(lvSum(x, ['A'])), lvTxt(x),
-          () => (x.cats || [{ units: x.units }]).map(cg => (cg.name ? `<div class="par-u par-cat"><span class="nm"><b>${esc(cg.name)}</b></span>${ibar(lvSum(cg, ['A']))}<span class="ct">${lvTxt(cg)}</span></div>` : '') + cg.units.map(u => `<div class="par-u"><span class="nm">${esc(u.id)} ${esc(u.t)}</span>${ibar(lvSum(u, ['A']))}<span class="ct">${lvTxt(u)}</span></div>`).join('')).join('')) : ''; }).join('') : ''}
-        ${NG && NG.used ? '<p class="hub-note">流れで覚えるの語は「中学の語」の棒と、段ごとの「覚えた／全部」（中学＝中学の語、高校＝共テまで、難関＝難関私大まで）。歴史総合は日本史・世界史の語を使うので、歴史総合だけの語を数えています。</p>' : ''}`);
+        ${NG && NG.used ? NG.subj.map(x => { const c = lvSum(x, ['A', 'B', 'C']); return c[1] || x.s !== 'S' ? fold('terms:' + x.s, `📖 ${x.name}（流れで覚える）`, ibar(lvSum(x, barLv(x))), lvTxt(x),
+          () => (x.cats || [{ units: x.units }]).map(cg => (cg.name ? `<div class="par-u par-cat"><span class="nm"><b>${esc(cg.name)}</b></span>${ibar(lvSum(cg, barLv(cg)))}<span class="ct">${lvTxt(cg)}</span></div>` : '') + cg.units.map(u => `<div class="par-u"><span class="nm">${esc(u.id)} ${esc(u.t)}</span>${ibar(lvSum(u, barLv(u)))}<span class="ct">${lvTxt(u)}</span></div>`).join('')).join('')) : ''; }).join('') : ''}
+        ${NG && NG.used ? '<p class="hub-note">流れで覚えるの語は「中学の語」の棒（倫理、政治・経済と、中学の語がない単元は「高校の語」の棒）と、段ごとの「覚えた／全部」（中学＝中学の語、高校＝共テまで、難関＝難関私大まで）。歴史総合は日本史・世界史の語を使うので、歴史総合だけの語を数えています。</p>' : ''}`);
   }
   function anaHTML(r) {
     const A = r.prog.ana; if (!A || !(A.used || A.time.length)) return '';
@@ -858,7 +863,8 @@
       <p class="hub-note"><span id="par-calt">ますを押すと、その日の時間が出ます。</span>（縦が日曜から土曜、右端が今週）</p>
       <div class="par-li">・続けた日数 <b>${r.day.streak}日</b>・12週間のうち勉強した日 <b>${on}日</b></div>`);
   }
-  const lvTxt = o => [['中学', ['A']], ['高校', ['A', 'B']], ['難関', ['A', 'B', 'C']]].map(([n, ls]) => { const a = lvSum(o, ls); return `<span class="par-lv">${n} <b>${a[2]}</b>/${a[0]}</span>`; }).join(' ');
+  const barLv = o => o.A[0] ? ['A'] : ['A', 'B'];   // v1.5.2 中学の語がない科目（倫理）は高校の語で
+  const lvTxt = o => [...(o.A[0] ? [['中学', ['A']]] : []), ['高校', ['A', 'B']], ['難関', ['A', 'B', 'C']]].map(([n, ls]) => { const a = lvSum(o, ls); return `<span class="par-lv">${n} <b>${a[2]}</b>/${a[0]}</span>`; }).join(' ');
 
   let box = null, onBack = null;
   async function render(el, back) {
